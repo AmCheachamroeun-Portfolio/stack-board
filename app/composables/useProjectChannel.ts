@@ -1,10 +1,10 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useDebounceFn } from '@vueuse/core'
-import { boardKey, patchTasks, taskDetailKey } from '~/features/tasks/board'
+import { boardKey, patchTasks, pendingWrites, taskDetailKey } from '~/features/tasks/board'
 import { useBoardSync, writeKey } from '~/features/tasks/sync'
-import type { Board, TaskCard, TaskDetail } from '#shared/types/models'
-import { childChange, type BoardChange } from '#shared/utils/boardSync'
+import type { Board, TaskDetail } from '#shared/types/models'
+import { childChange, readTaskEvent, type BoardChange } from '#shared/utils/boardSync'
 
 let active: { projectId: string; channel: RealtimeChannel } | null = null
 
@@ -18,25 +18,6 @@ export function useProjectChannel() {
   return { announce }
 }
 
-const CARD_FIELDS = [
-  'title',
-  'column_id',
-  'position',
-  'priority',
-  'type',
-  'reporter_id',
-  'start_date',
-  'due_date',
-  'estimate_hours',
-  'story_points',
-  'sprint_id',
-  'parent_task_id',
-  'completed_at',
-  'archived_at',
-  'version',
-  'updated_at',
-] as const
-
 /**
  * One private channel per open project: database changes (filtered by row level security),
  * broadcast refresh hints and presence. Removed when the project is left.
@@ -49,6 +30,8 @@ export function useProjectRealtime(projectId: Ref<string>) {
   const status = useState<'connecting' | 'live' | 'offline'>('realtime', () => 'connecting')
   let channel: RealtimeChannel | null = null
   let dropped = false
+  /** Bumped whenever a connection is wanted or abandoned, so a slow setup cannot subscribe after the page left. */
+  let attempt = 0
 
   const sync = useBoardSync(projectId)
   // While a local write is in flight this does nothing: the write fetches everything queued when it settles.
@@ -59,27 +42,26 @@ export function useProjectRealtime(projectId: Ref<string>) {
   }
 
   function onTask(payload: { eventType: string; new: Record<string, unknown> }) {
-    const row = payload.new as Partial<TaskCard>
-    if (!row.id) return refresh({ full: true })
-    const known = client.getQueryData<Board>(boardKey(projectId.value))?.tasks.find((t) => t.id === row.id)
-    if (payload.eventType !== 'UPDATE' || !known || row.archived_at) return refresh({ ids: [row.id] })
-    if ((row.version ?? 0) <= known.version) return // duplicate or out-of-order event
-    const completionChanged = !!row.completed_at !== !!known.completed_at
-    patchTasks(client, projectId.value, [known.id], (task) => ({
-      ...task,
-      ...(Object.fromEntries(CARD_FIELDS.map((f) => [f, row[f]])) as Partial<TaskCard>),
-    }))
+    const key = boardKey(projectId.value)
+    const event = readTaskEvent(client.getQueryData<Board>(key), payload.eventType, payload.new, pendingWrites)
+    if (event.kind === 'ignore') return
+    if (event.kind === 'fetch') return refresh(event.id ? { ids: [event.id] } : { full: true })
+    const { card } = event
+    patchTasks(client, projectId.value, [card.id], () => card)
     // Finishing or reopening a task changes what it blocks, which only the database can say. While a local
     // write is running, the task panel is refreshed with that write instead of underneath it.
-    if (completionChanged || client.isMutating({ mutationKey: writeKey(projectId.value) })) refresh({ ids: [known.id] })
-    else if ((client.getQueryData<TaskDetail>(taskDetailKey(known.id))?.version ?? 0) < (row.version ?? 0))
-      void client.invalidateQueries({ queryKey: taskDetailKey(known.id) })
+    if (event.completionChanged || client.isMutating({ mutationKey: writeKey(projectId.value) }))
+      refresh({ ids: [card.id] })
+    else if ((client.getQueryData<TaskDetail>(taskDetailKey(card.id))?.version ?? 0) < card.version)
+      void client.invalidateQueries({ queryKey: taskDetailKey(card.id) })
   }
 
   async function connect(id: string) {
+    const mine = ++attempt
     await disconnect()
     status.value = 'connecting'
     await db.realtime.setAuth()
+    if (mine !== attempt) return
     const next = db.channel(`project:${id}`, {
       config: { private: true, presence: { key: userId.value ?? 'anonymous' } },
     })
@@ -126,6 +108,9 @@ export function useProjectRealtime(projectId: Ref<string>) {
   }
 
   onMounted(() => watch(projectId, (id) => void connect(id), { immediate: true }))
-  onBeforeUnmount(() => void disconnect())
+  onBeforeUnmount(() => {
+    attempt++
+    void disconnect()
+  })
   return { online, status }
 }

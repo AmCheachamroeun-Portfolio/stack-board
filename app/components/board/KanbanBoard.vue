@@ -32,14 +32,23 @@ const manual = computed(() => ui.view(projectId.value).sort === 'manual')
 const lanes = ref<Record<string, TaskCardModel[]>>({})
 const order = ref<Column[]>([])
 const dragging = ref(false)
+// A resync skipped during a drag (e.g. someone else's move landing mid-drag) must still happen once the drag ends.
+let missed = false
 function sync() {
-  if (dragging.value) return
+  if (dragging.value) {
+    missed = true
+    return
+  }
+  missed = false
   order.value = [...board.value.columns]
   lanes.value = Object.fromEntries(
     board.value.columns.map((c) => [c.id, visible.value.filter((t) => t.column_id === c.id)]),
   )
 }
 watch([visible, () => board.value.columns], sync, { immediate: true })
+watch(dragging, (value) => {
+  if (!value && missed) sync()
+})
 
 const total = (columnId: string) => board.value.tasks.filter((t) => t.column_id === columnId).length
 

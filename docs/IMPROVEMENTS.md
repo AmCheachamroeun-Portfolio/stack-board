@@ -16,6 +16,9 @@ Nothing here is live until the migrations are applied and the code is deployed.
 | If repair fails: a message with **Try again** and **Sign out** instead of a crash | Verified                                                               |
 | An ended session sends you to sign-in with a notice, and back afterwards          | Verified (signed out in another tab); real expiry needs manual testing |
 | Missing project or task offers a way back                                         | Verified                                                               |
+| A dragged card appears only in its new column                                     | Verified; check live                                                   |
+| Quick, failed and simultaneous moves end where the server has the card            | Verified against the stand-in; check on real Supabase                  |
+| Keyboard focus stays on a card moved with the keyboard                            | Verified                                                               |
 
 ## Speed
 

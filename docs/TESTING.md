@@ -2,12 +2,12 @@
 
 ## Layers
 
-| Layer    | Tool                    | What it checks                                                                                                                  | Command                 |
-| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, CSV, saved views, burndown         | `pnpm test`             |
-| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                            | `pnpm test:integration` |
-| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import  | `pnpm test:db`          |
-| Browser  | Playwright              | Sign-in, invitations, live updates, permissions, editing, dragging, sprints, calendar, settings, account deletion, new features | `pnpm test:e2e`         |
+| Layer    | Tool                    | What it checks                                                                                                                                                               | Command                 |
+| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, CSV, saved views, burndown                                       | `pnpm test`             |
+| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                         | `pnpm test:integration` |
+| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import                                               | `pnpm test:db`          |
+| Browser  | Playwright              | Sign-in, invitations, live updates, permissions, editing, dragging between columns, failed and concurrent moves, sprints, calendar, settings, account deletion, new features | `pnpm test:e2e`         |
 
 ## Running the browser tests
 

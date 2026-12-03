@@ -73,6 +73,7 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] Invite the second account; the link works once
 - [ ] A Viewer cannot edit; a restricted project is hidden from a Member who was not added
 - [ ] Two browsers on one board see each other's changes and presence
+- [ ] Drag the only card out of In Review into Done: it appears once, and both counts match
 - [ ] Upload, download and delete an attachment
 - [ ] Create a project from a template, import a CSV, save a view, complete a repeating task
 - [ ] Browser console shows no "Content Security Policy" errors on any screen

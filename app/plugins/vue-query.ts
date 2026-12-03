@@ -1,5 +1,6 @@
 import { MutationCache, QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
+import { pendingWrites } from '~/features/tasks/board'
 
 export default defineNuxtPlugin((nuxtApp) => {
   const queryClient = new QueryClient({
@@ -26,6 +27,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   watch(userId, (next, previous) => {
     if (!previous || next === previous) return
     queryClient.clear()
+    pendingWrites.clear()
     // The session ended on its own (expired, revoked, or signed out in another tab). Without this the page
     // would keep its loading placeholders forever, because every query needs a user.
     if (!next && !leaving.value && !isPublicPath(window.location.pathname))

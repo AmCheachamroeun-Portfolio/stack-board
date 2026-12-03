@@ -4,7 +4,7 @@ import type { Database, Json } from '#shared/types/database.types'
 import type { Board, Frequency, TaskCard } from '#shared/types/models'
 import { positionBefore } from '#shared/utils/ordering'
 import type { BoardChange } from '#shared/utils/boardSync'
-import { boardKey, patchTasks, taskDetailKey } from './board'
+import { boardKey, patchTasks, pendingWrites, taskDetailKey } from './board'
 import { useBoardSync, writeKey } from './sync'
 
 type TaskPatch = Database['public']['Tables']['tasks']['Update']
@@ -47,19 +47,27 @@ export function useTaskMutations(projectId: Ref<string>) {
     await sync.flush(1)
   }
 
+  /** Shows an edit at once. Returns the function that records whether the server accepted it. */
   async function optimistic(ids: string[], patch: (task: TaskCard) => TaskCard) {
+    const project = projectId.value
     sync.touch()
-    await client.cancelQueries({ queryKey: boardKey(projectId.value) })
-    const board = client.getQueryData<Board>(boardKey(projectId.value))
-    const previous = new Map(board?.tasks.filter((t) => ids.includes(t.id)).map((t) => [t.id, t]))
-    patchTasks(client, projectId.value, ids, patch)
+    await client.cancelQueries({ queryKey: boardKey(project) })
+    const board = client.getQueryData<Board>(boardKey(project))
+    const finish = pendingWrites.begin(board?.tasks.filter((t) => ids.includes(t.id)) ?? [], patch)
+    patchTasks(client, project, ids, patch)
     ids.forEach((id) =>
       client.setQueryData<TaskCard>(taskDetailKey(id), (detail) => detail && { ...detail, ...patch(detail) }),
     )
-    // Restore only the rows this write touched; other people's changes stay.
-    return () => {
-      patchTasks(client, projectId.value, ids, (task) => previous.get(task.id) ?? task)
-      ids.forEach((id) => client.invalidateQueries({ queryKey: taskDetailKey(id) }))
+    return (saved: boolean) => {
+      const shown = finish(saved)
+      if (saved) return
+      // Only this edit is undone: later ones and other people's changes stay.
+      patchTasks(client, project, ids, (task) => shown.get(task.id) ?? task)
+      ids.forEach((id) => {
+        const card = shown.get(id)
+        client.setQueryData<TaskCard>(taskDetailKey(id), (detail) => detail && card && { ...detail, ...card })
+        void client.invalidateQueries({ queryKey: taskDetailKey(id) })
+      })
     }
   }
 
@@ -90,10 +98,12 @@ export function useTaskMutations(projectId: Ref<string>) {
     mutationFn: (v: { id: string; patch: TaskPatch }) =>
       affected(db.from('tasks').update(v.patch).eq('id', v.id).select('id')),
     onMutate: async (v) => ({
-      rollback: await optimistic([v.id], (task) => ({ ...task, ...(v.patch as Partial<TaskCard>) })),
+      finish: await optimistic([v.id], (task) => ({ ...task, ...(v.patch as Partial<TaskCard>) })),
     }),
-    onError: (_e, _v, context) => context?.rollback(),
-    onSettled: (_d, _e, v) => settle({ ids: [v.id] }),
+    onSettled: (_d, error, v, context) => {
+      context?.finish(!error)
+      return settle({ ids: [v.id] })
+    },
   })
 
   /** Title and description carry a content version so concurrent edits are detected rather than overwritten. */
@@ -142,17 +152,20 @@ export function useTaskMutations(projectId: Ref<string>) {
       const siblings = board?.tasks.filter((t) => t.column_id === v.columnId) ?? []
       const done = board?.columns.find((c) => c.id === v.columnId)?.category === 'completed'
       const position = positionBefore(siblings, v.id, v.beforeId)
+      const now = new Date().toISOString()
       return {
-        rollback: await optimistic([v.id], (task) => ({
+        finish: await optimistic([v.id], (task) => ({
           ...task,
           column_id: v.columnId,
           position,
-          completed_at: done ? (task.completed_at ?? new Date().toISOString()) : null,
+          completed_at: done ? (task.completed_at ?? now) : null,
         })),
       }
     },
-    onError: (_e, _v, context) => context?.rollback(),
-    onSettled: (_d, _e, v) => settle({ ids: [v.id], column: v.columnId }),
+    onSettled: (_d, error, v, context) => {
+      context?.finish(!error)
+      return settle({ ids: [v.id], column: v.columnId })
+    },
   })
 
   const setLink = <K extends 'assignee_ids' | 'label_ids'>(field: K) =>
@@ -174,14 +187,16 @@ export function useTaskMutations(projectId: Ref<string>) {
         )
       },
       onMutate: async (v) => ({
-        rollback: await optimistic([v.taskId], (task) => ({
+        finish: await optimistic([v.taskId], (task) => ({
           ...task,
           [field]: v.on ? [...new Set([...task[field], v.id])] : task[field].filter((x) => x !== v.id),
         })),
       }),
       onSuccess: (_d, v) => announce(projectId.value, [v.taskId]),
-      onError: (_e, _v, context) => context?.rollback(),
-      onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
+      onSettled: (_d, error, v, context) => {
+        context?.finish(!error)
+        return settle({ ids: [v.taskId] })
+      },
     })
 
   const duplicate = useMutation({

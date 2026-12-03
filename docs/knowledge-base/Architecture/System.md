@@ -22,8 +22,8 @@ optional GitHub sign-in, optional Resend email.
 
 ## Dependency graph (3 December 2026)
 
-Generated with Graphify 0.9.125, code only, on a copy without environment files: 206 files, 1,633 nodes,
-2,535 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
+Generated with Graphify 0.9.125, code only, on a copy without environment files: 209 files, 1,659 nodes,
+2,588 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
 
 - **No import cycles**, also confirmed by a second check that understands Nuxt auto-imports.
 - Most connected in the whole graph: the `tasks`, `projects`, `profiles`, `workspace_members` and `workspaces`
@@ -33,7 +33,8 @@ Generated with Graphify 0.9.125, code only, on a copy without environment files:
 - Coupling to watch: board screens depend on the project context; changes there reach every view.
 - Unused: `UiPopover.vue`, `UiTooltip.vue`.
 - Largest files: see [AUDIT](../../AUDIT.md#technical-debt).
-- Limit: the graph tool finds no symbols in many template-only `.vue` files, so the second check covers imports.
+- Limit: the graph tool finds no symbols in many template-only `.vue` files and does not follow Nuxt's automatically
+  imported components, so the second check covers imports.
 
 To refresh: `pipx install graphifyy`, then in the project folder `graphify extract . --code-only` and
 `graphify cluster-only . --no-label`.

@@ -102,6 +102,14 @@ sequenceDiagram
   end
 ```
 
+While a card is being saved, `shared/utils/pendingWrites.ts` keeps the server's state of it apart from the edits still
+waiting. The screen shows the first with the second on top, so the echo of an earlier move cannot undo a later one, and
+a failed save returns the card to what the server really has, even with no connection.
+
+The drag library moves page elements itself. Anything inside a draggable list must therefore render **exactly one
+element**. `TaskCard.vue` wraps itself for this reason: its context menu adds invisible nodes, and without the wrapper a
+dragged card was left behind in its old column.
+
 Cards are ordered by a decimal `position`. Inserting between two cards takes the midpoint; when the gap becomes too
 small the server renumbers that column. Writes to one board are queued in order, so quick consecutive moves cannot
 overtake each other.
@@ -122,6 +130,7 @@ flowchart LR
 ```
 
 - Task updates that carry a newer `version` are patched straight into the cache; older or repeated events are ignored.
+  Edits of your own that are still saving stay on top until the server answers.
 - Other task changes refresh only the affected cards, batched so a burst causes one request.
 - Deletions and join-table changes cannot be filtered per project by Postgres Changes, so the writer also sends a
   "refresh" broadcast. A broadcast carries at most the IDs of changed tasks, never their content.
