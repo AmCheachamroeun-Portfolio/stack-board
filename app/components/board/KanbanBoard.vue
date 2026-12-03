@@ -66,8 +66,9 @@ function drop(event: DraggableEvent) {
   const id = (event.item as HTMLElement).dataset.id
   const to = (event.to as HTMLElement).dataset.column
   const from = (event.from as HTMLElement).dataset.column
-  if (!id || !to || (to === from && event.newIndex === event.oldIndex)) return sync()
-  const beforeId = manual.value ? (lanes.value[to]?.[(event.newIndex ?? 0) + 1]?.id ?? null) : null
+  // newDraggableIndex/oldDraggableIndex count only `.task-item` elements, skipping the footer that holds "+ Add task".
+  if (!id || !to || (to === from && event.newDraggableIndex === event.oldDraggableIndex)) return sync()
+  const beforeId = manual.value ? (lanes.value[to]?.[(event.newDraggableIndex ?? 0) + 1]?.id ?? null) : null
   tasks.move.mutate({ id, columnId: to, beforeId })
 }
 
@@ -264,6 +265,13 @@ function columnMenu(column: Column): MenuItem[] {
                 ><Ellipsis /></UiButton
             ></ActionMenu>
           </header>
+          <!--
+            The footer below (hidden-count message + "+ Add task") sits inside this same draggable root, after the
+            cards, so the whole column body - including the empty space below it - is one drop zone that ends at the
+            footer. `draggable=".task-item"` keeps the footer itself from being picked up; it is still a plain
+            one-item v-for like the cards, never a bare static child, for the same reason cards are: the drag library
+            owns elements by index, and a non-`v-for` child (or a stray comment inside this element) throws that off.
+          -->
           <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-1.5 pb-1.5">
             <VueDraggable
               v-model="lanes[column.id]!"
@@ -271,24 +279,27 @@ function columnMenu(column: Column): MenuItem[] {
               group="tasks"
               :sort="manual"
               :disabled="!board.can_edit"
+              draggable=".task-item"
               :animation="170"
               :delay="180"
               :delay-on-touch-only="true"
               :touch-start-threshold="4"
               ghost-class="drag-ghost"
               drag-class="drag-lift"
-              class="flex min-h-16 flex-col gap-1.5 pt-px"
+              class="flex min-h-16 flex-1 flex-col gap-1.5 pt-px"
               @start="dragging = true"
               @end="drop"
             >
-              <div v-for="task in lanes[column.id]" :key="task.id" :data-id="task.id" class="rounded-lg">
+              <div v-for="task in lanes[column.id]" :key="task.id" :data-id="task.id" class="task-item rounded-lg">
                 <TaskCard :task="task" />
               </div>
+              <div v-for="id in [column.id]" :key="`${id}-footer`" class="shrink-0">
+                <p v-if="!lanes[column.id]?.length && total(column.id)" class="px-2 py-1 text-xs text-subtle">
+                  {{ total(column.id) }} hidden by filters
+                </p>
+                <div v-if="board.can_edit" class="mt-1.5"><QuickAdd :column-id="column.id" /></div>
+              </div>
             </VueDraggable>
-            <p v-if="!lanes[column.id]?.length && total(column.id)" class="px-2 py-1 text-xs text-subtle">
-              {{ total(column.id) }} hidden by filters
-            </p>
-            <div v-if="board.can_edit" class="mt-1.5"><QuickAdd :column-id="column.id" /></div>
           </div>
         </template>
       </section>
