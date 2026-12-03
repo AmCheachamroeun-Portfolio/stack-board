@@ -39,6 +39,9 @@ jobs:
       - run: pnpm test
       - run: pnpm test:integration
       - run: pnpm build
+      # Reports new high-severity advisories without blocking unrelated work; Dependabot raises the fixes.
+      - run: pnpm audit --audit-level high
+        continue-on-error: true
 
   database:
     name: Migrations and row level security

@@ -19,3 +19,7 @@ supabase/.branches
 .types.tmp
 graphify-out/
 .obsidian/
+
+# Local tool state (not shared)
+.claude/settings.local.json
+.claude/*.lock

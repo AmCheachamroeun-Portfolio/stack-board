@@ -4,6 +4,7 @@ import { createPendingWrites } from '#shared/utils/pendingWrites'
 
 export const boardKey = (projectId: string) => ['board', projectId] as const
 export const taskDetailKey = (taskId: string) => ['task', taskId] as const
+export const dependenciesKey = (projectId: string) => ['dependencies', projectId] as const
 /** Task edits made in this tab that the server has not answered yet. */
 export const pendingWrites = createPendingWrites()
 
@@ -34,6 +35,19 @@ export function useTaskDetail(taskId: Ref<string | null>) {
     },
     enabled: () => !!taskId.value,
     staleTime: 15_000,
+  })
+}
+
+/** Which task waits for which, across a project. Only the timeline draws these. */
+export function useDependencies(projectId: Ref<string>) {
+  const db = useDb()
+  return useQuery({
+    queryKey: ['dependencies', projectId],
+    queryFn: () =>
+      unwrap(
+        db.from('task_dependencies').select('blocking_task_id, blocked_task_id').eq('project_id', projectId.value),
+      ),
+    staleTime: 30_000,
   })
 }
 

@@ -73,17 +73,24 @@ export function useNotificationStream() {
         stop?.()
         stop = undefined
         if (!id) return
+        const refresh = () => {
+          for (const key of ['notifications', 'unread', 'my-invitations'])
+            void client.invalidateQueries({ queryKey: [key] })
+        }
+        let dropped = false
         const channel = db
           .channel(`inbox:${id}`)
           .on(
             'postgres_changes',
             { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${id}` },
-            () => {
-              for (const key of ['notifications', 'unread', 'my-invitations'])
-                void client.invalidateQueries({ queryKey: [key] })
-            },
+            refresh,
           )
-          .subscribe()
+          .subscribe((state) => {
+            if (state === 'SUBSCRIBED') {
+              if (dropped) refresh() // events sent while disconnected are never delivered again
+              dropped = false
+            } else if (state !== 'CLOSED') dropped = true
+          })
         stop = () => void db.removeChannel(channel)
       },
       { immediate: true },

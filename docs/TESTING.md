@@ -2,12 +2,12 @@
 
 ## Layers
 
-| Layer    | Tool                    | What it checks                                                                                                                                                               | Command                 |
-| -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, draggable list items, CSV, saved views, burndown                 | `pnpm test`             |
-| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                         | `pnpm test:integration` |
-| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import                                               | `pnpm test:db`          |
-| Browser  | Playwright              | Sign-in, invitations, live updates, permissions, editing, dragging between columns, failed and concurrent moves, sprints, calendar, settings, account deletion, new features | `pnpm test:e2e`         |
+| Layer    | Tool                    | What it checks                                                                                                                                                                                                    | Command                 |
+| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, draggable list items, timeline dates, CSV, saved views, burndown                                      | `pnpm test`             |
+| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                                                              | `pnpm test:integration` |
+| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import                                                                                    | `pnpm test:db`          |
+| Browser  | Playwright              | Sign-in, invitations, live updates and reconnection, permissions, editing, dragging (also touch, filtered, sorted, limited), failed and concurrent moves, timeline, sprints, calendar, settings, account deletion | `pnpm test:e2e`         |
 
 ## Running the browser tests
 
@@ -20,8 +20,8 @@ pnpm exec playwright install chromium   # first time only
 pnpm test:e2e
 ```
 
-The board tests also run against the development server, because Vue renders differently there and a drag-and-drop bug
-once appeared only in that mode:
+The board and timeline tests also run against the development server, because Vue renders differently there and a
+drag-and-drop bug once appeared only in that mode:
 
 ```bash
 pnpm test:e2e:dev     # starts `pnpm dev` itself
@@ -35,7 +35,8 @@ already installed Chrome, set `PLAYWRIGHT_CHROMIUM_PATH`.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on pull requests and on pushes to `main`:
+Once moved to `.github/workflows/ci.yml` (see [MANUAL_TASKS.md](MANUAL_TASKS.md)), the workflow runs on pull requests
+and on pushes to `main`:
 
 1. **Lint, types, tests, build:** locked install, ESLint, Prettier, type check, unit and server tests, build.
 2. **Migrations and row level security:** applies the migrations to local Supabase and runs pgTAP.

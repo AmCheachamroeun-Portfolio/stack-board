@@ -57,6 +57,19 @@ In plain words: when one card changes, only that card is fetched again.
 replaces a card with an older version. It reloads the whole board for deletes, bulk edits, column changes,
 reconnections, batches over 40 cards, or when the function is not installed.
 
+## Timeline
+
+In plain words: the timeline draws the tasks the board already loaded as bars on a calendar.
+
+- It adds one request: the project's dependency pairs (`useDependencies`), to draw the connecting lines. They are
+  re-read whenever tasks are refreshed.
+- Dates are calendar days with no time. `shared/utils/timeline.ts` counts them as whole day numbers in UTC, so a time
+  zone or daylight saving change cannot move a bar. "Today" is the viewer's own date.
+- Dragging a bar previews the new dates and writes nothing until release, then sends one ordinary task update with the
+  same optimistic change and rollback as the rest of the app. A start date can never pass the due date.
+- Database permissions decide who may change dates; hiding the handles from viewers is only a convenience.
+- Filters, sorting and grouping are the ones the other views use. With manual sorting, rows go from the earliest date.
+
 ## Sign-in
 
 ```mermaid

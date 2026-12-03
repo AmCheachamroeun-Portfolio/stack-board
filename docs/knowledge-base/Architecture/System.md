@@ -22,8 +22,8 @@ optional GitHub sign-in, optional Resend email.
 
 ## Dependency graph (3 December 2026)
 
-Generated with Graphify 0.9.125, code only, on a copy without environment files: 210 files, 1,668 nodes,
-2,600 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
+Generated with Graphify 0.9.125, code only, on a copy without environment files: 214 files, 1,752 nodes,
+2,748 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
 
 - **No import cycles**, also confirmed by a second check that understands Nuxt auto-imports.
 - Most connected in the whole graph: the `tasks`, `projects`, `profiles`, `workspace_members` and `workspaces`
@@ -31,6 +31,9 @@ Generated with Graphify 0.9.125, code only, on a copy without environment files:
 - Most imported app files: `UiButton.vue`, `shared/types/models.ts`, `useDb.ts`, `shared/constants`,
   `UiInput.vue`, `features/projects/context.ts`, `shared/utils/tasks.ts`.
 - Coupling to watch: board screens depend on the project context; changes there reach every view.
+- Timeline: `pages/p/[projectId]/timeline.vue` depends on the project context, `features/tasks/board.ts`
+  (dependency pairs) and `shared/utils/timeline.ts`; `features/tasks/sync.ts` refreshes the pairs. At about 490 lines
+  it is the largest screen file: split the chart from the dragging before adding to it.
 - Unused: `UiPopover.vue`, `UiTooltip.vue`.
 - Largest files: see [AUDIT](../../AUDIT.md#technical-debt).
 - Limit: the graph tool finds no symbols in many template-only `.vue` files and does not follow Nuxt's automatically

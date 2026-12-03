@@ -118,11 +118,12 @@ const tabs = computed(
       ['list', 'List'],
       ['table', 'Table'],
       ['calendar', 'Calendar'],
+      ['timeline', 'Timeline'],
       ...(board.value.project.sprints_enabled ? [['backlog', 'Backlog']] : []),
       ['analytics', 'Analytics'],
     ] as [string, string][],
 )
-const filterable = computed(() => ['board', 'list', 'table', 'calendar', 'backlog'].includes(tab.value))
+const filterable = computed(() => ['board', 'list', 'table', 'calendar', 'timeline', 'backlog'].includes(tab.value))
 </script>
 
 <template>
@@ -162,9 +163,9 @@ const filterable = computed(() => ['board', 'list', 'table', 'calendar', 'backlo
         ></ActionMenu
       >
       <SavedViews />
-      <ActionMenu v-if="tab === 'list'" :items="groupMenu" align="end"
+      <ActionMenu v-if="tab === 'list' || tab === 'timeline'" :items="groupMenu" align="end"
         ><UiButton variant="ghost" size="sm" :class="view.group !== 'none' ? 'text-primary' : ''"
-          ><Group />Group</UiButton
+          ><Group /><span class="max-sm:sr-only">Group</span></UiButton
         ></ActionMenu
       >
     </div>

@@ -23,7 +23,7 @@ server routes for the jobs that must not run in a browser.
 | Projects       | Task keys such as `WEB-012`, favourites, duplicate, archive, restore, delete, workspace-wide or restricted visibility                                             |
 | Board          | Custom columns with colours, work-in-progress limits and collapsing; drag and drop with mouse or touch; keyboard moves                                            |
 | Tasks          | Side panel with its own link, rich-text description, assignees, labels, priority, dates, estimates, subtasks, checklists, dependencies, attachments and activity  |
-| Views          | Board, List, Table (sorting, column choice, bulk edits), Calendar and My Tasks                                                                                    |
+| Views          | Board, List, Table (sorting, column choice, bulk edits), Calendar, Timeline and My Tasks                                                                          |
 | Agile          | Backlog, sprints, story points, epics and a burndown chart built from recorded history                                                                            |
 | Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, notification inbox, optional email                                                           |
 | Reuse          | Project templates, saved views, repeating tasks, CSV import and export, restore archived tasks                                                                    |
@@ -31,13 +31,14 @@ server routes for the jobs that must not run in a browser.
 
 ### Keyboard shortcuts
 
-| Keys                      | Action                                       |
-| ------------------------- | -------------------------------------------- |
-| `⌘K` / `Ctrl+K`, or `/`   | Command palette                              |
-| `g` then `h` `m` `i` `p`  | Go to Home, My Tasks, Inbox, Projects        |
-| `c`                       | New task (inside a project)                  |
-| `[`                       | Collapse or expand the sidebar               |
-| `Alt+Shift+Arrow` on card | Move the focused card within or across lanes |
+| Keys                      | Action                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `⌘K` / `Ctrl+K`, or `/`   | Command palette                                                                |
+| `g` then `h` `m` `i` `p`  | Go to Home, My Tasks, Inbox, Projects                                          |
+| `c`                       | New task (inside a project)                                                    |
+| `[`                       | Collapse or expand the sidebar                                                 |
+| `Alt+Shift+Arrow` on card | Move the focused card within or across lanes                                   |
+| `Alt+Shift+Arrow` on bar  | Timeline: left or right moves a task by a day; up or down changes its due date |
 
 ## Stack
 
@@ -157,5 +158,5 @@ Hosted databases are targeted only with `--remote`, for example `pnpm exec supab
 - Two people editing the same description are not merged: the second save is refused and asks them to review.
 - Request rate limits in server routes are per server instance. The durable limits live in the database.
 - Upload content checks run in the browser; files are not scanned for malware.
-- The main JavaScript bundle is larger than Vite's 500 kB warning threshold.
+- On the timeline, bars are dragged with a mouse or pen. On touch screens a swipe scrolls; change dates inside the task.
 - Accessibility was designed for, but has not had a formal WCAG 2.2 AA audit.

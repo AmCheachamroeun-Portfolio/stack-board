@@ -80,9 +80,21 @@ linked to your name.
 
 ## Dependencies
 
-`pnpm audit` (December 2026) lists 21 advisories, 18 high and 3 moderate, all in `tar` and `minimatch` inside the build
-tooling. Neither package is part of the built server. No override was forced; Dependabot will propose fixes once its
-workflow file is in place.
+On 3 December 2026 `pnpm audit` listed 21 advisories (18 high, 3 moderate, none critical), all in `tar` and `minimatch`
+inside the build tooling; neither package is in the built server. Two overrides in `package.json`, each limited to the
+package that pulls the old version in, cleared them (`pnpm audit`: no known vulnerabilities):
+
+| Override                   | Version change   | Pulled in by              |
+| -------------------------- | ---------------- | ------------------------- |
+| `@mapbox/node-pre-gyp>tar` | 7.5.24 → 8.1.0   | Nitro's file tracing      |
+| `readdir-glob>minimatch`   | 10.2.6 → 11.0.10 | Nitro's archive packaging |
+
+Both force a newer **major** version than the parent asks for. Checked: unpacking and pattern matching through those
+paths, a normal build and a Vercel-preset build. Remove each override once the parent package moves on. If a future
+build fails inside either package, remove its override first.
+
+Not upgraded, because each is a major version that needs its own testing: FullCalendar 7, TanStack Table 9,
+TypeScript 7, Vitest 5.
 
 ## Not covered yet
 

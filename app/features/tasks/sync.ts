@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/vue-query'
 import type { Board } from '#shared/types/models'
 import { mergeCards, type BoardChange, type CardRefresh } from '#shared/utils/boardSync'
-import { boardKey, taskDetailKey } from './board'
+import { boardKey, dependenciesKey, taskDetailKey } from './board'
 
 interface Pending {
   ids: Set<string>
@@ -58,11 +58,9 @@ export function useBoardSync(projectId: Ref<string>) {
     pending.full = false
 
     const key = boardKey(id)
-    const details = Promise.all(
-      (reload || !ids.length ? [['task']] : ids.map(taskDetailKey)).map((queryKey) =>
-        client.invalidateQueries({ queryKey }),
-      ),
-    )
+    // The dependency list is only fetched again if a screen is showing it.
+    const related = [...(reload || !ids.length ? [['task']] : ids.map(taskDetailKey)), dependenciesKey(id)]
+    const details = Promise.all(related.map((queryKey) => client.invalidateQueries({ queryKey })))
     const everything = () => Promise.all([client.invalidateQueries({ queryKey: key }), details])
     // With nothing cached, or a full load already running, a targeted merge has nothing sound to merge into.
     if (full || !client.getQueryData(key) || client.isFetching({ queryKey: key })) return void (await everything())

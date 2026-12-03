@@ -38,7 +38,7 @@ Reproduced in Chrome under `nuxt dev`, with real PostgreSQL and a stand-in for t
 `KanbanBoard.vue` now creates each draggable item itself:
 
 ```vue
-<div v-for="task in lanes[column.id]" :key="task.id" :data-id="task.id" class="rounded-lg">
+<div v-for="task in lanes[column.id]" :key="task.id" :data-id="task.id" class="task-item rounded-lg">
   <TaskCard :task="task" />
 </div>
 ```
@@ -46,6 +46,12 @@ Reproduced in Chrome under `nuxt dev`, with real PostgreSQL and a stand-in for t
 Whatever `TaskCard` renders now moves inside that element. `TaskCard.vue` no longer needs a wrapper or a comment. The
 query cache stays the only source of truth; the arrays given to the drag library only mirror it. The library did not
 need replacing.
+
+## Later change: the footer inside the drop area
+
+Commit `736fd91` moved the "+ Add task" footer inside each column's draggable list so that the whole column body accepts
+drops. Cards carry the class `task-item`, the list drags only `.task-item`, and positions are counted with
+`newDraggableIndex`, which ignores the footer. The footer is also a `v-for` element, so the rule above still holds.
 
 ## Dependency trace
 
@@ -57,7 +63,8 @@ Nuxt imports automatically, so that step was traced in the source.
 ## Guards
 
 - `tests/unit/draggableItems.test.ts`: every item of every `VueDraggable` must be a plain element with `v-for`.
-- `tests/e2e/kanban.spec.ts`: one task moved more than 20 times, checked on the page after each move.
+- `tests/e2e/kanban.spec.ts`: one task moved more than 20 times, checked on the page after each move; drops below the
+  footer; filtered, sorted and limited columns; touch; repeated and late live updates; the footer stays below all cards.
 - `pnpm test:e2e:dev`: the board tests against the development server.
 
 ## Lesson

@@ -29,7 +29,10 @@ async function expectBoard(page: Page, expected: Record<string, string[]>) {
     for (const [index, title] of titles.entries())
       await expect(lane.getByRole('article').nth(index)).toHaveAccessibleName(new RegExp(` ${title}$`))
     await expect(lane.getByTitle('Tasks')).toHaveText(String(titles.length))
-    await expect(lane.locator('[data-column] > *')).toHaveCount(titles.length)
+    await expect(lane.locator('[data-column] > .task-item')).toHaveCount(titles.length)
+    // The only other thing in the list is the footer with "+ Add task", and it stays below every card.
+    await expect(lane.locator('[data-column] > :not(.task-item)')).toHaveCount(1)
+    await expect(lane.locator('[data-column] > :last-child')).not.toHaveClass(/task-item/)
   }
 }
 
@@ -61,8 +64,14 @@ function rendered(page: Page, id: string) {
       wrongCounts: lanes
         .filter((lane) => {
           const count = Number.parseInt(lane.querySelector('header [title="Tasks"]')!.textContent!, 10)
-          const cards = lane.querySelectorAll('[data-column] article').length
-          return count !== cards || lane.querySelector('[data-column]')!.children.length !== cards
+          const list = lane.querySelector('[data-column]')!
+          const cards = list.querySelectorAll('article').length
+          return (
+            count !== cards ||
+            list.querySelectorAll(':scope > .task-item').length !== cards ||
+            list.children.length !== cards + 1 || // the footer
+            list.lastElementChild!.classList.contains('task-item')
+          )
         })
         .map(name),
     }
@@ -70,6 +79,21 @@ function rendered(page: Page, id: string) {
 }
 
 const saved = (page: Page) => page.waitForResponse((response) => response.url().includes('/rest/v1/rpc/move_task'))
+
+/** The visible card titles of a column, top to bottom. For views where the header count differs from what is shown. */
+async function expectCards(page: Page, columnName: string, titles: string[]) {
+  const articles = column(page, columnName).getByRole('article')
+  await expect(articles).toHaveCount(titles.length)
+  for (const [index, title] of titles.entries())
+    await expect(articles.nth(index)).toHaveAccessibleName(new RegExp(` ${title}$`))
+  await expect(column(page, columnName).locator('[data-column] > .task-item')).toHaveCount(titles.length)
+  await expect(column(page, columnName).locator('[data-column] > :last-child')).not.toHaveClass(/task-item/)
+}
+
+async function chooseSort(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Sort' }).click()
+  await page.getByRole('menuitemcheckbox', { name }).or(page.getByRole('menuitem', { name })).click()
+}
 
 test('one task moved over and over is on the board exactly once every time', async ({ page }) => {
   test.slow()
@@ -241,4 +265,192 @@ test('two people moving one card at once end up seeing the same thing', async ({
   // The last write wins, on both screens.
   for (const view of [page, other]) await expectBoard(view, { 'To Do': [], 'In Progress': [], Done: ['Contested'] })
   await other.context().close()
+})
+
+test('the space below "+ Add task" takes a drop, and the card lands above the button', async ({ page }) => {
+  await addTask(page, 'To Do', 'Upper')
+  await addTask(page, 'To Do', 'Lower')
+  await addTask(page, 'Done', 'Resident')
+  /** Fails unless the drop point really is under the button, so the test cannot pass by missing the area. */
+  async function dropBelowButton(title: string, columnName: string) {
+    const button = (await column(page, columnName).getByRole('button', { name: 'Add task' }).boundingBox())!
+    const lane = (await column(page, columnName).locator('[data-column]').boundingBox())!
+    expect(lane.y + lane.height - 8).toBeGreaterThan(button.y + button.height + 40)
+    const response = saved(page)
+    await drag(page, card(page, title), columnName, 'bottom')
+    expect((await response).ok()).toBe(true)
+  }
+
+  await dropBelowButton('Upper', 'In Review') // an empty column
+  await expectBoard(page, { 'To Do': ['Lower'], 'In Review': ['Upper'] })
+  await dropBelowButton('Upper', 'Done') // a column with cards: appended
+  await expectBoard(page, { 'In Review': [], Done: ['Resident', 'Upper'] })
+  await dropBelowButton('Resident', 'Done') // the same column: moved to the end
+  await expectBoard(page, { Done: ['Upper', 'Resident'] })
+
+  await reloadBoard(page)
+  await expectBoard(page, { 'To Do': ['Lower'], 'In Review': [], Done: ['Upper', 'Resident'] })
+})
+
+test('moving cards in a filtered view keeps the hidden cards where they were', async ({ page }) => {
+  for (const title of ['keep one', 'hide two', 'keep three']) await addTask(page, 'To Do', title)
+  for (const title of ['hide four', 'keep five']) await addTask(page, 'In Progress', title)
+  await addTask(page, 'Done', 'hide six')
+  await page.getByPlaceholder('Filter tasks').fill('keep')
+  await expectCards(page, 'In Progress', ['keep five'])
+
+  // Before a visible card: it goes directly above that card, below the hidden one.
+  let response = saved(page)
+  await drag(page, card(page, 'keep three'), 'In Progress', 'top')
+  expect((await response).ok()).toBe(true)
+  await expectCards(page, 'In Progress', ['keep three', 'keep five'])
+  await expect(column(page, 'In Progress').getByTitle('Tasks')).toHaveText('3')
+
+  // Into a column where everything is hidden: it goes to the end.
+  await expect(column(page, 'Done')).toContainText('1 hidden by filters')
+  response = saved(page)
+  await drag(page, card(page, 'keep one'), 'Done')
+  expect((await response).ok()).toBe(true)
+  await expectCards(page, 'Done', ['keep one'])
+  await expect(column(page, 'Done')).not.toContainText('hidden by filters')
+  await expect(column(page, 'To Do')).toContainText('1 hidden by filters')
+
+  await page.getByPlaceholder('Filter tasks').fill('')
+  const expected = { 'To Do': ['hide two'], 'In Progress': ['hide four', 'keep three', 'keep five'] }
+  await expectBoard(page, { ...expected, Done: ['hide six', 'keep one'] })
+  await reloadBoard(page)
+  await expectBoard(page, { ...expected, Done: ['hide six', 'keep one'] })
+})
+
+test('in a sorted view cards change column but the saved manual order is not rewritten', async ({ page }) => {
+  for (const title of ['Cherry', 'Apple']) await addTask(page, 'To Do', title)
+  await addTask(page, 'Done', 'Mango')
+  await chooseSort(page, 'Title')
+  await expectBoard(page, { 'To Do': ['Apple', 'Cherry'] })
+
+  // Dragging inside a sorted column saves nothing.
+  const writes: string[] = []
+  page.on('request', (request) => request.url().includes('/rpc/move_task') && writes.push(request.url()))
+  await drag(page, card(page, 'Cherry'), 'To Do', 'top')
+  await expectBoard(page, { 'To Do': ['Apple', 'Cherry'] })
+  await page.waitForTimeout(500)
+  expect(writes).toEqual([])
+
+  const response = saved(page)
+  await drag(page, card(page, 'Apple'), 'Done', 'bottom')
+  expect((await response).ok()).toBe(true)
+  await expectBoard(page, { 'To Do': ['Cherry'], Done: ['Apple', 'Mango'] })
+
+  await chooseSort(page, 'Manual order')
+  await expectBoard(page, { 'To Do': ['Cherry'], Done: ['Mango', 'Apple'] })
+  await reloadBoard(page)
+  await expectBoard(page, { 'To Do': ['Cherry'], Done: ['Mango', 'Apple'] })
+})
+
+test('a work-in-progress limit flags the column without losing or doubling cards', async ({ page }) => {
+  await page.getByRole('button', { name: 'In Progress column options' }).click()
+  await page.getByRole('menuitem', { name: 'Work-in-progress limit' }).click()
+  await page.getByRole('dialog').getByLabel('Limit').fill('1')
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click()
+  const count = column(page, 'In Progress').getByTitle('Limit 1')
+  await expect(count).toHaveText('0/1')
+  await addTask(page, 'In Progress', 'First')
+  await addTask(page, 'To Do', 'Second')
+
+  let response = saved(page)
+  await drag(page, card(page, 'Second'), 'In Progress')
+  expect((await response).ok()).toBe(true)
+  await expectCards(page, 'In Progress', ['First', 'Second'])
+  await expect(count).toHaveText('2/1 over limit')
+  await expectCards(page, 'To Do', [])
+
+  response = saved(page)
+  await drag(page, card(page, 'First'), 'Done')
+  expect((await response).ok()).toBe(true)
+  await expectCards(page, 'In Progress', ['Second'])
+  await expect(count).toHaveText('1/1')
+  await reloadBoard(page)
+  await expectCards(page, 'In Progress', ['Second'])
+  await expectCards(page, 'Done', ['First'])
+})
+
+test('live updates delivered twice, or late, never double a card or move it back', async ({ page, browser }) => {
+  const changes: (string | Buffer)[] = []
+  let deliver: ((message: string | Buffer) => void) | undefined
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/, (socket) => {
+    const server = socket.connectToServer()
+    deliver = (message) => socket.send(message)
+    server.onMessage((message) => {
+      if (message.toString().includes('postgres_changes')) changes.push(message)
+      socket.send(message)
+      socket.send(message)
+    })
+  })
+  await addTask(page, 'To Do', 'Echo')
+  await reloadBoard(page) // so the connection goes through the duplicating route
+  await expectBoard(page, { 'To Do': ['Echo'] })
+  const other = await openSession(browser, ADMIN)
+  await other.setViewportSize({ width: 1900, height: 900 })
+  await other.goto(page.url())
+  await expectBoard(other, { 'To Do': ['Echo'] })
+  await expect(page.getByText('Here now')).toBeVisible()
+  await page.waitForTimeout(1000)
+
+  changes.length = 0
+  await drag(other, card(other, 'Echo'), 'In Progress')
+  await expectBoard(page, { 'To Do': [], 'In Progress': ['Echo'] })
+  await expect.poll(() => changes.length).toBeGreaterThan(0)
+  const old = [...changes]
+  await drag(other, card(other, 'Echo'), 'Done')
+  await expectBoard(page, { 'In Progress': [], Done: ['Echo'] })
+
+  // The first move's messages arrive again, after the second move.
+  old.forEach((message) => deliver!(message))
+  await page.waitForTimeout(1500)
+  await expectBoard(page, { 'To Do': [], 'In Progress': [], Done: ['Echo'] })
+
+  // This tab's own move, echoed back twice.
+  await page.bringToFront()
+  await drag(page, card(page, 'Echo'), 'Backlog')
+  await page.waitForTimeout(1500)
+  for (const view of [page, other]) await expectBoard(view, { Backlog: ['Echo'], Done: [] })
+  await other.context().close()
+})
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true })
+
+  /** Real touch input through the browser's debugging protocol; Playwright itself can only tap. */
+  async function touchDrag(page: Page, source: Locator, columnName: string, holdMs: number) {
+    const session = await page.context().newCDPSession(page)
+    const from = (await source.boundingBox())!
+    const to = (await column(page, columnName).locator('[data-column]').boundingBox())!
+    const start = { x: from.x + from.width / 2, y: from.y + 20 }
+    const end = { x: to.x + to.width / 2, y: to.y + to.height - 8 }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] })
+    await page.waitForTimeout(holdMs)
+    for (let step = 1; step <= 16; step++) {
+      const at = { x: start.x + ((end.x - start.x) * step) / 16, y: start.y + ((end.y - start.y) * step) / 16 }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at] })
+      await page.waitForTimeout(25)
+    }
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await session.detach()
+  }
+
+  test('press and hold drags a card; a swipe does not', async ({ page }) => {
+    await addTask(page, 'To Do', 'Finger')
+    await touchDrag(page, card(page, 'Finger'), 'In Progress', 0)
+    await page.waitForTimeout(500)
+    await expectBoard(page, { 'To Do': ['Finger'], 'In Progress': [] })
+
+    for (const target of ['In Progress', 'Done', 'In Review']) {
+      const response = saved(page)
+      await touchDrag(page, card(page, 'Finger'), target, 350)
+      expect((await response).ok()).toBe(true)
+      await expectBoard(page, { 'To Do': [], [target]: ['Finger'] })
+    }
+    await reloadBoard(page)
+    await expectBoard(page, { 'In Review': ['Finger'], 'In Progress': [], Done: [] })
+  })
 })

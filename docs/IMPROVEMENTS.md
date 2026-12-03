@@ -39,13 +39,14 @@ See [PERFORMANCE.md](PERFORMANCE.md). Faster database reads, card-level refresh,
 
 ## New features
 
-| Feature                                                                           | Status   |
-| --------------------------------------------------------------------------------- | -------- |
-| Project templates: software development, bug tracking, personal, general team     | Verified |
-| Saved views (your own filters, sorting and grouping per project)                  | Verified |
-| CSV export; CSV import with per-row errors, 200 rows at a time, all or nothing    | Verified |
-| Archived tasks list with restore (in project settings), next to the existing undo | Verified |
-| Repeating tasks: daily, weekly, monthly; the next one is created on completion    | Verified |
+| Feature                                                                               | Status   |
+| ------------------------------------------------------------------------------------- | -------- |
+| Project templates: software development, bug tracking, personal, general team         | Verified |
+| Saved views (your own filters, sorting and grouping per project)                      | Verified |
+| CSV export; CSV import with per-row errors, 200 rows at a time, all or nothing        | Verified |
+| Archived tasks list with restore (in project settings), next to the existing undo     | Verified |
+| Repeating tasks: daily, weekly, monthly; the next one is created on completion        | Verified |
+| Timeline: day, week and month zoom, drag and resize, keyboard moves, dependency lines | Verified |
 
 Repeating tasks are time-zone aware, create each occurrence only once, and keep month-end dates from drifting.
 
@@ -54,13 +55,22 @@ Repeating tasks are time-zone aware, create each occurrence only once, and keep 
 Advanced filtering and workspace search, notification preferences, per-task activity history, open work per person in
 analytics, and archive with undo.
 
+The timeline shows the tasks matching the current filters, grouped and sorted like the list. It marks today, overdue
+tasks and dependencies whose dates clash, lists tasks without dates separately, and is read-only for viewers. It needs
+no database change. Milestones are not part of it: they need a new column. It was verified against the stand-in
+backend, not real Supabase, and its speed on very large projects was not measured.
+
 ## Deferred, and why
 
-| Item                                          | Reason                                                                                                         |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Task templates                                | Project templates and "duplicate task" cover the common case for now                                           |
-| GitHub repository, pull request, commit links | Needs a GitHub App and webhooks that only you can create; sign-in with GitHub does not grant repository access |
-| Timeline view, richer workload planning       | Large new views; better after the foundations are verified on real Supabase                                    |
+| Item                                              | Reason                                                                                                       |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Task templates                                    | Project templates and "duplicate task" cover the common case for now                                         |
+| GitHub repository, pull request, commit links     | Pasted links come next and need a new table; reading status from GitHub needs a GitHub App only you can make |
+| Time tracking                                     | Needs new tables and policies; apply and verify the four waiting migrations first                            |
+| Workload view                                     | Analytics already counts open work per person; planning by date and estimate is a separate view              |
+| Custom fields                                     | Needs new tables, policies and changes to filters, table, CSV and templates                                  |
+| More bulk actions (labels, dates), on other views | The table already changes status, priority, assignee and sprint in bulk, and archives                        |
+| Timeline milestones and touch dragging            | Milestones need a column; touch dragging would compete with scrolling                                        |
 
 ## Evaluated only
 

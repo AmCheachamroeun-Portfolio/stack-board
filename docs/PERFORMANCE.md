@@ -50,6 +50,33 @@ board 6, opening a task 1).
 - The text editor is no longer prefetched in the background. It downloads the first time you open a task.
 - The command palette, dialogs and task panel load when first used.
 
+## The large start-up file (3 December)
+
+The build warned that one file was over 500 kB. Everything the app needs at start-up was in it, a third being the
+Supabase client. The client now has its own file. Nuxt's own rule (all other start-up code in one file) is restated in
+`nuxt.config.ts`, because setting any rule replaces it.
+
+| Production build, JavaScript   | Before              | After               |
+| ------------------------------ | ------------------- | ------------------- |
+| Largest start-up file (raw/gz) | 659.9 / 207.5 kB    | 424.9 / 146.5 kB    |
+| Supabase file                  | (inside the above)  | 233.9 / 60.8 kB     |
+| Largest file of any kind       | 659.9 kB            | 424.9 kB            |
+| Files / total raw size         | 102 / 2018.4 kB     | 104 / 2018.3 kB     |
+| Sign-in, cold (files, raw, gz) | 31, 835.5, 266.0 kB | 33, 835.3, 266.2 kB |
+| Board, cold (files, raw, gz)   | 63, 983.3, 323.5 kB | 65, 983.2, 323.8 kB |
+
+- **A first visit downloads the same amount.** This is not a speed-up for new visitors.
+- **Returning visitors benefit:** after a change to app code, 103 of 104 files kept their names, including the Supabase
+  file, so only the 425 kB file (146 kB compressed) is downloaded again instead of 660 kB (208 kB).
+- The other large files (text editor 411 kB, calendar 239 kB, charts 168 kB) were already loaded only when used.
+- Two other splitting settings were measured and rejected: they removed the warning but made a cold sign-in download
+  56 files and 278.7 kB compressed.
+- The warning limit was not raised.
+
+The timeline added later the same day is downloaded only when opened: one file of 14.4 kB (5.9 kB compressed). With it,
+a first visit to the board downloads 984.0 kB (324.1 kB compressed) in 65 files. It reuses the loaded board and adds one
+request for dependency pairs.
+
 ## Load time
 
 Milliseconds, median of 7, **LCP / content visible**. LCP ("largest contentful paint") is roughly when the main thing
@@ -97,5 +124,5 @@ distance and the free plan's small server may also matter. After applying the mi
 
 - A board loads all unarchived tasks of a project. This suits hundreds to a few thousand tasks.
 - `get_analytics` is the slowest function measured (43 ms at 500 tasks).
-- The build still warns that one bundle exceeds 500 kB.
+- The download table under "What the browser downloads" predates the start-up file split above.
 - No load test with many simultaneous users was run.

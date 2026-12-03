@@ -10,7 +10,8 @@ Run commands from the project folder.
 
 - [ ] `git status` and `git diff` — nothing has been committed or pushed for you
 - [ ] `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
-- [ ] `pnpm dev` and click through the app. It works before the new migrations too, with the new features unavailable
+- [ ] `pnpm dev` and click through the app. It works before the new migrations too, with the features that need them
+      unavailable. The Timeline needs no migration
 
 ## 2. Apply the four new database migrations
 
@@ -27,7 +28,9 @@ Do **not** run `supabase db reset --remote`: it erases the database.
 
 ## 3. Turn on GitHub checks, then deploy
 
-GitHub only reads workflow files from `.github/`, and yours are committed under `Claude outputs/`.
+GitHub only reads these files from `.github/`. The tool used to edit your project is not allowed to write there, so
+the move is yours. `Claude outputs/ci.yml` already contains the latest version (it now includes a non-blocking
+dependency audit).
 
 - [ ] Move them:
 
@@ -78,6 +81,7 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] Upload, download and delete an attachment
 - [ ] Create a project from a template, import a CSV, save a view, complete a repeating task
 - [ ] Browser console shows no "Content Security Policy" errors on any screen
+- [ ] On the Timeline, drag a bar and one of its ends, reload, and check the dates held
 - [ ] Check on a phone and in Safari
 - [ ] Measure speed again ([PERFORMANCE.md](PERFORMANCE.md#cloud-request-times))
 
@@ -88,6 +92,6 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] **GitHub sign-in:** OAuth app with callback `https://<ref>.supabase.co/auth/v1/callback`, enabled in Supabase
 - [ ] **Docker:** `pnpm db:start`, `pnpm test:db`, `pnpm test:e2e`, `pnpm db:types`
 - [ ] **Backups:** decide how often; the free plan makes none
-- [ ] Remove the empty `Claude outputs` folder if anything remains in it
+- [ ] Delete the then empty `Claude outputs` folder
 - [ ] Open `docs/` as an Obsidian vault and start at `knowledge-base/StackBoard`
 - [ ] Choose a licence; take portfolio screenshots only after step 5 passes

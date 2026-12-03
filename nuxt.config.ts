@@ -51,7 +51,25 @@ export default defineNuxtConfig({
     },
   },
   compatibilityDate: '2026-12-01',
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    $client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            // Everything needed at start-up goes in one file (as Nuxt does by default), except the Supabase
+            // client: it is a third of that code and only changes when upgraded, so it stays cached across releases.
+            codeSplitting: {
+              groups: [
+                { name: 'supabase', test: /node_modules[\\/](@supabase|iceberg-js)[\\/]/, priority: 2 },
+                { name: 'entry', tags: ['$initial'], priority: 1 },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   typescript: { strict: true },
   eslint: { config: { stylistic: false } },
   supabase: {
