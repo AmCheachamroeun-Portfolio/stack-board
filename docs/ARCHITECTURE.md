@@ -106,9 +106,11 @@ While a card is being saved, `shared/utils/pendingWrites.ts` keeps the server's 
 waiting. The screen shows the first with the second on top, so the echo of an earlier move cannot undo a later one, and
 a failed save returns the card to what the server really has, even with no connection.
 
-The drag library moves page elements itself. Anything inside a draggable list must therefore render **exactly one
-element**. `TaskCard.vue` wraps itself for this reason: its context menu adds invisible nodes, and without the wrapper a
-dragged card was left behind in its old column.
+The drag library moves page elements itself. Every item in a draggable list must therefore be **a plain element
+created by the `v-for`**, never a component. Vue then owns exactly the node the library moves. A component may render
+several nodes (a context menu's placeholders, or in development just a comment in its template), and a dragged card is
+then left behind in its old column. `tests/unit/draggableItems.test.ts` enforces the rule. Background:
+[Kanban duplicate cards](knowledge-base/Engineering/Kanban%20Duplicate%20Cards.md).
 
 Cards are ordered by a decimal `position`. Inserting between two cards takes the midpoint; when the gap becomes too
 small the server renumbers that column. Writes to one board are queued in order, so quick consecutive moves cannot

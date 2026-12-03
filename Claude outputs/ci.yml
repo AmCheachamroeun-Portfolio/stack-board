@@ -81,6 +81,8 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      # The board again on the development server, where Vue renders differently from the built app.
+      - run: pnpm test:e2e:dev
       - uses: actions/upload-artifact@v6
         if: failure()
         with:

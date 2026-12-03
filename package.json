@@ -24,6 +24,7 @@
     "test:db": "supabase test db",
     "test:db:plain": "bash scripts/test-db-plain.sh",
     "test:e2e": "playwright test",
+    "test:e2e:dev": "E2E_DEV=1 playwright test kanban",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript > .types.tmp && mv .types.tmp shared/types/database.types.ts"

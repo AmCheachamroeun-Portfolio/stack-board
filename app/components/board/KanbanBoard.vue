@@ -28,7 +28,15 @@ const { invalidate } = useBoardCache()
 const { announce } = useProjectChannel()
 const manual = computed(() => ui.view(projectId.value).sort === 'manual')
 
-/** Sortable needs mutable arrays. They mirror the cache, except while the user is holding a card. */
+/**
+ * The query cache is the only source of truth for tasks. Sortable needs mutable arrays, so these mirror the cache,
+ * except while the user is holding a card.
+ *
+ * Every draggable item in the template must be a plain element created by the `v-for`, never a component. The drag
+ * library moves that element itself, so Vue has to own exactly that one node. A component can render several (a
+ * context menu's placeholders, or in development nothing more than a comment in its template), and Vue then leaves
+ * a copy of a dragged card behind in its old column.
+ */
 const lanes = ref<Record<string, TaskCardModel[]>>({})
 const order = ref<Column[]>([])
 const dragging = ref(false)
@@ -273,7 +281,9 @@ function columnMenu(column: Column): MenuItem[] {
               @start="dragging = true"
               @end="drop"
             >
-              <TaskCard v-for="task in lanes[column.id]" :key="task.id" :task="task" />
+              <div v-for="task in lanes[column.id]" :key="task.id" :data-id="task.id" class="rounded-lg">
+                <TaskCard :task="task" />
+              </div>
             </VueDraggable>
             <p v-if="!lanes[column.id]?.length && total(column.id)" class="px-2 py-1 text-xs text-subtle">
               {{ total(column.id) }} hidden by filters

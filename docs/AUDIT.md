@@ -14,15 +14,18 @@ live site were not accessed.
 
 ## High
 
-| #   | Finding                                                                                                                            | Status                              |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| H1  | A person could point their avatar or workspace logo at another user's file; deleting the row then made the server remove that file | Fixed (migration `…120200`)         |
-| H2  | Read policies ran a permission function once per row; a 500-task board took about half a second in the database                    | Fixed (migration `…120000`)         |
-| H3  | When a session ended by itself, screens kept their loading placeholders forever                                                    | Fixed                               |
-| H4  | Every edit reloaded the whole board                                                                                                | Fixed (migration `…120000`)         |
-| H5  | The CI and Dependabot files are committed under `Claude outputs/`, so GitHub runs neither                                          | **Needs you** (two-file move)       |
-| H6  | A dragged card stayed behind in its old column while also appearing in the new one                                                 | Fixed (found after the first round) |
-| H7  | A quick second move could jump back, and a failed save could leave a card in a column it was never saved to                        | Fixed                               |
+| #   | Finding                                                                                                                            | Status                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| H1  | A person could point their avatar or workspace logo at another user's file; deleting the row then made the server remove that file | Fixed (migration `…120200`)   |
+| H2  | Read policies ran a permission function once per row; a 500-task board took about half a second in the database                    | Fixed (migration `…120000`)   |
+| H3  | When a session ended by itself, screens kept their loading placeholders forever                                                    | Fixed                         |
+| H4  | Every edit reloaded the whole board                                                                                                | Fixed (migration `…120000`)   |
+| H5  | The CI and Dependabot files are committed under `Claude outputs/`, so GitHub runs neither                                          | **Needs you** (two-file move) |
+| H6  | A dragged card stayed behind in its old column while also appearing in the new one                                                 | Fixed on the second attempt   |
+| H7  | A quick second move could jump back, and a failed save could leave a card in a column it was never saved to                        | Fixed                         |
+
+H6: the first fix was reported as verified, but it had only been tested on the built app and still failed under
+`pnpm dev`. See [Kanban duplicate cards](knowledge-base/Engineering/Kanban%20Duplicate%20Cards.md).
 
 ## Medium
 

@@ -27,6 +27,7 @@ repeating. In Obsidian, open the `docs` folder as the vault. Never add keys, pas
 - [[Engineering/Security|Security]]
 - [[Engineering/Performance|Performance]]
 - [[Engineering/Testing|Testing]]
+- [[Engineering/Kanban Duplicate Cards|Kanban Duplicate Cards]]
 - [[Engineering/Deployment|Deployment]]
 
 ## Decisions and roadmap

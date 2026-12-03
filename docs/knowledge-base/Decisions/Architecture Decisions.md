@@ -10,6 +10,7 @@
 | Repeats created by a database trigger     | Exactly once, whoever completes the task                 | No future occurrences visible in advance   |
 | CSV import as one database function       | All or nothing, same permission checks                   | 200 rows per import                        |
 | Content checks of uploads in the browser  | Files go straight to storage                             | Not a defence against a hostile client     |
+| Draggable list items are plain elements   | The drag library moves them; Vue must own the same node  | One wrapper element per card               |
 | No Redis, queues or other paid services   | Stay within free plans                                   | Server rate limits are per instance        |
 
 Related: [[Architecture/System|System]]

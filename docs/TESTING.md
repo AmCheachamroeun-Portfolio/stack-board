@@ -4,7 +4,7 @@
 
 | Layer    | Tool                    | What it checks                                                                                                                                                               | Command                 |
 | -------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, CSV, saved views, burndown                                       | `pnpm test`             |
+| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, draggable list items, CSV, saved views, burndown                 | `pnpm test`             |
 | Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                         | `pnpm test:integration` |
 | Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import                                               | `pnpm test:db`          |
 | Browser  | Playwright              | Sign-in, invitations, live updates, permissions, editing, dragging between columns, failed and concurrent moves, sprints, calendar, settings, account deletion, new features | `pnpm test:e2e`         |
@@ -19,6 +19,16 @@ pnpm build
 pnpm exec playwright install chromium   # first time only
 pnpm test:e2e
 ```
+
+The board tests also run against the development server, because Vue renders differently there and a drag-and-drop bug
+once appeared only in that mode:
+
+```bash
+pnpm test:e2e:dev     # starts `pnpm dev` itself
+```
+
+It needs the same local Supabase. `pnpm dev` reads `.env`, and an already running dev server is reused, so if yours
+points at the hosted project, stop it and use the local values first.
 
 Each test creates its own project. They also create accounts, so never point `E2E_BASE_URL` at production. To use an
 already installed Chrome, set `PLAYWRIGHT_CHROMIUM_PATH`.

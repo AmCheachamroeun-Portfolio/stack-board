@@ -22,8 +22,8 @@ optional GitHub sign-in, optional Resend email.
 
 ## Dependency graph (3 December 2026)
 
-Generated with Graphify 0.9.125, code only, on a copy without environment files: 209 files, 1,659 nodes,
-2,588 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
+Generated with Graphify 0.9.125, code only, on a copy without environment files: 210 files, 1,668 nodes,
+2,600 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
 
 - **No import cycles**, also confirmed by a second check that understands Nuxt auto-imports.
 - Most connected in the whole graph: the `tasks`, `projects`, `profiles`, `workspace_members` and `workspaces`

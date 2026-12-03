@@ -49,6 +49,76 @@ test('a card dragged out of a column leaves nothing behind', async ({ page }) =>
   await expectBoard(page, { 'To Do': ['First'], 'In Progress': ['Second', 'Third'], Done: ['Only one'] })
 })
 
+/** What the page really contains: where the task's element is, and any column whose count disagrees with its cards. */
+function rendered(page: Page, id: string) {
+  return page.evaluate((id) => {
+    const lanes = [...document.querySelectorAll('section[data-column-id]')]
+    const name = (lane: Element) => lane.getAttribute('aria-label')!.replace(' column', '')
+    return {
+      copies: lanes.flatMap((lane) =>
+        [...lane.querySelectorAll(`[data-column] [data-id="${id}"]`)].map(() => name(lane)),
+      ),
+      wrongCounts: lanes
+        .filter((lane) => {
+          const count = Number.parseInt(lane.querySelector('header [title="Tasks"]')!.textContent!, 10)
+          const cards = lane.querySelectorAll('[data-column] article').length
+          return count !== cards || lane.querySelector('[data-column]')!.children.length !== cards
+        })
+        .map(name),
+    }
+  }, id)
+}
+
+const saved = (page: Page) => page.waitForResponse((response) => response.url().includes('/rest/v1/rpc/move_task'))
+
+test('one task moved over and over is on the board exactly once every time', async ({ page }) => {
+  test.slow()
+  await addTask(page, 'In Progress', 'Neighbour')
+  await addTask(page, 'Done', 'Resident')
+  await addTask(page, 'In Review', 'Traveller')
+  const id = (await page
+    .locator('[data-column] [data-id]')
+    .filter({ has: card(page, 'Traveller') })
+    .first()
+    .getAttribute('data-id'))!
+  const onlyIn = async (columnName: string) => {
+    await expect.poll(() => rendered(page, id)).toEqual({ copies: [columnName], wrongCounts: [] })
+  }
+
+  // Back and forth, into empty columns, and between other cards, waiting for each move to be saved.
+  const route = [
+    ...['Done', 'In Review', 'Done', 'In Review', 'Done', 'In Progress', 'Backlog', 'Done'],
+    ...['To Do', 'In Review', 'Done', 'In Review', 'In Progress', 'Done', 'Backlog', 'To Do'],
+    ...['In Progress', 'In Review', 'Done', 'In Progress', 'Backlog', 'In Review', 'Done', 'In Review'],
+  ]
+  for (const [step, target] of route.entries()) {
+    const response = saved(page)
+    await drag(page, card(page, 'Traveller'), target, step % 3 === 0 ? 'top' : 'bottom')
+    await onlyIn(target) // already on screen, before waiting for the server
+    expect((await response).ok()).toBe(true)
+    await onlyIn(target)
+  }
+
+  // As fast as the pointer allows, without waiting for any save.
+  for (const target of ['Done', 'In Progress', 'Backlog', 'Done', 'In Review', 'Done']) {
+    await drag(page, card(page, 'Traveller'), target)
+    await onlyIn(target)
+  }
+
+  // Up and down inside one column.
+  for (const at of ['top', 'bottom', 'top'] as const) {
+    const response = saved(page)
+    await drag(page, card(page, 'Traveller'), 'Done', at)
+    expect((await response).ok()).toBe(true)
+    await onlyIn('Done')
+  }
+  await expectBoard(page, { 'In Progress': ['Neighbour'], 'In Review': [], Done: ['Traveller', 'Resident'] })
+
+  await reloadBoard(page)
+  await onlyIn('Done')
+  await expectBoard(page, { 'In Progress': ['Neighbour'], 'In Review': [], Done: ['Traveller', 'Resident'] })
+})
+
 test('reordering inside a column keeps later cards in the right place', async ({ page }) => {
   for (const title of ['One', 'Two', 'Three']) await addTask(page, 'To Do', title)
   await drag(page, card(page, 'Three'), 'To Do', 'top')
