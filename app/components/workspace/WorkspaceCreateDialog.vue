@@ -16,6 +16,7 @@ watch(
       errors.value = {}
     }
   },
+  { immediate: true },
 )
 
 async function submit() {

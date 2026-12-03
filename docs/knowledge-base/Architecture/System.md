@@ -1,0 +1,39 @@
+# System
+
+The browser talks to Supabase directly for almost everything; the database decides what each person may see.
+A few server routes handle jobs that need a secret.
+
+- [[Architecture/Frontend|Frontend]] · [[Architecture/Backend|Backend]] · [[Architecture/Database Architecture|Database Architecture]]
+- Reference: [ARCHITECTURE](../../ARCHITECTURE.md)
+
+## Parts
+
+| Part                 | Where                            |
+| -------------------- | -------------------------------- |
+| Pages and components | `app/pages`, `app/components`    |
+| Data access          | `app/features/<domain>`          |
+| Shared pure logic    | `shared/utils`, `shared/schemas` |
+| Server routes        | `server/api`, `server/plugins`   |
+| Schema and rules     | `supabase/migrations`            |
+| Tests                | `tests/`, `supabase/tests`       |
+
+External services: Supabase (database, auth, storage, realtime), Vercel (hosting and daily cron), Google sign-in,
+optional GitHub sign-in, optional Resend email.
+
+## Dependency graph (3 December 2026)
+
+Generated with Graphify 0.9.125, code only, on a copy without environment files: 206 files, 1,633 nodes,
+2,535 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
+
+- **No import cycles**, also confirmed by a second check that understands Nuxt auto-imports.
+- Most connected in the whole graph: the `tasks`, `projects`, `profiles`, `workspace_members` and `workspaces`
+  tables, the icon library and the query library.
+- Most imported app files: `UiButton.vue`, `shared/types/models.ts`, `useDb.ts`, `shared/constants`,
+  `UiInput.vue`, `features/projects/context.ts`, `shared/utils/tasks.ts`.
+- Coupling to watch: board screens depend on the project context; changes there reach every view.
+- Unused: `UiPopover.vue`, `UiTooltip.vue`.
+- Largest files: see [AUDIT](../../AUDIT.md#technical-debt).
+- Limit: the graph tool finds no symbols in many template-only `.vue` files, so the second check covers imports.
+
+To refresh: `pipx install graphifyy`, then in the project folder `graphify extract . --code-only` and
+`graphify cluster-only . --no-label`.

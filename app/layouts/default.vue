@@ -8,6 +8,10 @@ const route = useRoute()
 const { context } = useWorkspace()
 useNotificationStream()
 useShortcuts()
+// Overlays are downloaded the first time they are wanted, then stay mounted so they can animate out.
+const paletteUsed = useOnceTrue(() => ui.palette)
+const newProjectUsed = useOnceTrue(() => ui.newProject)
+const newWorkspaceUsed = useOnceTrue(() => ui.newWorkspace)
 
 watch(
   () => route.fullPath,
@@ -46,11 +50,17 @@ watch(
       </DialogPortal>
     </DialogRoot>
     <main id="main" class="flex min-w-0 flex-1 flex-col" tabindex="-1">
-      <ErrorState v-if="context.error.value" :error="context.error.value" @retry="context.refetch()" />
+      <AccountRecovery
+        v-if="context.error.value && !context.data.value"
+        :error="context.error.value"
+        :retrying="context.isFetching.value"
+        class="m-auto"
+        @retry="context.refetch()"
+      />
       <slot v-else />
     </main>
-    <CommandPalette />
-    <ProjectCreateDialog />
-    <WorkspaceCreateDialog />
+    <LazyCommandPalette v-if="paletteUsed" />
+    <LazyProjectCreateDialog v-if="newProjectUsed" />
+    <LazyWorkspaceCreateDialog v-if="newWorkspaceUsed" />
   </div>
 </template>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { Archive, ChevronRight, Ellipsis, Plus, Settings, Star, UserPlus, WifiOff } from '@lucide/vue'
+import { Archive, ChevronRight, Download, Ellipsis, Plus, Settings, Star, Upload, UserPlus, WifiOff } from '@lucide/vue'
 import type { Board } from '#shared/types/models'
+import { exportTasks } from '#shared/utils/csv'
+import { subtaskProgress } from '#shared/utils/tasks'
 import { createVisibleTasks, projectContextKey } from '~/features/projects/context'
 import { useProjectActions, useProjects } from '~/features/projects/queries'
 import { useBoard } from '~/features/tasks/board'
@@ -16,9 +18,11 @@ const board = computed(() => query.data.value)
 const visible = createVisibleTasks(projectId, board)
 const tasks = useTaskMutations(projectId)
 const { online, status } = useProjectRealtime(projectId)
-provide(projectContextKey, { projectId, board: board as Ref<Board>, visible, tasks, online })
+const subtasks = computed(() => subtaskProgress(board.value?.tasks ?? []))
+provide(projectContextKey, { projectId, board: board as Ref<Board>, visible, tasks, online, subtasks })
 
 const ui = useUiStore()
+const composerUsed = useOnceTrue(() => ui.composer)
 const db = useDb()
 const userId = useUserId()
 const { workspace, context } = useWorkspace()
@@ -53,6 +57,17 @@ onMounted(() =>
   ),
 )
 
+const importing = ref(false)
+const importUsed = useOnceTrue(() => importing.value)
+function downloadCsv() {
+  const { project } = board.value!
+  // The byte order mark makes spreadsheet apps read the file as UTF-8, which Khmer and accents need.
+  const url = URL.createObjectURL(new Blob(['\uFEFF', exportTasks(board.value!)], { type: 'text/csv;charset=utf-8' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: `${project.key}-tasks.csv` })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 const onlineIds = computed(() => online.value.filter((id) => id !== userId.value))
 const menu = computed<MenuItem[]>(() => [
   { label: 'Project settings', icon: Settings, onSelect: () => void navigateTo(`/p/${projectId.value}/settings`) },
@@ -61,6 +76,18 @@ const menu = computed<MenuItem[]>(() => [
     icon: Star,
     onSelect: () => actions.favorite.mutate({ id: projectId.value, value: !favorite.value }),
   },
+  ...(board.value ? [{ label: 'Export tasks as CSV', icon: Download, onSelect: downloadCsv }] : []),
+  ...(board.value?.can_edit
+    ? [
+        {
+          label: 'Import tasks from CSV…',
+          icon: Upload,
+          onSelect: () => {
+            importing.value = true
+          },
+        },
+      ]
+    : []),
   ...(board.value?.can_manage
     ? [
         {
@@ -141,7 +168,9 @@ const menu = computed<MenuItem[]>(() => [
         <template v-if="board" #toolbar><ProjectToolbar /></template>
       </PageHeader>
 
-      <ErrorState v-if="query.error.value && !board" :error="query.error.value" @retry="query.refetch()" />
+      <ErrorState v-if="query.error.value && !board" :error="query.error.value" @retry="query.refetch()">
+        <UiButton as-child variant="primary"><NuxtLink to="/projects">Go to your projects</NuxtLink></UiButton>
+      </ErrorState>
       <div v-else-if="!board" class="flex gap-3 p-4" role="status" aria-label="Loading project">
         <div v-for="n in 4" :key="n" class="flex w-68 shrink-0 flex-col gap-2">
           <UiSkeleton class="h-6" /><UiSkeleton class="h-20" /><UiSkeleton class="h-20" />
@@ -149,7 +178,8 @@ const menu = computed<MenuItem[]>(() => [
       </div>
       <div v-else class="min-h-0 flex-1"><NuxtPage /></div>
     </div>
-    <TaskPanel v-if="board && taskId" :key="taskId" :task-id="taskId" />
-    <TaskComposer v-if="board" />
+    <LazyTaskPanel v-if="board && taskId" :key="taskId" :task-id="taskId" />
+    <LazyTaskComposer v-if="board && composerUsed" />
+    <LazyCsvImportDialog v-if="board && importUsed" v-model:open="importing" />
   </div>
 </template>

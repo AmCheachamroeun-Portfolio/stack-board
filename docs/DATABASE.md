@@ -33,7 +33,8 @@ erDiagram
   profiles ||--|| notification_preferences : sets
 ```
 
-Also: `project_favorites` and `project_visits` (per person), and `storage_deletion_queue` (files waiting to be removed).
+Also: `project_favorites`, `project_visits` and `saved_views` (per person), `task_recurrences` (one repeat rule on the
+open occurrence of a task), and `storage_deletion_queue` (files waiting to be removed).
 
 ## Integrity rules enforced by the database
 
@@ -48,13 +49,15 @@ Also: `project_favorites` and `project_visits` (per person), and `storage_deleti
 | Only safe link protocols in rich text, size capped                    | Check constraint on the stored editor JSON        |
 | Due dates are not before start dates                                  | Check constraints                                 |
 | Removed members lose their task assignments                           | Triggers                                          |
+| Completing a repeating task creates the next occurrence only once     | Trigger with a row lock                           |
+| Avatar and logo paths stay inside the owner's own folder              | Check constraints (for new writes)                |
 
 Rich text is stored as editor JSON, never as HTML.
 
 ## Functions
 
 **Reading** (run with the caller's permissions): `get_context`, `get_members`, `list_projects`, `get_board`,
-`get_task`, `get_my_tasks`, `get_home`, `get_analytics`, `get_burndown`, `search_workspace`.
+`get_task`, `get_task_cards`, `get_my_tasks`, `get_home`, `get_analytics`, `get_burndown`, `search_workspace`.
 
 **Writing** (run with elevated rights, and check the caller first):
 
@@ -65,6 +68,7 @@ Rich text is stored as editor JSON, never as HTML.
 | Projects    | `create_project`, `duplicate_project`, `move_column`, `delete_column`                                                         |
 | Tasks       | `create_task`, `move_task`, `duplicate_task`, `bulk_update_tasks`                                                             |
 | Sprints     | `start_sprint`, `complete_sprint`                                                                                             |
+| Added       | `ensure_account` (repairs only the caller), `create_project_from_template`, `import_tasks` (1–200 rows, all or none)          |
 | System      | `prepare_account_deletion`, `run_deadline_notifications` (not callable by signed-in users)                                    |
 
 Internal helpers live in a `private` schema that the Data API does not expose.
@@ -76,6 +80,8 @@ history, so it shows what actually occurred.
 
 ## Search and performance
 
+- Read policies test membership against a set built once per statement (`private.viewable_project_ids()` and similar),
+  not by calling a function for each row. See [PERFORMANCE.md](PERFORMANCE.md).
 - Full-text index on title and description, trigram index on titles.
 - Partial indexes for board order, due dates, sprints and unread notifications.
 - Inbox pages through notifications 30 at a time.
@@ -86,15 +92,22 @@ history, so it shows what actually occurred.
 
 Files in `supabase/migrations`, applied in order:
 
-| File                    | Contents                                    |
-| ----------------------- | ------------------------------------------- |
-| `…100_schema`           | Types, tables, constraints, indexes         |
-| `…200_authorization`    | Grants and row level security policies      |
-| `…300_triggers`         | Integrity, history, activity, notifications |
-| `…400_rpc`              | Transactional write functions               |
-| `…500_queries`          | Read functions                              |
-| `…600_storage_realtime` | Buckets, file policies, realtime            |
-| `…700_schedule`         | Daily job and function privileges           |
+| File                         | Contents                                    |
+| ---------------------------- | ------------------------------------------- |
+| `…100_schema`                | Types, tables, constraints, indexes         |
+| `…200_authorization`         | Grants and row level security policies      |
+| `…300_triggers`              | Integrity, history, activity, notifications |
+| `…400_rpc`                   | Transactional write functions               |
+| `…500_queries`               | Read functions                              |
+| `…600_storage_realtime`      | Buckets, file policies, realtime            |
+| `…700_schedule`              | Daily job and function privileges           |
+| `…120000_read_performance`   | Faster reads, card refresh                  |
+| `…120100_account_recovery`   | Repair incomplete accounts                  |
+| `…120200_security_hardening` | Picture path rules                          |
+| `…120300_features`           | Saved views, repeats, templates, import     |
+
+The first seven are applied to the hosted project. Rollback scripts for the last four are in `supabase/rollback/`;
+see [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database).
 
 To change the schema:
 
@@ -102,7 +115,7 @@ To change the schema:
 pnpm exec supabase migration new short_description
 # edit the new file
 pnpm db:reset      # local only: rebuilds the database and reloads sample data
-pnpm db:types      # refresh shared/types/database.types.ts
+pnpm db:types      # refresh shared/types/database.types.ts (needs Docker)
 pnpm test:db
 ```
 

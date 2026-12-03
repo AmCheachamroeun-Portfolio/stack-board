@@ -35,6 +35,7 @@ watch(
     })
     error.value = ''
   },
+  { immediate: true },
 )
 onBeforeUnmount(() => {
   ui.composer = null

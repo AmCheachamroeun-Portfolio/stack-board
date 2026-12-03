@@ -553,6 +553,53 @@ export type Database = {
           },
         ]
       }
+      saved_views: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          project_id: string
+          settings: Json
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          name: string
+          project_id: string
+          settings: Json
+        }
+        Update: {
+          name?: string
+          settings?: Json
+        }
+        Relationships: []
+      }
+      task_recurrences: {
+        Row: {
+          anchor_date: string
+          created_at: string
+          frequency: string
+          generated_at: string | null
+          next_task_id: string | null
+          project_id: string
+          task_id: string
+          timezone: string
+        }
+        ComputedFields: never
+        Insert: {
+          frequency: string
+          project_id: string
+          task_id: string
+          timezone?: string
+        }
+        Update: {
+          frequency?: string
+          project_id?: string
+          task_id?: string
+          timezone?: string
+        }
+        Relationships: []
+      }
       projects: {
         Row: {
           archived_at: string | null
@@ -1222,6 +1269,25 @@ export type Database = {
         }
         Returns: Json
       }
+      create_project_from_template: {
+        Args: {
+          p_template: string
+          p_workspace: string
+          p_name: string
+          p_key: string
+          p_description?: string
+          p_icon?: string
+          p_color?: string
+          p_visibility?: Database["public"]["Enums"]["project_visibility"]
+          p_start_date?: string
+          p_due_date?: string
+        }
+        Returns: string
+      }
+      import_tasks: {
+        Args: { p_project: string; p_rows: Json }
+        Returns: number
+      }
       create_project: {
         Args: {
           p_color?: string
@@ -1383,6 +1449,14 @@ export type Database = {
         }
       }
       my_invitations: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_task_cards: {
+        Args: { p_project: string; p_ids: string[]; p_column?: string }
+        Returns: Json
+      }
+      ensure_account: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       prepare_account_deletion: {
         Args: Record<PropertyKey, never>
         Returns: undefined

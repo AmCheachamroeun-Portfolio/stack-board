@@ -70,7 +70,12 @@ function submit() {
 </script>
 
 <template>
-  <ErrorState v-if="context.error.value" :error="context.error.value" @retry="context.refetch()" />
+  <AccountRecovery
+    v-if="context.error.value && !context.data.value"
+    :error="context.error.value"
+    :retrying="context.isFetching.value"
+    @retry="context.refetch()"
+  />
   <UiSkeleton v-else-if="!context.data.value" class="h-64" />
   <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="submit">
     <div class="mb-1 text-center">

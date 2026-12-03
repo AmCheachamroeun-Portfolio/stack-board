@@ -71,7 +71,7 @@ Hiring Plan (restricted).
 ## Without Docker
 
 You can point `.env` at a separate hosted **development** Supabase project and apply the schema with
-`pnpm exec supabase link` followed by `pnpm exec supabase db push`. Do not load the sample data into a project real
+`pnpm exec supabase link` followed by `pnpm exec supabase db push --remote`. Do not load the sample data into a project real
 people use.
 
 The database tests alone can also run on a plain PostgreSQL 15+ with pgTAP installed: `pnpm test:db:plain`.

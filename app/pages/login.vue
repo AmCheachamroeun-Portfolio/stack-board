@@ -40,6 +40,9 @@ async function submit() {
 <template>
   <div>
     <h1 class="mb-4 text-center text-base font-semibold">Sign in to your workspace</h1>
+    <p v-if="route.query.reason === 'session'" role="status" class="mb-3 text-center text-xs text-warning">
+      Your session ended. Sign in again to continue where you left off.
+    </p>
     <OAuthButtons />
     <form class="flex flex-col gap-3" novalidate @submit.prevent="submit">
       <UiField v-slot="{ id, invalid, described }" label="Email" :error="errors.email">

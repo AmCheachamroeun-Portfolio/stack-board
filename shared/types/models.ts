@@ -103,7 +103,11 @@ export interface TaskDetail extends TaskCard {
   attachments: Attachment[]
   dependencies: { blocking_task_id: string; blocked_task_id: string }[]
   activity: Activity[]
+  /** Absent until the database has the repeating-tasks migration. */
+  recurrence?: { frequency: Frequency; timezone: string; next_task_id: string | null; spent: boolean } | null
 }
+
+export type Frequency = 'daily' | 'weekly' | 'monthly'
 
 export interface TaskSummary {
   id: string

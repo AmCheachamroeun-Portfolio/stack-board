@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { CheckSquare, Ellipsis, MessageSquare, OctagonAlert, Paperclip } from '@lucide/vue'
+import { CheckSquare, Ellipsis, ListTree, MessageSquare, OctagonAlert, Paperclip } from '@lucide/vue'
 import type { TaskCard } from '#shared/types/models'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 import { useTaskActions } from '~/features/tasks/actions'
 
 const props = defineProps<{ task: TaskCard }>()
-const { board, online } = useProjectContext()
+const { board, online, subtasks } = useProjectContext()
+const progress = computed(() => subtasks.value.get(props.task.id))
 const actions = useTaskActions()
 const panel = useTaskPanel()
 const key = computed(() => taskKey(board.value.project.key, props.task.number))
@@ -76,6 +77,17 @@ function onKey(event: KeyboardEvent) {
           <span class="size-1.5 rounded-full" :style="{ background: colorVar(label.color) }" />{{ label.name }}
         </li>
       </ul>
+      <div v-if="progress" class="mt-2 flex items-center gap-1.5 text-[0.6875rem] text-muted">
+        <ListTree class="size-3 shrink-0" aria-hidden="true" />
+        <span class="h-1 flex-1 overflow-hidden rounded-full bg-active" aria-hidden="true"
+          ><span
+            class="block h-full rounded-full bg-primary transition-[width] duration-200"
+            :style="{ width: `${(progress.done / progress.total) * 100}%` }"
+        /></span>
+        <span class="tabular-nums"
+          >{{ progress.done }}/{{ progress.total }}<span class="sr-only"> subtasks done</span></span
+        >
+      </div>
       <div class="mt-2 flex min-h-5 items-center gap-2.5 text-[0.6875rem] text-muted">
         <PriorityIcon :priority="task.priority" />
         <DueChip v-if="task.due_date" :due="task.due_date" :completed-at="task.completed_at" />

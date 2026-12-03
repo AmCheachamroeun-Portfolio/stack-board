@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import type { AppContext, Invitation, Member } from '#shared/types/models'
+import type { Invitation, Member } from '#shared/types/models'
+import { resolveContext, type RawContext } from '#shared/utils/account'
 import type { Role } from '#shared/constants'
 
 export function useAppContext() {
@@ -7,7 +8,11 @@ export function useAppContext() {
   const userId = useUserId()
   return useQuery({
     queryKey: ['context', userId],
-    queryFn: async () => (await unwrap(db.rpc('get_context'))) as unknown as AppContext,
+    queryFn: () =>
+      resolveContext(
+        async () => (await unwrap(db.rpc('get_context'))) as unknown as RawContext,
+        () => db.rpc('ensure_account'),
+      ),
     enabled: () => !!userId.value,
     staleTime: 5 * 60_000,
   })

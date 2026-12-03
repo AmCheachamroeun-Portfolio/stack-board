@@ -3,10 +3,11 @@ import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot, DropdownMenu
 import type { MenuItem } from '~/utils/menu'
 
 defineProps<{ items: MenuItem[]; align?: 'start' | 'center' | 'end'; keepOpen?: boolean; disabled?: boolean }>()
+defineEmits<{ open: [value: boolean] }>()
 </script>
 
 <template>
-  <DropdownMenuRoot>
+  <DropdownMenuRoot @update:open="$emit('open', $event)">
     <DropdownMenuTrigger as-child :disabled="disabled"><slot /></DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent

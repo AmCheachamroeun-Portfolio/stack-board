@@ -21,6 +21,7 @@ const savePrefs = useSavePrefs()
 const { preference, setTheme } = useTheme()
 const upload = useImageUpload()
 const signOut = useSignOut()
+const leaving = useLeaving()
 const tabs = ['profile', 'preferences', 'notifications', 'security'] as const
 const tab = computed(() => tabs.find((t) => t === route.query.tab) ?? 'profile')
 const refresh = () =>
@@ -107,6 +108,7 @@ const deletion = useMutation({
       body: deleteAccountSchema.parse({ confirmation: confirmation.value }),
     }),
   onSuccess: async () => {
+    leaving.value = true
     await db.auth.signOut({ scope: 'local' })
     window.location.assign('/register')
   },

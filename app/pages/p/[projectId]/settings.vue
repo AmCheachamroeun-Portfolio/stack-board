@@ -156,6 +156,8 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
         </div>
       </form>
 
+      <ArchivedTasks :class="card" />
+
       <section :class="card">
         <h2 class="font-semibold">Access</h2>
         <p class="mt-0.5 text-xs text-muted">

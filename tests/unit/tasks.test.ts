@@ -9,6 +9,7 @@ import {
   sortTasks,
   suggestProjectKey,
   taskKey,
+  subtaskProgress,
 } from '#shared/utils/tasks'
 
 const card = (over: Partial<TaskCard>): TaskCard => ({
@@ -94,5 +95,17 @@ describe('sorting and grouping', () => {
   it('reports zero percent for an empty set', () => {
     expect(percent(0, 0)).toBe(0)
     expect(percent(1, 3)).toBe(33)
+  })
+})
+
+describe('subtaskProgress', () => {
+  it('counts finished subtasks per parent', () => {
+    const rows = [
+      { id: 'p', parent_task_id: null, completed_at: null },
+      { id: 'a', parent_task_id: 'p', completed_at: '2026-01-01' },
+      { id: 'b', parent_task_id: 'p', completed_at: null },
+    ] as Parameters<typeof subtaskProgress>[0]
+    expect(subtaskProgress(rows).get('p')).toEqual({ done: 1, total: 2 })
+    expect(subtaskProgress(rows).has('a')).toBe(false)
   })
 })

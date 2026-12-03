@@ -1,5 +1,9 @@
-import { z } from 'zod'
+// A namespace import lets the bundler drop the parts of Zod that these schemas never touch.
+import * as z from 'zod'
 import { COLORS, ENTITY_ICONS } from '../constants'
+
+// Compiling validators at run time needs eval, which the page's content security policy refuses.
+z.config({ jitless: true })
 
 export const emailSchema = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'))
 export const passwordSchema = z

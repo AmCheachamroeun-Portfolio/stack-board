@@ -1,5 +1,5 @@
 import { AVATAR_TYPES, MAX_AVATAR_BYTES } from '#shared/constants'
-import { safeFileName } from '#shared/utils/files'
+import { contentProblem, safeFileName } from '#shared/utils/files'
 
 /** Uploads a profile photo or workspace logo under a folder the storage policy lets the caller write. */
 export function useImageUpload() {
@@ -8,6 +8,8 @@ export function useImageUpload() {
     if (!AVATAR_TYPES.includes(file.type))
       throw Object.assign(new Error('Choose a PNG, JPEG or WebP image.'), { code: 'P0001' })
     if (file.size > MAX_AVATAR_BYTES) throw Object.assign(new Error('Images can be at most 2 MB.'), { code: 'P0001' })
+    const problem = await contentProblem(file)
+    if (problem) throw Object.assign(new Error(problem), { code: 'P0001' })
     const path = `${folder}/${crypto.randomUUID()}-${safeFileName(file.name)}`
     const { error } = await db.storage
       .from('avatars')

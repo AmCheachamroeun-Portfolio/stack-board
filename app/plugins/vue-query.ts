@@ -22,7 +22,13 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   // Cached data belongs to one account.
   const userId = useUserId()
+  const leaving = useLeaving()
   watch(userId, (next, previous) => {
-    if (previous && next !== previous) queryClient.clear()
+    if (!previous || next === previous) return
+    queryClient.clear()
+    // The session ended on its own (expired, revoked, or signed out in another tab). Without this the page
+    // would keep its loading placeholders forever, because every query needs a user.
+    if (!next && !leaving.value && !isPublicPath(window.location.pathname))
+      window.location.assign(sessionEndedPath(window.location.pathname + window.location.search))
   })
 })

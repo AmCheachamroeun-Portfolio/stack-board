@@ -161,6 +161,7 @@ const filterable = computed(() => ['board', 'list', 'table', 'calendar', 'backlo
           ><ArrowUpDown />Sort</UiButton
         ></ActionMenu
       >
+      <SavedViews />
       <ActionMenu v-if="tab === 'list'" :items="groupMenu" align="end"
         ><UiButton variant="ghost" size="sm" :class="view.group !== 'none' ? 'text-primary' : ''"
           ><Group />Group</UiButton

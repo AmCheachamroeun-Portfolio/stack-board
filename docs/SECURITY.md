@@ -43,6 +43,9 @@ Never disable row level security to fix a bug. Fix the policy and add a test.
 | Cross-site request forgery                | Server routes that change data require a matching `Origin` header; cookies are `SameSite=Lax`                                         |
 | Open redirect                             | Post-sign-in destinations are limited to in-app paths                                                                                 |
 | Clickjacking and sniffing                 | `X-Frame-Options`, `frame-ancestors 'none'`, `nosniff`, referrer and permissions policies                                             |
+| Injected scripts                          | Production pages allow only the app's own scripts and a per-request nonce; connections only to the app and Supabase                   |
+| Deleting someone else's picture           | Avatar and logo paths must sit in the owner's folder, and cleanup removes only such paths                                             |
+| Spreadsheet formula injection             | Exported CSV cells that look like formulas are neutralised                                                                            |
 | Invitation misuse                         | Only a hash of the token is stored; tied to the invited, confirmed address; single use; expires in 7 days; revocable                  |
 | Losing workspace ownership                | One-owner index, deferred trigger, owner cannot be removed or demoted                                                                 |
 | Upload abuse                              | Private bucket, 10 MB limit, MIME allow-list, path must match workspace, project and task                                             |
@@ -55,6 +58,10 @@ Never disable row level security to fix a bug. Fix the policy and add a test.
 Attachments are private. The app asks for a signed link that lasts 60 seconds when you open or download one. Avatars and
 workspace logos are in a separate public bucket limited to PNG, JPEG and WebP up to 2 MB: anyone with the exact link can
 view them, so do not use sensitive images there.
+
+Before uploading, the app checks that the first bytes of a file match its declared type. This stops mistakes and
+renamed files, but it runs in the browser, so it is not a defence against a determined attacker. The bucket's size and
+type limits are the server-side control.
 
 When rows that own files are deleted, the files are queued and removed by the maintenance job.
 
@@ -71,13 +78,20 @@ The server confirms the session with the Auth server, requires you to type your 
 a workspace that has other members. Solo workspaces are removed. Contributions to shared workspaces remain, no longer
 linked to your name.
 
+## Dependencies
+
+`pnpm audit` (December 2026) lists 21 advisories, 18 high and 3 moderate, all in `tar` and `minimatch` inside the build
+tooling. Neither package is part of the built server. No override was forced; Dependabot will propose fixes once its
+workflow file is in place.
+
 ## Not covered yet
 
-- No script-source Content Security Policy.
 - No multi-factor sign-in in the interface.
-- Uploaded files are not scanned for malware; the type check relies on the declared MIME type.
+- Uploaded files are not scanned for malware.
+- Styles are still allowed inline by the Content Security Policy.
 - Server-route rate limits do not coordinate across serverless instances.
 - No external penetration test. The database tests cover the permission rules listed in [TESTING.md](TESTING.md).
+- Dashboard settings of the hosted services were not reviewed; see [MANUAL_TASKS.md](MANUAL_TASKS.md).
 
 ## Reporting a problem
 

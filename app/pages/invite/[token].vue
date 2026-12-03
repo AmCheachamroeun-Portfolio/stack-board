@@ -7,6 +7,7 @@ definePageMeta({ layout: 'auth' })
 useHead({ title: 'Invitation' })
 const route = useRoute()
 const db = useDb()
+const leaving = useLeaving()
 const user = useSupabaseUser()
 const token = String(route.params.token)
 const here = `/invite/${token}`
@@ -29,7 +30,9 @@ async function answer(accept: boolean) {
   await navigateTo('/')
 }
 async function switchAccount() {
+  leaving.value = true
   await db.auth.signOut()
+  leaving.value = false
   await navigateTo({ path: '/login', query: { next: here } })
 }
 const problems: Record<string, string> = {

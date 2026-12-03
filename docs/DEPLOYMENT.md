@@ -1,7 +1,10 @@
 # Deployment
 
 Supabase holds the data; Vercel serves the app. The account-level steps are collected as a checklist in
-[MANUAL_TASKS.md](MANUAL_TASKS.md). These instructions have not yet been run end to end against live accounts.
+[MANUAL_TASKS.md](MANUAL_TASKS.md). Your project already exists, so for this update start at
+[Updating the hosted database](#updating-the-hosted-database). Sections 1 and 2 describe a fresh setup.
+
+The installed Supabase CLI (3.5.0) targets your **local** database unless you add `--remote`.
 
 ## 1. Supabase
 
@@ -11,11 +14,11 @@ Supabase holds the data; Vercel serves the app. The account-level steps are coll
    ```bash
    pnpm exec supabase login
    pnpm exec supabase link --project-ref <your-ref>
-   pnpm exec supabase db push --dry-run   # read what will change
-   pnpm exec supabase db push
+   pnpm exec supabase db push --remote --dry-run   # read what will change
+   pnpm exec supabase db push --remote
    ```
 
-   Never run `supabase db reset --linked`: it erases the hosted database. Do not pass `--include-seed`.
+   Never run `supabase db reset --remote`: it erases the hosted database. Do not pass `--include-seed`.
 
 3. This creates the tables, policies, functions, both storage buckets, the realtime publication and the daily job.
 4. **Authentication → Providers → Email:** keep "Confirm email" on. Set a minimum password length of 10 requiring
@@ -56,10 +59,90 @@ Preview deployments should use a separate Supabase project, not production.
 - [ ] Upload, download and delete an attachment
 - [ ] Call the maintenance route without the secret and get `401`
 
-## Releasing a change
+## Updating the hosted database
 
-Apply new migrations (`db push --dry-run`, then `db push`) before deploying code that depends on them. Write migrations
-that keep the previous version of the app working. To undo, add a new migration; keep a backup before risky changes.
+Four migrations are new. They add things and repair accounts; they delete and rewrite no existing rows.
+
+| File                                | What it does                                                        | If something is wrong                  |
+| ----------------------------------- | ------------------------------------------------------------------- | -------------------------------------- |
+| `20261203120000_read_performance`   | Faster read policies and functions, three indexes, `get_task_cards` | Rollback restores the originals        |
+| `20261203120100_account_recovery`   | Repair function; fills in missing profiles, preferences, workspaces | Rollback removes functions, keeps rows |
+| `20261203120200_security_hardening` | Limits picture paths to the owner's folder                          | Rollback restores the original         |
+| `20261203120300_features`           | Saved views, repeating tasks, templates, CSV import                 | Rollback deletes saved views and rules |
+
+They were tested on PostgreSQL 16 with a Supabase shim, not on real Supabase (which runs PostgreSQL 17 here).
+
+### 1. Back up
+
+```bash
+pnpm exec supabase db dump --remote -f ../stackboard-schema.sql
+pnpm exec supabase db dump --remote --data-only -f ../stackboard-data.sql
+```
+
+These commands need Docker; without it, use `pg_dump` with the connection string from the dashboard. Keep the files
+**outside** the project folder: they contain personal data.
+
+### 2. Preview (read-only, in the Supabase SQL editor)
+
+```sql
+-- Accounts the recovery migration will complete.
+select count(*) from auth.users u where u.deleted_at is null and (
+  not exists (select 1 from public.profiles p where p.id = u.id)
+  or not exists (select 1 from public.user_preferences p where p.user_id = u.id)
+  or not exists (select 1 from public.notification_preferences p where p.user_id = u.id)
+  or not exists (select 1 from public.workspace_members m where m.user_id = u.id));
+
+-- Both should be 0. A row counted here could not be edited after the hardening migration until its picture is cleared.
+select count(*) from public.profiles
+  where avatar_path is not null and not starts_with(avatar_path, 'users/' || id || '/');
+select count(*) from public.workspaces
+  where logo_path is not null and not starts_with(logo_path, 'workspaces/' || id || '/');
+```
+
+### 3. Apply
+
+```bash
+pnpm exec supabase migration list --remote        # seven applied, four pending
+pnpm exec supabase db push --remote --dry-run     # exactly the four files above
+pnpm exec supabase db push --remote
+pnpm exec supabase migration list --remote        # all eleven applied
+```
+
+### 4. Check
+
+- The first preview query now returns `0`.
+- Sign in; open Home and a board; create and move a task.
+- Project actions offers import and export; the toolbar offers saved views; a task shows **Repeats**.
+
+### 5. Deploy the code
+
+Apply the migrations first, then deploy. The new code also copes with the old database (it reloads whole boards and
+says new features need a database update), and the old code works with the new database.
+
+### Rolling back
+
+Scripts are in `supabase/rollback/`. They are **not** migrations and nothing runs them automatically. Prefer fixing
+forward with a new migration. If you must: back up, run the script in the SQL editor, newest migration first, then
+record it with `pnpm exec supabase migration repair --status reverted <version> --remote`.
+
+On a local copy, running all four returned the schema to that of the original seven migrations, the original 51
+permission tests passed, and the four migrations applied again.
+
+## Releasing later changes
+
+Add a new migration, test it locally, preview with `db push --remote --dry-run`, apply, then deploy the code that needs
+it. Keep migrations compatible with the previous version of the app.
+
+## Sign-in addresses
+
+| Where                    | Value                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| Google / GitHub callback | `https://<ref>.supabase.co/auth/v1/callback`                                            |
+| Supabase Site URL        | `https://stack-board.vercel.app`                                                        |
+| Supabase redirect URLs   | `https://stack-board.vercel.app/**` and `http://localhost:3000/**`                      |
+| App return path          | `/confirm?next=…` (OAuth and email confirmation); password reset adds `/reset-password` |
+
+Keep the localhost entry so sign-in keeps working on your machine.
 
 ## Free-tier limits
 

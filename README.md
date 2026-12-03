@@ -10,9 +10,9 @@ everyone looking at the same project sees the change without refreshing.
 Technically: a Nuxt 4 single-page app backed by Supabase (PostgreSQL, Auth, Storage and Realtime), with a few Nitro
 server routes for the jobs that must not run in a browser.
 
-> **Verification status.** Unit tests, server tests, database security tests and browser tests pass, but the browser
-> tests ran against a temporary local stand-in for Supabase, not a real Supabase stack. Run the app against real
-> Supabase before relying on it. Details are in [docs/TESTING.md](docs/TESTING.md#verification-status).
+> **Verification status.** Unit, server, database and browser tests pass locally, but the database tests ran on plain
+> PostgreSQL and the browser tests against a temporary stand-in for Supabase. The latest changes need four new
+> migrations applied and have not been verified on real Supabase. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Features
 
@@ -26,6 +26,7 @@ server routes for the jobs that must not run in a browser.
 | Views          | Board, List, Table (sorting, column choice, bulk edits), Calendar and My Tasks                                                                                    |
 | Agile          | Backlog, sprints, story points, epics and a burndown chart built from recorded history                                                                            |
 | Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, notification inbox, optional email                                                           |
+| Reuse          | Project templates, saved views, repeating tasks, CSV import and export, restore archived tasks                                                                    |
 | Everyday tools | Command palette (`⌘K` / `Ctrl+K`), search, dashboards and analytics from real data, light and dark themes, comfortable and compact density, phone-friendly layout |
 
 ### Keyboard shortcuts
@@ -127,27 +128,34 @@ missing key say so instead of pretending.
 | `pnpm test:e2e`         | Browser tests (needs a seeded stack and a build)       |
 | `pnpm db:types`         | Regenerate database types after a schema change        |
 
+Hosted databases are targeted only with `--remote`, for example `pnpm exec supabase db push --remote --dry-run`.
+
 ## Documentation
 
-| Document                               | Contents                                              |
-| -------------------------------------- | ----------------------------------------------------- |
-| [Architecture](docs/ARCHITECTURE.md)   | Structure, data flow, sign-in, live updates, dragging |
-| [Database](docs/DATABASE.md)           | Tables, relationships, functions, migrations          |
-| [Security](docs/SECURITY.md)           | Roles, permissions and how each risk is handled       |
-| [Local setup](docs/LOCAL_SETUP.md)     | Running it on your machine                            |
-| [Deployment](docs/DEPLOYMENT.md)       | Supabase and Vercel, free-tier limits                 |
-| [Testing](docs/TESTING.md)             | Test layers, CI and what has actually been verified   |
-| [Design system](docs/DESIGN_SYSTEM.md) | Logo, colours, glass surfaces, accessibility          |
-| [Manual tasks](docs/MANUAL_TASKS.md)   | Steps only you can do (accounts, keys, dashboards)    |
+| Document                                            | Contents                                              |
+| --------------------------------------------------- | ----------------------------------------------------- |
+| [Architecture](docs/ARCHITECTURE.md)                | Structure, data flow, sign-in, live updates, dragging |
+| [Database](docs/DATABASE.md)                        | Tables, relationships, functions, migrations          |
+| [Security](docs/SECURITY.md)                        | Roles, permissions and how each risk is handled       |
+| [Local setup](docs/LOCAL_SETUP.md)                  | Running it on your machine                            |
+| [Deployment](docs/DEPLOYMENT.md)                    | Supabase and Vercel, free-tier limits                 |
+| [Testing](docs/TESTING.md)                          | Test layers and CI                                    |
+| [Verification](docs/VERIFICATION.md)                | What has actually been run, and what has not          |
+| [Performance](docs/PERFORMANCE.md)                  | Measurements before and after                         |
+| [Audit](docs/AUDIT.md)                              | Findings by severity                                  |
+| [Improvements](docs/IMPROVEMENTS.md)                | What changed, what was deferred                       |
+| [Knowledge base](docs/knowledge-base/StackBoard.md) | Linked notes for Obsidian                             |
+| [Design system](docs/DESIGN_SYSTEM.md)              | Logo, colours, glass surfaces, accessibility          |
+| [Manual tasks](docs/MANUAL_TASKS.md)                | Steps only you can do (accounts, keys, dashboards)    |
 
 ## Known limitations
 
-- Not yet exercised against a real Supabase stack, real OAuth providers, real email delivery or Vercel.
+- Not yet verified on a real Supabase stack with the new migrations, or on the live site.
 - The interface is English only. A Khmer-capable font fallback exists, but there is no translation layer.
 - No offline mode and no error-tracking service.
 - A board loads all of a project's unarchived tasks at once. This suits hundreds to a few thousand tasks per project.
 - Two people editing the same description are not merged: the second save is refused and asks them to review.
 - Request rate limits in server routes are per server instance. The durable limits live in the database.
-- The Content Security Policy blocks framing and plugins but does not yet restrict script sources.
+- Upload content checks run in the browser; files are not scanned for malware.
 - The main JavaScript bundle is larger than Vite's 500 kB warning threshold.
 - Accessibility was designed for, but has not had a formal WCAG 2.2 AA audit.

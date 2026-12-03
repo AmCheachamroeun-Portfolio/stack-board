@@ -27,21 +27,25 @@ export function useProjectActions() {
 
   return {
     create: useMutation({
-      mutationFn: (v: z.output<typeof projectSchema> & { workspaceId: string }) =>
-        unwrap(
-          db.rpc('create_project', {
-            p_workspace: v.workspaceId,
-            p_name: v.name,
-            p_key: v.key,
-            p_description: v.description,
-            p_icon: v.icon,
-            p_color: v.color,
-            p_visibility: v.visibility,
-            p_start_date: v.startDate ?? undefined,
-            p_due_date: v.dueDate ?? undefined,
-            p_sprints: v.sprints,
-          }),
-        ),
+      mutationFn: (v: z.output<typeof projectSchema> & { workspaceId: string; template?: string }) => {
+        const args = {
+          p_workspace: v.workspaceId,
+          p_name: v.name,
+          p_key: v.key,
+          p_description: v.description,
+          p_icon: v.icon,
+          p_color: v.color,
+          p_visibility: v.visibility,
+          p_start_date: v.startDate ?? undefined,
+          p_due_date: v.dueDate ?? undefined,
+        }
+        // A template decides for itself whether the project uses sprints.
+        return unwrap(
+          v.template
+            ? db.rpc('create_project_from_template', { ...args, p_template: v.template })
+            : db.rpc('create_project', { ...args, p_sprints: v.sprints }),
+        )
+      },
       onSuccess: refresh,
     }),
     update: useMutation({

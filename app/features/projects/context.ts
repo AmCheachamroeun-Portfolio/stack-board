@@ -1,6 +1,6 @@
 import type { InjectionKey } from 'vue'
 import type { Board, TaskCard } from '#shared/types/models'
-import { filterTasks, sortTasks } from '#shared/utils/tasks'
+import { filterTasks, sortTasks, type subtaskProgress } from '#shared/utils/tasks'
 import type { useTaskMutations } from '~/features/tasks/mutations'
 
 export interface ProjectContext {
@@ -10,6 +10,7 @@ export interface ProjectContext {
   visible: ComputedRef<TaskCard[]>
   tasks: ReturnType<typeof useTaskMutations>
   online: Ref<string[]>
+  subtasks: ComputedRef<ReturnType<typeof subtaskProgress>>
 }
 
 export const projectContextKey: InjectionKey<ProjectContext> = Symbol('project')

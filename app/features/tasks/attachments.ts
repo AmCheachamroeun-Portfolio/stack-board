@@ -1,12 +1,19 @@
 import { useMutation } from '@tanstack/vue-query'
 import type { Attachment } from '#shared/types/models'
-import { safeFileName, validateAttachment } from '#shared/utils/files'
-import { useBoardCache } from './board'
+import { contentProblem, safeFileName, validateAttachment } from '#shared/utils/files'
+import { useBoardSync } from './sync'
 
 export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>, taskId: Ref<string>) {
   const db = useDb()
   const supabase = useRuntimeConfig().public.supabase
-  const { invalidate } = useBoardCache()
+  const sync = useBoardSync(projectId)
+  const { announce } = useProjectChannel()
+  /** An attachment only changes its own card and task panel. */
+  function refresh() {
+    announce(projectId.value, [taskId.value])
+    sync.queue({ ids: [taskId.value] })
+    return sync.flush()
+  }
   const progress = ref<number | null>(null)
   const bucket = () => db.storage.from('attachments')
 
@@ -32,7 +39,7 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
 
   const upload = useMutation({
     mutationFn: async (file: File) => {
-      const problem = validateAttachment(file)
+      const problem = validateAttachment(file) ?? (await contentProblem(file))
       if (problem) throw Object.assign(new Error(problem), { code: 'P0001' })
       const path = `${workspaceId.value}/${projectId.value}/${taskId.value}/${crypto.randomUUID()}-${safeFileName(file.name)}`
       progress.value = 0
@@ -52,7 +59,7 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
     },
     onSettled: () => {
       progress.value = null
-      return invalidate(projectId.value, taskId.value)
+      return refresh()
     },
   })
 
@@ -63,7 +70,7 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
       if (error) throw error
       await affected(db.from('attachments').delete().eq('id', file.id).select('id'))
     },
-    onSettled: () => invalidate(projectId.value, taskId.value),
+    onSettled: refresh,
   })
 
   /** Short-lived links only; the bucket is private. */

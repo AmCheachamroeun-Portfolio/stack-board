@@ -39,13 +39,23 @@ where data comes from.
 | Open task, tabs                                | The URL, so links can be shared |
 | Theme                                          | Nuxt Color Mode                 |
 
-The cache is cleared when the signed-in account changes.
+The cache is cleared when the signed-in account changes. If the session ends on its own, the open screen moves to the
+sign-in page and remembers where you were.
 
 ## Reading data
 
 Screens that need many related rows call one database function that returns one JSON document (`get_context`,
 `get_board`, `get_task`, `get_home`, `get_my_tasks`, `get_analytics`). This avoids chains of requests and one query per
 card. These read functions run with the caller's own permissions, so RLS still applies to every table.
+
+## Refreshing after a change
+
+In plain words: when one card changes, only that card is fetched again.
+
+`features/tasks/sync.ts` collects the IDs that changed, from your own writes and from other people, and calls
+`get_task_cards` once for the batch. `shared/utils/boardSync.ts` merges the answer into the cached board and never
+replaces a card with an older version. It reloads the whole board for deletes, bulk edits, column changes,
+reconnections, batches over 40 cards, or when the function is not installed.
 
 ## Sign-in
 
@@ -65,6 +75,8 @@ sequenceDiagram
 - Verification, password reset and OAuth links return to `/confirm`, which forwards to a safe in-app path only.
 - The sign-in page asks the Auth server which OAuth providers are enabled, and shows only those buttons.
 - Signed-out visitors are redirected to `/login`; the intended page is remembered.
+- If an account is missing its profile, preferences or workspace, the app calls `ensure_account()` once and loads again.
+  If that fails it offers **Try again** and **Sign out**.
 
 ## Moving a card
 
@@ -110,9 +122,9 @@ flowchart LR
 ```
 
 - Task updates that carry a newer `version` are patched straight into the cache; older or repeated events are ignored.
-- Other changes trigger a refetch, debounced so a burst causes one request.
+- Other task changes refresh only the affected cards, batched so a burst causes one request.
 - Deletions and join-table changes cannot be filtered per project by Postgres Changes, so the writer also sends a
-  "refresh" broadcast. Broadcasts carry no data.
+  "refresh" broadcast. A broadcast carries at most the IDs of changed tasks, never their content.
 - Presence lists who has the project open.
 - After a dropped connection the board refetches. The channel is removed when you leave the project. There is no
   polling.
@@ -130,6 +142,11 @@ current, so one person cannot silently overwrite another. The panel also warns b
 | `POST /api/invitations`     | Signed in, same origin           | Creates an invitation as the caller, emails it if configured |
 | `POST /api/account/delete`  | Signed in, same origin           | Deletes the caller's account                                 |
 | `GET /api/cron/maintenance` | Scheduler with the shared secret | Deadline notices, file cleanup, email digests                |
+
+## Security headers
+
+Fixed headers are set in `nuxt.config.ts`. In production, `server/plugins/security-headers.ts` also gives each page a
+Content Security Policy with a fresh nonce for its scripts.
 
 ## Errors
 

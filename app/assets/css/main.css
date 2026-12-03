@@ -311,8 +311,19 @@
     border-color var(--duration) var(--ease) !important;
 }
 
+/* The ghost marks where the item will land: an empty slot of the same size. */
 .drag-ghost {
-  opacity: 0.35;
+  background: var(--primary-soft) !important;
+  box-shadow: none !important;
+  outline: 1.5px dashed color-mix(in srgb, var(--primary) 70%, transparent);
+  outline-offset: -1px;
+}
+.drag-ghost > * {
+  visibility: hidden;
+}
+/* The column a card is about to join. */
+[data-column-id]:not(.drag-ghost):has(article.drag-ghost) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent);
 }
 .drag-lift {
   box-shadow: var(--shadow-float) !important;

@@ -7,6 +7,9 @@ defineEmits<{ retry: [] }>()
 
 <template>
   <EmptyState :icon="TriangleAlert" title="This could not be loaded" :description="toMessage(error)" role="alert">
-    <UiButton @click="$emit('retry')">Try again</UiButton>
+    <div class="flex flex-wrap justify-center gap-2">
+      <UiButton @click="$emit('retry')">Try again</UiButton>
+      <slot />
+    </div>
   </EmptyState>
 </template>

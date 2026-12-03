@@ -26,7 +26,7 @@
     "test:e2e": "playwright test",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local > shared/types/database.types.ts"
+    "db:types": "supabase gen types typescript > .types.tmp && mv .types.tmp shared/types/database.types.ts"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

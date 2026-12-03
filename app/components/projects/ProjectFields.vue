@@ -3,7 +3,7 @@ import type { z } from 'zod'
 import type { projectSchema } from '#shared/schemas'
 
 const form = defineModel<z.input<typeof projectSchema>>({ required: true })
-defineProps<{ errors: Record<string, string>; lockKey?: boolean }>()
+defineProps<{ errors: Record<string, string>; lockKey?: boolean; hideSprints?: boolean }>()
 </script>
 
 <template>
@@ -56,7 +56,7 @@ defineProps<{ errors: Record<string, string>; lockKey?: boolean }>()
     <p class="mb-1 text-xs font-medium text-muted">Icon</p>
     <IconPicker v-model="form.icon" :color="form.color" />
   </div>
-  <div class="flex items-center gap-3">
+  <div v-if="!hideSprints" class="flex items-center gap-3">
     <UiSwitch v-model="form.sprints" label="Use sprints" />
     <div>
       <p class="font-medium">Use sprints</p>

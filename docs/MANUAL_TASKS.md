@@ -1,58 +1,91 @@
 # Manual tasks
 
-Things that need your accounts or your decision. Nothing here has been done for you, and no real keys are in the code.
+Things that need your accounts or your decision, in order of priority. Already done and not repeated here: the cloud
+Supabase project, local environment variables, linking the Supabase CLI, the first seven migrations, Google sign-in,
+the Vercel deployment, the Resend API key and running the app locally.
 
-## First: verify locally
+Run commands from the project folder.
 
-- [ ] Start Docker, follow [LOCAL_SETUP.md](LOCAL_SETUP.md)
-- [ ] `pnpm test:db` passes on real Supabase
-- [ ] `pnpm build && pnpm exec playwright install chromium && pnpm test:e2e` passes
-- [ ] Open one board in two browsers and watch changes and presence arrive
-- [ ] Upload and download an attachment
-- [ ] `pnpm db:types` and confirm `pnpm typecheck` still passes
+## 1. Look over the changes
 
-## GitHub
+- [ ] `git status` and `git diff` — nothing has been committed or pushed for you
+- [ ] `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
+- [ ] `pnpm dev` and click through the app. It works before the new migrations too, with the new features unavailable
 
-- [ ] Place the two GitHub files, supplied separately: `.github/workflows/ci.yml` and `.github/dependabot.yml`
-- [ ] Create the repository `stack-board` and push
-- [ ] Confirm all three CI jobs pass on the first run
-- [ ] Protect `main` (Settings → Branches or Rules): require a pull request, require the checks
-      "Lint, types, tests, build", "Migrations and row level security" and "End-to-end (local Supabase)", require the
-      branch to be up to date, block force pushes and deletion
+## 2. Apply the four new database migrations
+
+This changes your hosted database. Follow [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database) exactly.
+
+- [ ] Back up first
+- [ ] Run the read-only preview queries
+- [ ] `pnpm exec supabase migration list --remote`
+- [ ] `pnpm exec supabase db push --remote --dry-run` — expect exactly the four `20261203120…` files
+- [ ] `pnpm exec supabase db push --remote`
+- [ ] Run the checks after applying
+
+Do **not** run `supabase db reset --remote`: it erases the database.
+
+## 3. Turn on GitHub checks, then deploy
+
+GitHub only reads workflow files from `.github/`, and yours are committed under `Claude outputs/`.
+
+- [ ] Move them:
+
+  ```bash
+  mkdir -p .github/workflows
+  git mv "Claude outputs/ci.yml" .github/workflows/ci.yml
+  git mv "Claude outputs/dependabot.yml" .github/dependabot.yml
+  ```
+
+- [ ] Commit on a branch, push, open a pull request
+- [ ] Wait for the three CI jobs. This is the first time the database and browser tests run against **real** Supabase,
+      so treat failures as findings, not noise
+- [ ] Merge, which deploys through Vercel if the repository is connected
+- [ ] Protect `main` (Settings → Branches or Rules): require a pull request and the three checks; block force pushes
 - [ ] Enable Dependabot alerts and secret scanning with push protection
 
-Dependabot opens pull requests; nothing merges automatically.
+## 4. Check dashboard settings
 
-## Supabase (production)
+I could not see these. Confirm each; change only what is wrong.
 
-- [ ] Create the project and run `supabase db push` ([DEPLOYMENT.md](DEPLOYMENT.md))
-- [ ] Turn email confirmation on; set the password rules
-- [ ] Set the Site URL and redirect URLs
-- [ ] Configure custom SMTP and review the email templates
-- [ ] Turn off public realtime channel access
-- [ ] Check that the `attachments` bucket is private
-- [ ] Confirm the `stackboard-deadlines` job exists (Integrations → Cron)
-- [ ] Decide how you will back up (not automatic on the free plan)
+**Supabase**
 
-## Sign-in providers (optional)
+- [ ] Authentication → URL configuration: Site URL `https://stack-board.vercel.app`; redirect URLs include
+      `https://stack-board.vercel.app/**` and `http://localhost:3000/**`
+- [ ] Authentication → Providers → Email: "Confirm email" on; minimum length 10, letters and digits
+- [ ] Authentication → SMTP: your own sender (the built-in one allows very few messages)
+- [ ] Realtime settings: public channel access off
+- [ ] Storage: the `attachments` bucket is private
+- [ ] Integrations → Cron: the `stackboard-deadlines` job exists and succeeds
 
-- [ ] Google: OAuth client, callback `https://<ref>.supabase.co/auth/v1/callback`
-- [ ] GitHub: OAuth app, same callback
-- [ ] Enable them in Supabase; their buttons then appear by themselves
+**Vercel → Environment variables** (Production)
 
-## Email (optional)
+- [ ] `NUXT_PUBLIC_APP_URL` is `https://stack-board.vercel.app`
+- [ ] `NUXT_SUPABASE_SECRET_KEY`, `NUXT_CRON_SECRET` and `CRON_SECRET` are set; the last two are identical
+- [ ] No secret has a `NUXT_PUBLIC_` name
+- [ ] Preview deployments do not use the production database
+- [ ] After a day, the cron run in the logs succeeded
 
-- [ ] Create a Resend account and verify a sending domain
-- [ ] Set `NUXT_RESEND_API_KEY` and `NUXT_EMAIL_FROM`
-- [ ] Send yourself an invitation and check it arrives
+## 5. Verify the live site
 
-## Vercel
+- [ ] Register with a second email, confirm, sign in, sign out, reset the password
+- [ ] Sign in with Google
+- [ ] Invite the second account; the link works once
+- [ ] A Viewer cannot edit; a restricted project is hidden from a Member who was not added
+- [ ] Two browsers on one board see each other's changes and presence
+- [ ] Upload, download and delete an attachment
+- [ ] Create a project from a template, import a CSV, save a view, complete a repeating task
+- [ ] Browser console shows no "Content Security Policy" errors on any screen
+- [ ] Check on a phone and in Safari
+- [ ] Measure speed again ([PERFORMANCE.md](PERFORMANCE.md#cloud-request-times))
 
-- [ ] Import the repository and set the environment variables
-- [ ] Deploy, then run the checks in [DEPLOYMENT.md](DEPLOYMENT.md#3-check-the-deployment)
-- [ ] Confirm the daily cron run succeeds in the Vercel logs
+## 6. Optional
 
-## Later
-
-- [ ] Portfolio screenshots and video, once you are happy with the verified app
-- [ ] Choose a licence if the repository will be public
+- [ ] **Email:** verify a sending domain in Resend, set `NUXT_RESEND_API_KEY` and `NUXT_EMAIL_FROM` in Vercel, invite an
+      address that is not yours and confirm it arrives. Until then, copy invitation links by hand
+- [ ] **GitHub sign-in:** OAuth app with callback `https://<ref>.supabase.co/auth/v1/callback`, enabled in Supabase
+- [ ] **Docker:** `pnpm db:start`, `pnpm test:db`, `pnpm test:e2e`, `pnpm db:types`
+- [ ] **Backups:** decide how often; the free plan makes none
+- [ ] Remove the empty `Claude outputs` folder if anything remains in it
+- [ ] Open `docs/` as an Obsidian vault and start at `knowledge-base/StackBoard`
+- [ ] Choose a licence; take portfolio screenshots only after step 5 passes

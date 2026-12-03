@@ -13,6 +13,8 @@ watch(
 </script>
 
 <template>
-  <ErrorState v-if="error" :error="error" @retry="refetch()" />
+  <ErrorState v-if="error" :error="error" @retry="refetch()">
+    <UiButton as-child variant="primary"><NuxtLink to="/">Go home</NuxtLink></UiButton>
+  </ErrorState>
   <div v-else class="p-6" role="status" aria-label="Opening task"><UiSkeleton class="h-8 max-w-md" /></div>
 </template>

@@ -16,3 +16,6 @@ playwright-report
 *.log
 supabase/.temp
 supabase/.branches
+.types.tmp
+graphify-out/
+.obsidian/

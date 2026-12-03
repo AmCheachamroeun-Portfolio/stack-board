@@ -111,3 +111,16 @@ export function groupTasks(tasks: TaskCard[], key: GroupKey, board: Pick<Board, 
       return [{ id: 'all', label: 'All tasks', tasks }]
   }
 }
+
+/** Done and total subtasks for every task that has any, in one pass over the board. */
+export function subtaskProgress(tasks: TaskCard[]) {
+  const progress = new Map<string, { done: number; total: number }>()
+  for (const task of tasks) {
+    if (!task.parent_task_id) continue
+    const entry = progress.get(task.parent_task_id) ?? { done: 0, total: 0 }
+    entry.total += 1
+    if (task.completed_at) entry.done += 1
+    progress.set(task.parent_task_id, entry)
+  }
+  return progress
+}

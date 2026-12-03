@@ -40,6 +40,7 @@ export function patchTasks(client: QueryClient, projectId: string, ids: string[]
   )
 }
 
+/** For changes that can touch many cards (columns, sprints, project settings). Single cards go through useBoardSync. */
 export function useBoardCache() {
   const client = useQueryClient()
   return {

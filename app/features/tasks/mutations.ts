@@ -1,9 +1,11 @@
-import { useMutation } from '@tanstack/vue-query'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { Priority, TaskType } from '#shared/constants'
 import type { Database, Json } from '#shared/types/database.types'
-import type { Board, TaskCard } from '#shared/types/models'
+import type { Board, Frequency, TaskCard } from '#shared/types/models'
 import { positionBefore } from '#shared/utils/ordering'
-import { boardKey, patchTasks, taskDetailKey, useBoardCache } from './board'
+import type { BoardChange } from '#shared/utils/boardSync'
+import { boardKey, patchTasks, taskDetailKey } from './board'
+import { useBoardSync, writeKey } from './sync'
 
 type TaskPatch = Database['public']['Tables']['tasks']['Update']
 
@@ -31,19 +33,22 @@ export interface NewTask {
 export function useTaskMutations(projectId: Ref<string>) {
   const db = useDb()
   const userId = useUserId()
-  const { client, invalidate } = useBoardCache()
+  const client = useQueryClient()
+  const sync = useBoardSync(projectId)
   const { announce } = useProjectChannel()
 
   // Writes to one board run one after another, so rapid edits cannot overtake each other.
   const scope = { id: `board:${projectId.value}` }
-  const key = () => ['task-write', projectId.value]
+  const key = () => writeKey(projectId.value)
 
-  async function settle(taskId?: string) {
-    // Refetch once the last queued write finishes, never in the middle of a burst.
-    if (client.isMutating({ mutationKey: key() }) <= 1) await invalidate(projectId.value, taskId)
+  async function settle(change: BoardChange) {
+    sync.queue(change)
+    // Fetched once the last queued write finishes, never in the middle of a burst.
+    await sync.flush(1)
   }
 
   async function optimistic(ids: string[], patch: (task: TaskCard) => TaskCard) {
+    sync.touch()
     await client.cancelQueries({ queryKey: boardKey(projectId.value) })
     const board = client.getQueryData<Board>(boardKey(projectId.value))
     const previous = new Map(board?.tasks.filter((t) => ids.includes(t.id)).map((t) => [t.id, t]))
@@ -75,8 +80,8 @@ export function useTaskMutations(projectId: Ref<string>) {
           p_assignees: v.assignees,
         }),
       ),
-    onSuccess: () => announce(projectId.value),
-    onSettled: () => settle(),
+    onSuccess: (task) => announce(projectId.value, [task.id]),
+    onSettled: (task) => settle(task ? { ids: [task.id] } : { full: true }),
   })
 
   const update = useMutation({
@@ -88,7 +93,7 @@ export function useTaskMutations(projectId: Ref<string>) {
       rollback: await optimistic([v.id], (task) => ({ ...task, ...(v.patch as Partial<TaskCard>) })),
     }),
     onError: (_e, _v, context) => context?.rollback(),
-    onSettled: (_d, _e, v) => settle(v.id),
+    onSettled: (_d, _e, v) => settle({ ids: [v.id] }),
   })
 
   /** Title and description carry a content version so concurrent edits are detected rather than overwritten. */
@@ -124,7 +129,7 @@ export function useTaskMutations(projectId: Ref<string>) {
       if (next > version) ownSaves.set(`${v.id}:${version}`, next)
       return next
     },
-    onSettled: (_d, _e, v) => settle(v.id),
+    onSettled: (_d, _e, v) => settle({ ids: [v.id] }),
   })
 
   const move = useMutation({
@@ -147,7 +152,7 @@ export function useTaskMutations(projectId: Ref<string>) {
       }
     },
     onError: (_e, _v, context) => context?.rollback(),
-    onSettled: (_d, _e, v) => settle(v.id),
+    onSettled: (_d, _e, v) => settle({ ids: [v.id], column: v.columnId }),
   })
 
   const setLink = <K extends 'assignee_ids' | 'label_ids'>(field: K) =>
@@ -174,17 +179,17 @@ export function useTaskMutations(projectId: Ref<string>) {
           [field]: v.on ? [...new Set([...task[field], v.id])] : task[field].filter((x) => x !== v.id),
         })),
       }),
-      onSuccess: () => announce(projectId.value),
+      onSuccess: (_d, v) => announce(projectId.value, [v.taskId]),
       onError: (_e, _v, context) => context?.rollback(),
-      onSettled: (_d, _e, v) => settle(v.taskId),
+      onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
     })
 
   const duplicate = useMutation({
     mutationKey: key(),
     scope,
     mutationFn: (id: string) => unwrap(db.rpc('duplicate_task', { p_task: id })),
-    onSuccess: () => announce(projectId.value),
-    onSettled: () => settle(),
+    onSuccess: (task) => announce(projectId.value, [task.id]),
+    onSettled: (task) => settle(task ? { ids: [task.id], column: task.column_id } : { full: true }),
   })
 
   const remove = useMutation({
@@ -196,7 +201,8 @@ export function useTaskMutations(projectId: Ref<string>) {
       // Delete events cannot be filtered per project, so peers are told over the private channel.
       announce(projectId.value)
     },
-    onSettled: () => settle(),
+    // Anything the deleted task was blocking changes too.
+    onSettled: () => settle({ full: true }),
   })
 
   const bulk = useMutation({
@@ -222,7 +228,7 @@ export function useTaskMutations(projectId: Ref<string>) {
         }),
       ),
     onSuccess: () => announce(projectId.value),
-    onSettled: () => settle(),
+    onSettled: () => settle({ full: true }),
   })
 
   const checklist = useMutation({
@@ -236,8 +242,8 @@ export function useTaskMutations(projectId: Ref<string>) {
       if (v.remove) return check(db.from('checklist_items').delete().eq('id', v.id!))
       return check(db.from('checklist_items').update({ is_done: v.done }).eq('id', v.id!))
     },
-    onSuccess: () => announce(projectId.value),
-    onSettled: (_d, _e, v) => settle(v.taskId),
+    onSuccess: (_d, v) => announce(projectId.value, [v.taskId]),
+    onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
   })
 
   const dependency = useMutation({
@@ -251,8 +257,8 @@ export function useTaskMutations(projectId: Ref<string>) {
               .insert({ blocking_task_id: v.blocking, blocked_task_id: v.blocked, project_id: projectId.value })
           : db.from('task_dependencies').delete().eq('blocking_task_id', v.blocking).eq('blocked_task_id', v.blocked),
       ),
-    onSuccess: () => announce(projectId.value),
-    onSettled: () => settle(),
+    onSuccess: (_d, v) => announce(projectId.value, [v.blocking, v.blocked]),
+    onSettled: (_d, _e, v) => settle({ ids: [v.blocking, v.blocked] }),
   })
 
   const comment = useMutation({
@@ -281,12 +287,31 @@ export function useTaskMutations(projectId: Ref<string>) {
           }),
         )
     },
-    onSuccess: () => announce(projectId.value),
-    onSettled: (_d, _e, v) => settle(v.taskId),
+    onSuccess: (_d, v) => announce(projectId.value, [v.taskId]),
+    onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
+  })
+
+  const repeat = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (v: { taskId: string; frequency: Frequency | null; exists: boolean }) => {
+      const rules = db.from('task_recurrences')
+      if (!v.frequency) return check(rules.delete().eq('task_id', v.taskId))
+      // The time zone decides which day counts as "today" when the next date is worked out.
+      const values = { frequency: v.frequency, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
+      return check(
+        v.exists
+          ? rules.update(values).eq('task_id', v.taskId)
+          : rules.insert({ ...values, task_id: v.taskId, project_id: projectId.value }),
+      )
+    },
+    onSuccess: (_d, v) => announce(projectId.value, [v.taskId]),
+    onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
   })
 
   return {
     userId,
+    repeat,
     create,
     update,
     saveContent,

@@ -26,6 +26,11 @@ export default defineNuxtConfig({
       ],
     },
   },
+  experimental: {
+    // Links preload their page when pointed at or focused, not merely because they are on screen. Otherwise the
+    // view tabs alone made every board download the calendar and table libraries.
+    defaults: { nuxtLink: { prefetchOn: { visibility: false, interaction: true } } },
+  },
   css: ['~/assets/css/main.css'],
   colorMode: { classSuffix: '', preference: 'system', fallback: 'light', storageKey: 'stackboard-theme' },
   runtimeConfig: {

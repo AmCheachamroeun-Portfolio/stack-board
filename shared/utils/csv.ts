@@ -1,0 +1,209 @@
+import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '../constants'
+import type { Board } from '../types/models'
+import { taskKey } from './tasks'
+
+export const MAX_IMPORT_ROWS = 200
+export const MAX_IMPORT_BYTES = 512 * 1024
+
+/** Spreadsheets run cells that start like this as formulas, so exported text is prefixed with an apostrophe. */
+const FORMULA = /^[=+\-@\t\r]/
+
+function cell(value: string | number | null | undefined) {
+  let text = value === null || value === undefined ? '' : String(value)
+  if (typeof value === 'string' && FORMULA.test(text)) text = `'${text}`
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+}
+
+export const toCsv = (rows: (string | number | null | undefined)[][]) =>
+  rows.map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n'
+
+/** RFC 4180: quoted fields may contain commas, doubled quotes and line breaks. Blank lines are skipped. */
+export function parseCsv(input: string) {
+  const text = input.replace(/^\uFEFF/, '')
+  const rows: string[][] = []
+  let row: string[] = []
+  let field = ''
+  let quoted = false
+  const endRow = () => {
+    row.push(field)
+    if (row.some((value) => value.trim())) rows.push(row)
+    row = []
+    field = ''
+  }
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]!
+    if (quoted) {
+      if (char !== '"') field += char
+      else if (text[i + 1] === '"') {
+        field += '"'
+        i++
+      } else quoted = false
+    } else if (char === '"' && !field) quoted = true
+    else if (char === ',') {
+      row.push(field)
+      field = ''
+    } else if (char === '\n' || char === '\r') {
+      if (char === '\r' && text[i + 1] === '\n') i++
+      endRow()
+    } else field += char
+  }
+  if (quoted) throw new Error('A quoted value is never closed. Check the file for a stray quotation mark.')
+  endRow()
+  return rows
+}
+
+const HEADERS = [
+  'Key',
+  'Title',
+  'Status',
+  'Priority',
+  'Type',
+  'Assignees',
+  'Labels',
+  'Start date',
+  'Due date',
+  'Estimate (hours)',
+  'Story points',
+  'Sprint',
+  'Completed at',
+]
+
+export function exportTasks(board: Board) {
+  const names = <T extends { id: string; name: string }>(list: T[]) => new Map(list.map((x) => [x.id, x.name]))
+  const columns = names(board.columns)
+  const labels = names(board.labels)
+  const sprints = names(board.sprints)
+  const people = new Map(board.members.map((m) => [m.user_id, m.full_name]))
+  return toCsv([
+    HEADERS,
+    ...board.tasks.map((t) => [
+      taskKey(board.project.key, t.number),
+      t.title,
+      columns.get(t.column_id),
+      t.priority,
+      t.type,
+      t.assignee_ids
+        .map((id) => people.get(id) ?? '')
+        .filter(Boolean)
+        .join('; '),
+      t.label_ids
+        .map((id) => labels.get(id) ?? '')
+        .filter(Boolean)
+        .join('; '),
+      t.start_date,
+      t.due_date,
+      t.estimate_hours,
+      t.story_points,
+      t.sprint_id ? sprints.get(t.sprint_id) : '',
+      t.completed_at,
+    ]),
+  ])
+}
+
+export interface ImportRow {
+  title: string
+  column_id?: string
+  priority?: Priority
+  type?: TaskType
+  start_date?: string
+  due_date?: string
+  estimate_hours?: number
+  story_points?: number
+  label_ids?: string[]
+}
+
+export interface ImportPreview {
+  rows: ImportRow[]
+  /** Any error blocks the whole import: a half-imported file is harder to fix than a rejected one. */
+  errors: string[]
+  ignored: string[]
+}
+
+const COLUMNS: Record<string, string> = {
+  title: 'title',
+  status: 'status',
+  priority: 'priority',
+  type: 'type',
+  labels: 'labels',
+  'start date': 'start',
+  'due date': 'due',
+  'estimate (hours)': 'estimate',
+  estimate: 'estimate',
+  'story points': 'points',
+  points: 'points',
+}
+
+const isDate = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toJSON()?.slice(0, 10) === value
+
+export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'>): ImportPreview {
+  let table: string[][]
+  try {
+    table = parseCsv(text)
+  } catch (error) {
+    return { rows: [], errors: [(error as Error).message], ignored: [] }
+  }
+  const [header = [], ...body] = table
+  const fields = header.map((name) => COLUMNS[name.trim().toLowerCase()])
+  const ignored = header.filter((name, i) => !fields[i] && name.trim()).map((name) => name.trim())
+  const fail = (message: string): ImportPreview => ({ rows: [], errors: [message], ignored })
+  if (!fields.includes('title')) return fail('The first line must name the columns, including “Title”.')
+  if (!body.length) return fail('The file has no tasks.')
+  if (body.length > MAX_IMPORT_ROWS)
+    return fail(`Import up to ${MAX_IMPORT_ROWS} tasks at a time. This file has ${body.length}.`)
+
+  const byName = <T extends { name: string; id: string }>(list: T[]) =>
+    new Map(list.map((x) => [x.name.toLowerCase(), x.id]))
+  const columns = byName(board.columns)
+  const labels = byName(board.labels)
+  const match = <T extends string>(list: { value: T; label: string }[], raw: string) =>
+    list.find((x) => x.value === raw.toLowerCase() || x.label.toLowerCase() === raw.toLowerCase())?.value
+
+  const errors: string[] = []
+  const rows = body.map((cells, index) => {
+    const line = index + 2
+    const get = (field: string) => {
+      const value = (cells[fields.indexOf(field)] ?? '').trim()
+      // Undo the export's formula guard.
+      return value.startsWith("'") && FORMULA.test(value.slice(1)) ? value.slice(1) : value
+    }
+    const wrong = (message: string) => errors.push(`Row ${line}: ${message}`)
+    const row: ImportRow = { title: get('title') }
+    if (!row.title) wrong('the title is empty.')
+    else if (row.title.length > 200) wrong('the title is longer than 200 characters.')
+    const status = get('status')
+    if (status && !(row.column_id = columns.get(status.toLowerCase()))) wrong(`there is no column named “${status}”.`)
+    const priority = get('priority')
+    if (priority && !(row.priority = match(PRIORITIES, priority))) wrong(`“${priority}” is not a priority.`)
+    const type = get('type')
+    if (type && !(row.type = match(TASK_TYPES, type))) wrong(`“${type}” is not a task type.`)
+    for (const [field, key] of [
+      ['start', 'start_date'],
+      ['due', 'due_date'],
+    ] as const) {
+      const value = get(field)
+      if (!value) continue
+      if (isDate(value)) row[key] = value
+      else wrong(`“${value}” is not a date written as YYYY-MM-DD.`)
+    }
+    if (row.start_date && row.due_date && row.due_date < row.start_date) wrong('the due date is before the start date.')
+    const points = get('points')
+    if (points) {
+      if (/^\d+$/.test(points) && Number(points) <= 100) row.story_points = Number(points)
+      else wrong('story points must be a whole number from 0 to 100.')
+    }
+    const estimate = get('estimate')
+    if (estimate) {
+      if (/^\d+(\.\d{1,2})?$/.test(estimate) && Number(estimate) < 100_000) row.estimate_hours = Number(estimate)
+      else wrong('the estimate must be a number of hours.')
+    }
+    const wanted = get('labels')
+      .split(';')
+      .map((x) => x.trim())
+      .filter(Boolean)
+    const ids = wanted.map((name) => labels.get(name.toLowerCase()) ?? wrong(`there is no label named “${name}”.`))
+    if (ids.length) row.label_ids = ids.filter((id): id is string => typeof id === 'string')
+    return row
+  })
+  return { rows, errors, ignored }
+}
