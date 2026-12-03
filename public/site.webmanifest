@@ -1,0 +1,9 @@
+{
+  "name": "StackBoard",
+  "short_name": "StackBoard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f2ee",
+  "theme_color": "#1f7a69",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,291 @@
+<script setup lang="ts">
+import {
+  Bell,
+  CircleCheckBig,
+  FolderPlus,
+  House,
+  Layers,
+  Monitor,
+  Moon,
+  PanelLeft,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+  UserRound,
+} from '@lucide/vue'
+import { useQuery, keepPreviousData } from '@tanstack/vue-query'
+import { refDebounced } from '@vueuse/core'
+import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
+import type { Component } from 'vue'
+import type { SearchResults } from '#shared/types/models'
+import { canCreateProjects } from '#shared/utils/permissions'
+import { taskKey } from '#shared/utils/tasks'
+import { useProjects } from '~/features/projects/queries'
+import { useSwitchWorkspace, useWorkspace } from '~/features/workspaces/queries'
+
+interface Command {
+  id: string
+  group: string
+  label: string
+  detail?: string
+  icon?: Component
+  color?: string
+  run: () => unknown
+}
+
+const ui = useUiStore()
+const db = useDb()
+const route = useRoute()
+const { context, workspace, id: workspaceId, role } = useWorkspace()
+const switchWorkspace = useSwitchWorkspace()
+const projects = useProjects()
+const { setTheme } = useTheme()
+const query = ref('')
+const term = refDebounced(
+  computed(() => query.value.trim()),
+  220,
+)
+const index = ref(0)
+const list = ref<HTMLElement>()
+
+const search = useQuery({
+  queryKey: ['search', workspaceId, term],
+  queryFn: async () =>
+    (await unwrap(
+      db.rpc('search_workspace', { p_workspace: workspaceId.value!, p_query: term.value }),
+    )) as unknown as SearchResults,
+  enabled: () => ui.palette && !!workspaceId.value && term.value.length >= 2,
+  placeholderData: keepPreviousData,
+  staleTime: 15_000,
+})
+
+const staticCommands = computed<Command[]>(() => {
+  const go = (id: string, label: string, to: string, icon: Component): Command => ({
+    id,
+    group: 'Go to',
+    label,
+    icon,
+    run: () => navigateTo(to),
+  })
+  const items: Command[] = []
+  if (route.params.projectId)
+    items.push({
+      id: 'new-task',
+      group: 'Actions',
+      label: 'Create task in this project',
+      detail: 'C',
+      icon: Plus,
+      run: () => {
+        ui.composer = {}
+      },
+    })
+  if (canCreateProjects(role.value))
+    items.push({
+      id: 'new-project',
+      group: 'Actions',
+      label: 'Create project',
+      icon: FolderPlus,
+      run: () => {
+        ui.newProject = true
+      },
+    })
+  items.push(
+    {
+      id: 'new-ws',
+      group: 'Actions',
+      label: 'Create workspace',
+      icon: Layers,
+      run: () => {
+        ui.newWorkspace = true
+      },
+    },
+    {
+      id: 'sidebar',
+      group: 'Actions',
+      label: 'Toggle sidebar',
+      detail: '[',
+      icon: PanelLeft,
+      run: () => {
+        ui.sidebarCollapsed = !ui.sidebarCollapsed
+      },
+    },
+    go('home', 'Home', '/', House),
+    go('mine', 'My Tasks', '/my-tasks', CircleCheckBig),
+    go('inbox', 'Inbox', '/inbox', Bell),
+    go('projects', 'Projects', '/projects', Layers),
+    go('ws', 'Workspace settings', '/settings/workspace', Settings),
+    go('account', 'Account settings', '/settings/account', UserRound),
+    ...(projects.data.value ?? [])
+      .filter((p) => !p.archived_at)
+      .map((p) => ({
+        id: `p-${p.id}`,
+        group: 'Projects',
+        label: p.name,
+        detail: p.key,
+        color: p.color,
+        run: () => navigateTo(`/p/${p.id}/board`),
+      })),
+    ...(context.data.value?.workspaces ?? [])
+      .filter((w) => w.id !== workspace.value?.id)
+      .map((w) => ({
+        id: `w-${w.id}`,
+        group: 'Switch workspace',
+        label: w.name,
+        color: w.color,
+        run: async () => {
+          await switchWorkspace(w.id)
+          await navigateTo('/')
+        },
+      })),
+    { id: 't-light', group: 'Theme', label: 'Use light theme', icon: Sun, run: () => setTheme('light') },
+    { id: 't-dark', group: 'Theme', label: 'Use dark theme', icon: Moon, run: () => setTheme('dark') },
+    { id: 't-system', group: 'Theme', label: 'Match system theme', icon: Monitor, run: () => setTheme('system') },
+  )
+  return items
+})
+
+const results = computed<Command[]>(() => {
+  const text = query.value.trim().toLowerCase()
+  if (!text) return staticCommands.value.filter((c) => c.group !== 'Theme')
+  const matched = staticCommands.value.filter(
+    (c) => c.group !== 'Projects' && `${c.label} ${c.group}`.toLowerCase().includes(text),
+  )
+  const found = text.length >= 2 ? search.data.value : undefined
+  return [
+    ...(found?.tasks.map((t) => ({
+      id: t.id,
+      group: 'Tasks',
+      label: t.title,
+      detail: taskKey(t.project_key, t.number),
+      color: t.project_color,
+      run: () => navigateTo(`/p/${t.project_id}/board?task=${t.id}`),
+    })) ?? []),
+    ...(found?.projects.map((p) => ({
+      id: p.id,
+      group: 'Projects',
+      label: p.name,
+      detail: p.key,
+      color: p.color,
+      run: () => navigateTo(`/p/${p.id}/board`),
+    })) ?? []),
+    ...(found?.members.map((m) => ({
+      id: m.id,
+      group: 'People',
+      label: m.full_name,
+      detail: m.email,
+      icon: UserRound,
+      run: () => navigateTo('/settings/workspace?tab=members'),
+    })) ?? []),
+    ...matched,
+  ]
+})
+const grouped = computed(() =>
+  results.value.reduce<{ group: string; items: (Command & { at: number })[] }[]>((groups, command, at) => {
+    let target = groups.find((g) => g.group === command.group)
+    if (!target) groups.push((target = { group: command.group, items: [] }))
+    target.items.push({ ...command, at })
+    return groups
+  }, []),
+)
+/** Rows in on-screen order, which is the order the arrow keys must follow. */
+const ordered = computed(() => grouped.value.flatMap((g) => g.items))
+
+watch(
+  () => ui.palette,
+  (open) => {
+    if (open) {
+      query.value = ''
+      index.value = 0
+    }
+  },
+)
+watch(ordered, () => {
+  index.value = Math.min(index.value, Math.max(ordered.value.length - 1, 0))
+})
+watch(query, () => {
+  index.value = 0
+})
+
+function run(command?: Command) {
+  if (!command) return
+  ui.palette = false
+  void command.run()
+}
+function onKey(event: KeyboardEvent) {
+  const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+  if (step) {
+    event.preventDefault()
+    index.value = (index.value + step + ordered.value.length) % Math.max(ordered.value.length, 1)
+    void nextTick(() => list.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }))
+  } else if (event.key === 'Enter' && !event.isComposing) {
+    event.preventDefault()
+    run(ordered.value[index.value])
+  }
+}
+</script>
+
+<template>
+  <DialogRoot v-model:open="ui.palette">
+    <DialogPortal>
+      <DialogOverlay class="anim-overlay fixed inset-0 z-(--z-modal) bg-(--overlay)" />
+      <DialogContent
+        class="anim-pop glass-float fixed inset-x-3 top-[12vh] z-(--z-modal) mx-auto flex max-h-[64vh] max-w-xl flex-col overflow-hidden rounded-xl"
+        :aria-describedby="undefined"
+      >
+        <DialogTitle class="sr-only">Search and commands</DialogTitle>
+        <div class="flex items-center gap-2.5 border-b px-3.5">
+          <Search class="size-4 text-subtle" aria-hidden="true" />
+          <input
+            v-model="query"
+            autofocus
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-list"
+            :aria-activedescendant="ordered[index] ? `cmd-${ordered[index]!.id}` : undefined"
+            aria-label="Search tasks, projects and people, or run a command"
+            placeholder="Search or run a command…"
+            class="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle max-sm:text-base"
+            @keydown="onKey"
+          />
+          <span v-if="search.isFetching.value" class="text-[0.6875rem] text-subtle" role="status">Searching…</span>
+        </div>
+        <div id="palette-list" ref="list" role="listbox" class="min-h-0 overflow-y-auto p-1.5">
+          <div v-for="group in grouped" :key="group.group" role="group" :aria-label="group.group">
+            <div class="px-2 pt-2 pb-1 text-[0.6875rem] font-medium text-subtle">{{ group.group }}</div>
+            <button
+              v-for="command in group.items"
+              :id="`cmd-${command.id}`"
+              :key="command.id"
+              type="button"
+              role="option"
+              tabindex="-1"
+              :aria-selected="ordered[index]?.id === command.id"
+              class="flex h-8.5 w-full items-center gap-2.5 rounded-md px-2 text-left aria-selected:bg-active"
+              @mousemove="index = ordered.findIndex((c) => c.id === command.id)"
+              @click="run(command)"
+            >
+              <component :is="command.icon" v-if="command.icon" class="size-4 text-muted" aria-hidden="true" />
+              <span
+                v-else
+                class="mx-0.75 size-2.5 rounded-[3px]"
+                :style="{ background: colorVar(command.color) }"
+                aria-hidden="true"
+              />
+              <span class="min-w-0 flex-1 truncate">{{ command.label }}</span>
+              <span v-if="command.detail" class="max-w-40 truncate text-[0.6875rem] text-subtle">{{
+                command.detail
+              }}</span>
+            </button>
+          </div>
+          <p v-if="search.error.value" class="px-2 py-4 text-center text-xs text-destructive" role="alert">
+            {{ toMessage(search.error.value) }}
+          </p>
+          <p v-else-if="!ordered.length && !search.isFetching.value" class="px-2 py-8 text-center text-muted">
+            No matches for “{{ query }}”.
+          </p>
+        </div>
+      </DialogContent>
+    </DialogPortal>
+  </DialogRoot>
+</template>

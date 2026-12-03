@@ -1,0 +1,73 @@
+import type { Database } from '../types/database.types'
+
+type Enums = Database['public']['Enums']
+export type Priority = Enums['task_priority']
+export type TaskType = Enums['task_type']
+export type Role = Enums['workspace_role']
+export type ColumnCategory = Enums['column_category']
+export type Visibility = Enums['project_visibility']
+export type NotificationType = Enums['notification_type']
+
+export const PRIORITIES: { value: Priority; label: string; rank: number }[] = [
+  { value: 'urgent', label: 'Urgent', rank: 4 },
+  { value: 'high', label: 'High', rank: 3 },
+  { value: 'medium', label: 'Medium', rank: 2 },
+  { value: 'low', label: 'Low', rank: 1 },
+  { value: 'none', label: 'No priority', rank: 0 },
+]
+
+export const TASK_TYPES: { value: TaskType; label: string }[] = [
+  { value: 'task', label: 'Task' },
+  { value: 'bug', label: 'Bug' },
+  { value: 'story', label: 'Story' },
+  { value: 'feature', label: 'Feature' },
+  { value: 'epic', label: 'Epic' },
+  { value: 'improvement', label: 'Improvement' },
+]
+
+export const ROLE_LABELS: Record<Role, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer' }
+
+export const CATEGORY_LABELS: Record<ColumnCategory, string> = {
+  backlog: 'Backlog',
+  unstarted: 'Not started',
+  started: 'In progress',
+  completed: 'Done',
+}
+
+export const COLORS = ['viridian', 'sky', 'violet', 'pink', 'red', 'orange', 'amber', 'slate'] as const
+export type ColorName = (typeof COLORS)[number]
+
+export const ENTITY_ICONS = [
+  'layers',
+  'rocket',
+  'smartphone',
+  'globe',
+  'code',
+  'pen-tool',
+  'megaphone',
+  'book-open',
+  'briefcase',
+  'flask',
+  'users',
+  'lock',
+] as const
+
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+export const MAX_AVATAR_BYTES = 2 * 1024 * 1024
+export const ATTACHMENT_TYPES: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'application/pdf': 'pdf',
+  'text/plain': 'txt',
+  'text/csv': 'csv',
+  'text/markdown': 'md',
+  'application/zip': 'zip',
+  'application/msword': 'doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+  'application/vnd.ms-excel': 'xls',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+}
+export const AVATAR_TYPES = ['image/png', 'image/jpeg', 'image/webp']

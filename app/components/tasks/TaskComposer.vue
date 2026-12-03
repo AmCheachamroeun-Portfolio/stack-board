@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
+import { taskTitleSchema } from '#shared/schemas'
+import { useProjectContext } from '~/features/projects/context'
+
+const { board, tasks } = useProjectContext()
+const ui = useUiStore()
+const form = reactive({
+  title: '',
+  columnId: '',
+  priority: 'none' as Priority,
+  type: 'task' as TaskType,
+  dueDate: '',
+  assignee: '',
+})
+const error = ref('')
+const open = computed({
+  get: () => !!ui.composer && board.value.can_edit,
+  set: (value) => {
+    if (!value) ui.composer = null
+  },
+})
+watch(
+  () => ui.composer,
+  (value) => {
+    if (!value) return
+    Object.assign(form, {
+      title: '',
+      columnId:
+        value.columnId ?? board.value.columns.find((c) => c.category !== 'completed')?.id ?? board.value.columns[0]?.id,
+      priority: 'none',
+      type: 'task',
+      dueDate: value.dueDate ?? '',
+      assignee: '',
+    })
+    error.value = ''
+  },
+)
+onBeforeUnmount(() => {
+  ui.composer = null
+})
+
+async function submit() {
+  const title = taskTitleSchema.safeParse(form.title)
+  if (!title.success) return void (error.value = title.error.issues[0]!.message)
+  await tasks.create.mutateAsync({
+    title: title.data,
+    columnId: form.columnId,
+    priority: form.priority,
+    type: form.type,
+    dueDate: form.dueDate || undefined,
+    assignees: form.assignee ? [form.assignee] : undefined,
+  })
+  ui.composer = null
+}
+</script>
+
+<template>
+  <UiDialog v-model:open="open" title="New task">
+    <form id="composer" class="flex flex-col gap-3" @submit.prevent="submit">
+      <UiField v-slot="{ id, invalid }" label="Title" :error="error"
+        ><UiInput :id="id" v-model="form.title" autofocus maxlength="200" :aria-invalid="invalid"
+      /></UiField>
+      <div class="grid grid-cols-2 gap-3">
+        <UiField v-slot="{ id }" label="Status"
+          ><UiSelect :id="id" v-model="form.columnId"
+            ><option v-for="c in board.columns" :key="c.id" :value="c.id">{{ c.name }}</option></UiSelect
+          ></UiField
+        >
+        <UiField v-slot="{ id }" label="Priority"
+          ><UiSelect :id="id" v-model="form.priority"
+            ><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option></UiSelect
+          ></UiField
+        >
+        <UiField v-slot="{ id }" label="Type"
+          ><UiSelect :id="id" v-model="form.type"
+            ><option v-for="t in TASK_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option></UiSelect
+          ></UiField
+        >
+        <UiField v-slot="{ id }" label="Due date"><UiInput :id="id" v-model="form.dueDate" type="date" /></UiField>
+        <UiField v-slot="{ id }" label="Assignee" class="col-span-2"
+          ><UiSelect :id="id" v-model="form.assignee"
+            ><option value="">Unassigned</option>
+            <option v-for="m in board.members" :key="m.user_id" :value="m.user_id">{{ m.full_name }}</option></UiSelect
+          ></UiField
+        >
+      </div>
+    </form>
+    <template #footer>
+      <UiButton variant="ghost" @click="open = false">Cancel</UiButton>
+      <UiButton type="submit" form="composer" variant="primary" :loading="tasks.create.isPending.value"
+        >Create task</UiButton
+      >
+    </template>
+  </UiDialog>
+</template>

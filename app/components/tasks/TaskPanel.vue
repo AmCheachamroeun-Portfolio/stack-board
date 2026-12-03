@@ -1,0 +1,197 @@
+<script setup lang="ts">
+import { Ellipsis, Link2, X } from '@lucide/vue'
+import { useEventListener } from '@vueuse/core'
+import type { Json } from '#shared/types/database.types'
+import { taskTitleSchema } from '#shared/schemas'
+import { formatDateTime } from '#shared/utils/dates'
+import { taskKey } from '#shared/utils/tasks'
+import { useProjectContext } from '~/features/projects/context'
+import { useTaskActions } from '~/features/tasks/actions'
+import { useTaskDetail } from '~/features/tasks/board'
+
+const props = defineProps<{ taskId: string }>()
+const { projectId, board, tasks } = useProjectContext()
+const panel = useTaskPanel()
+const actions = useTaskActions()
+const query = useTaskDetail(computed(() => props.taskId))
+const task = computed(() => (query.data.value?.project_id === projectId.value ? query.data.value : undefined))
+const { dateStyle, timeFormat } = usePrefs()
+const { confirm } = useConfirm()
+const root = ref<HTMLElement>()
+
+const title = ref('')
+watch(
+  () => task.value?.title,
+  (value) => {
+    if (value !== undefined && document.activeElement?.id !== 'task-title') title.value = value
+  },
+  { immediate: true },
+)
+async function saveTitle() {
+  const parsed = taskTitleSchema.safeParse(title.value)
+  if (!task.value || !parsed.success || parsed.data === task.value.title)
+    return void (title.value = task.value?.title ?? '')
+  await tasks.saveContent
+    .mutateAsync({ id: task.value.id, version: task.value.content_version, title: parsed.data })
+    .catch(() => {})
+}
+
+// The description is saved explicitly, against the version the user started editing.
+const editing = ref<{ version: number } | null>(null)
+const description = shallowRef<{ json: Json; text: string } | null>(null)
+const editor = ref<{ reset: (v: Json | null) => void }>()
+const commentDirty = ref(false)
+const dirty = computed(() => !!description.value)
+function onDescription(value: { json: Json; text: string; empty: boolean }) {
+  editing.value ??= { version: task.value!.content_version }
+  description.value = { json: value.empty ? null : value.json, text: value.text }
+}
+function discard() {
+  description.value = null
+  editing.value = null
+  editor.value?.reset(task.value?.description ?? null)
+}
+async function saveDescription() {
+  const draft = description.value
+  if (!task.value || !draft) return
+  try {
+    const version = await tasks.saveContent.mutateAsync({
+      id: task.value.id,
+      version: editing.value!.version,
+      description: draft.json,
+      text: draft.text,
+    })
+    // Anything typed while the save was in flight stays a draft.
+    if (description.value === draft) {
+      description.value = null
+      editing.value = null
+    } else editing.value = { version }
+  } catch {
+    // Conflict: the toast explains. Keep the draft and let the next save target the newest version.
+    await query.refetch()
+    if (task.value) editing.value = { version: task.value.content_version }
+  }
+}
+watch(
+  () => task.value?.content_version,
+  () => {
+    if (!dirty.value) editor.value?.reset(task.value?.description ?? null)
+  },
+)
+
+const unsaved = () => dirty.value || commentDirty.value
+const mayLeave = async () =>
+  !unsaved() ||
+  confirm({
+    title: 'Discard unsaved changes?',
+    description: 'Your edits to this task have not been saved.',
+    confirmLabel: 'Discard',
+    destructive: true,
+  })
+onBeforeRouteUpdate((to, from) =>
+  to.query.task === from.query.task && to.params.projectId === from.params.projectId ? true : mayLeave(),
+)
+onBeforeRouteLeave(() => mayLeave())
+useEventListener('beforeunload', (event) => {
+  if (unsaved()) event.preventDefault()
+})
+useEventListener('keydown', (event: KeyboardEvent) => {
+  if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]'))
+    return
+  void panel.close()
+})
+const returnTo = document.activeElement as HTMLElement | null
+onMounted(() => root.value?.focus({ preventScroll: true }))
+onBeforeUnmount(() => {
+  if (root.value?.contains(document.activeElement)) returnTo?.focus({ preventScroll: true })
+})
+
+const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId) ?? task.value)
+</script>
+
+<template>
+  <aside
+    ref="root"
+    tabindex="-1"
+    class="anim-sheet z-(--z-overlay) flex shrink-0 flex-col border-l bg-surface shadow-float outline-none max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:w-full max-lg:max-w-xl lg:w-[30rem] xl:w-[34rem]"
+    data-state="open"
+    aria-label="Task details"
+  >
+    <header class="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+      <template v-if="task">
+        <TypeIcon :type="task.type" />
+        <span class="font-medium tabular-nums">{{ taskKey(board.project.key, task.number) }}</span>
+        <span v-if="task.archived_at" class="text-xs text-warning"
+          >Archived
+          <button
+            v-if="board.can_edit"
+            type="button"
+            class="text-primary underline"
+            @click="tasks.update.mutate({ id: task.id, patch: { archived_at: null } })"
+          >
+            Restore
+          </button></span
+        >
+      </template>
+      <span class="ml-auto" />
+      <template v-if="card">
+        <UiButton variant="ghost" size="icon" aria-label="Copy task link" @click="actions.copyLink(card)"
+          ><Link2
+        /></UiButton>
+        <ActionMenu :items="actions.menu(card)" align="end"
+          ><UiButton variant="ghost" size="icon" aria-label="Task actions"><Ellipsis /></UiButton
+        ></ActionMenu>
+      </template>
+      <UiButton variant="ghost" size="icon" aria-label="Close task" @click="panel.close()"><X /></UiButton>
+    </header>
+    <ErrorState v-if="query.error.value && !task" :error="query.error.value" @retry="query.refetch()" />
+    <EmptyState v-else-if="query.data.value && !task" title="This task belongs to another project" />
+    <div v-else-if="!task" class="flex flex-col gap-3 p-4" role="status" aria-label="Loading task">
+      <UiSkeleton class="h-7 w-3/4" /><UiSkeleton class="h-40" /><UiSkeleton class="h-24" />
+    </div>
+    <div v-else class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+      <textarea
+        id="task-title"
+        v-model="title"
+        rows="1"
+        maxlength="200"
+        :readonly="!board.can_edit"
+        aria-label="Task title"
+        class="-mx-1.5 field-sizing-content shrink-0 w-[calc(100%+0.75rem)] resize-none rounded-md px-1.5 py-0.5 text-lg leading-snug font-semibold tracking-[-0.01em] outline-none hover:bg-hover focus:bg-hover"
+        @blur="saveTitle"
+        @keydown.enter.prevent="($event.target as HTMLTextAreaElement).blur()"
+      />
+      <TaskProperties :task="task" />
+      <section aria-labelledby="description-heading">
+        <h3 id="description-heading" class="mb-1 text-xs font-semibold">Description</h3>
+        <LazyRichEditor
+          v-if="board.can_edit || task.description"
+          ref="editor"
+          :content="task.description"
+          :editable="board.can_edit"
+          :members="board.members"
+          label="Description"
+          placeholder="Add context, acceptance criteria, links…"
+          @change="onDescription"
+          @submit="saveDescription"
+        />
+        <p v-else class="text-xs text-subtle">No description.</p>
+        <div v-if="dirty" class="mt-1.5 flex items-center gap-1.5">
+          <UiButton size="sm" variant="primary" :loading="tasks.saveContent.isPending.value" @click="saveDescription"
+            >Save</UiButton
+          >
+          <UiButton size="sm" variant="ghost" @click="discard">Discard</UiButton>
+          <span class="text-[0.6875rem] text-subtle">⌘ Enter to save</span>
+        </div>
+      </section>
+      <TaskRelations :task="task" />
+      <TaskChecklist :task="task" />
+      <TaskAttachments :task="task" />
+      <TaskComments :task="task" @dirty="commentDirty = $event" />
+      <p class="text-[0.6875rem] text-subtle">
+        Created {{ formatDateTime(task.created_at, dateStyle, timeFormat) }} · Updated
+        {{ formatDateTime(task.updated_at, dateStyle, timeFormat) }}
+      </p>
+    </div>
+  </aside>
+</template>

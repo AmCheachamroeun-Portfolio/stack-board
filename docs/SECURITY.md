@@ -1,0 +1,84 @@
+# Security
+
+The short version: the browser is never trusted. Even someone who skips the interface and calls the database directly
+can only see and change what their role allows.
+
+## Roles
+
+| Action                                                  | Owner |          Admin           |      Member       |   Viewer   |
+| ------------------------------------------------------- | :---: | :----------------------: | :---------------: | :--------: |
+| Read visible projects                                   |   ✓   |            ✓             |         ✓         |     ✓      |
+| Create and edit tasks, comments, files, sprints, labels |   ✓   |            ✓             |         ✓         |            |
+| Create projects                                         |   ✓   |            ✓             |         ✓         |            |
+| Project settings, columns, access, deletion             |   ✓   |            ✓             | own projects only |            |
+| See restricted projects                                 |   ✓   |            ✓             |     if added      |  if added  |
+| Invite people, change roles, remove people              |   ✓   | Members and Viewers only |    leave only     | leave only |
+| Workspace settings                                      |   ✓   |            ✓             |                   |            |
+| Transfer, archive or delete the workspace               |   ✓   |                          |                   |            |
+
+Also: a task can be deleted by its creator or a project manager; comments are edited only by their author and removed
+by the author or a project manager; files are removed by the uploader or a project manager. Nobody can change their own
+role. Task work in archived projects and workspaces is read-only.
+
+## Layers
+
+1. **Grants.** All privileges are revoked, then granted table by table and, for updates and inserts, column by column.
+   A request cannot set fields such as owner, workspace, task number, position or completion time.
+2. **Row level security** on every table in the `public` schema.
+3. **Functions** that need elevated rights (`security definer`) set an empty `search_path`, confirm there is a signed-in
+   caller, and check that caller's role. Read functions are `security invoker`.
+4. **Constraints and triggers** keep data consistent whoever writes it.
+
+Never disable row level security to fix a bug. Fix the policy and add a test.
+
+## Risks and responses
+
+| Risk                                      | Response                                                                                                                              |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Reading another workspace (IDOR, leakage) | Policies derive access from the signed-in user, not from IDs sent by the client                                                       |
+| Privilege escalation                      | Roles change only through checked functions; the owner role only through transfer                                                     |
+| Mass assignment                           | Column-level grants                                                                                                                   |
+| SQL injection                             | Parameterised queries and typed function arguments; search wildcards are escaped                                                      |
+| Cross-site scripting                      | Rich text stored as JSON and rendered by the editor; unsafe link protocols rejected; email HTML escaped                               |
+| Cross-site request forgery                | Server routes that change data require a matching `Origin` header; cookies are `SameSite=Lax`                                         |
+| Open redirect                             | Post-sign-in destinations are limited to in-app paths                                                                                 |
+| Clickjacking and sniffing                 | `X-Frame-Options`, `frame-ancestors 'none'`, `nosniff`, referrer and permissions policies                                             |
+| Invitation misuse                         | Only a hash of the token is stored; tied to the invited, confirmed address; single use; expires in 7 days; revocable                  |
+| Losing workspace ownership                | One-owner index, deferred trigger, owner cannot be removed or demoted                                                                 |
+| Upload abuse                              | Private bucket, 10 MB limit, MIME allow-list, path must match workspace, project and task                                             |
+| Unauthorized live updates                 | Private channels authorised by policies; change events filtered by RLS                                                                |
+| Request abuse                             | Per-instance limits on server routes; database caps (50 invitations per workspace per day, 20 owned workspaces); Supabase Auth limits |
+| Information exposure                      | Friendly error messages; logs contain no passwords, tokens or message contents                                                        |
+
+## Files
+
+Attachments are private. The app asks for a signed link that lasts 60 seconds when you open or download one. Avatars and
+workspace logos are in a separate public bucket limited to PNG, JPEG and WebP up to 2 MB: anyone with the exact link can
+view them, so do not use sensitive images there.
+
+When rows that own files are deleted, the files are queued and removed by the maintenance job.
+
+## Secrets
+
+- `NUXT_SUPABASE_SECRET_KEY`, `NUXT_CRON_SECRET` and `NUXT_RESEND_API_KEY` are server-only. Never give them a
+  `NUXT_PUBLIC_` prefix.
+- The publishable (anon) key is meant to be public.
+- `.env` files are ignored by git. If a secret is ever committed, rotate it; deleting the commit is not enough.
+
+## Account deletion
+
+The server confirms the session with the Auth server, requires you to type your email address, and refuses while you own
+a workspace that has other members. Solo workspaces are removed. Contributions to shared workspaces remain, no longer
+linked to your name.
+
+## Not covered yet
+
+- No script-source Content Security Policy.
+- No multi-factor sign-in in the interface.
+- Uploaded files are not scanned for malware; the type check relies on the declared MIME type.
+- Server-route rate limits do not coordinate across serverless instances.
+- No external penetration test. The database tests cover the permission rules listed in [TESTING.md](TESTING.md).
+
+## Reporting a problem
+
+Report privately to the repository owner (for example with a GitHub private security advisory), not in a public issue.

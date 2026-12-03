@@ -1,0 +1,12 @@
+.nuxt
+.output
+.data
+.vercel
+node_modules
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+shared/types/database.types.ts
+supabase/.temp
+supabase/.branches

@@ -1,0 +1,303 @@
+import { useMutation } from '@tanstack/vue-query'
+import type { Priority, TaskType } from '#shared/constants'
+import type { Database, Json } from '#shared/types/database.types'
+import type { Board, TaskCard } from '#shared/types/models'
+import { positionBefore } from '#shared/utils/ordering'
+import { boardKey, patchTasks, taskDetailKey, useBoardCache } from './board'
+
+type TaskPatch = Database['public']['Tables']['tasks']['Update']
+
+/** Where this tab's own saves moved a task's content version, keyed by "task:version". */
+const ownSaves = new Map<string, number>()
+
+/** A draft started before our own save is still current: nobody else's work lies in between. */
+function afterOwnSaves(taskId: string, version: number) {
+  let current = version
+  while (ownSaves.has(`${taskId}:${current}`)) current = ownSaves.get(`${taskId}:${current}`)!
+  return current
+}
+
+export interface NewTask {
+  title: string
+  columnId?: string
+  priority?: Priority
+  type?: TaskType
+  dueDate?: string
+  sprintId?: string
+  parentId?: string
+  assignees?: string[]
+}
+
+export function useTaskMutations(projectId: Ref<string>) {
+  const db = useDb()
+  const userId = useUserId()
+  const { client, invalidate } = useBoardCache()
+  const { announce } = useProjectChannel()
+
+  // Writes to one board run one after another, so rapid edits cannot overtake each other.
+  const scope = { id: `board:${projectId.value}` }
+  const key = () => ['task-write', projectId.value]
+
+  async function settle(taskId?: string) {
+    // Refetch once the last queued write finishes, never in the middle of a burst.
+    if (client.isMutating({ mutationKey: key() }) <= 1) await invalidate(projectId.value, taskId)
+  }
+
+  async function optimistic(ids: string[], patch: (task: TaskCard) => TaskCard) {
+    await client.cancelQueries({ queryKey: boardKey(projectId.value) })
+    const board = client.getQueryData<Board>(boardKey(projectId.value))
+    const previous = new Map(board?.tasks.filter((t) => ids.includes(t.id)).map((t) => [t.id, t]))
+    patchTasks(client, projectId.value, ids, patch)
+    ids.forEach((id) =>
+      client.setQueryData<TaskCard>(taskDetailKey(id), (detail) => detail && { ...detail, ...patch(detail) }),
+    )
+    // Restore only the rows this write touched; other people's changes stay.
+    return () => {
+      patchTasks(client, projectId.value, ids, (task) => previous.get(task.id) ?? task)
+      ids.forEach((id) => client.invalidateQueries({ queryKey: taskDetailKey(id) }))
+    }
+  }
+
+  const create = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (v: NewTask) =>
+      unwrap(
+        db.rpc('create_task', {
+          p_project: projectId.value,
+          p_title: v.title,
+          p_column: v.columnId,
+          p_priority: v.priority,
+          p_type: v.type,
+          p_due_date: v.dueDate,
+          p_sprint: v.sprintId,
+          p_parent: v.parentId,
+          p_assignees: v.assignees,
+        }),
+      ),
+    onSuccess: () => announce(projectId.value),
+    onSettled: () => settle(),
+  })
+
+  const update = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (v: { id: string; patch: TaskPatch }) =>
+      affected(db.from('tasks').update(v.patch).eq('id', v.id).select('id')),
+    onMutate: async (v) => ({
+      rollback: await optimistic([v.id], (task) => ({ ...task, ...(v.patch as Partial<TaskCard>) })),
+    }),
+    onError: (_e, _v, context) => context?.rollback(),
+    onSettled: (_d, _e, v) => settle(v.id),
+  })
+
+  /** Title and description carry a content version so concurrent edits are detected rather than overwritten. */
+  const saveContent = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: async (v: {
+      id: string
+      version: number
+      title?: string
+      description?: Json | null
+      text?: string
+    }) => {
+      // Resolved when the write runs, after any save queued ahead of it.
+      const version = afterOwnSaves(v.id, v.version)
+      const rows = await unwrap(
+        db
+          .from('tasks')
+          .update({
+            ...(v.title !== undefined && { title: v.title }),
+            ...(v.description !== undefined && { description: v.description, description_text: v.text ?? '' }),
+          })
+          .eq('id', v.id)
+          .eq('content_version', version)
+          .select('content_version'),
+      )
+      if (!rows.length)
+        throw Object.assign(
+          new Error('Someone else changed this task while you were editing. Review their version, then save again.'),
+          { code: 'P0001' },
+        )
+      const next = rows[0]!.content_version
+      if (next > version) ownSaves.set(`${v.id}:${version}`, next)
+      return next
+    },
+    onSettled: (_d, _e, v) => settle(v.id),
+  })
+
+  const move = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (v: { id: string; columnId: string; beforeId: string | null }) =>
+      unwrap(db.rpc('move_task', { p_task: v.id, p_column: v.columnId, p_before: v.beforeId ?? undefined })),
+    onMutate: async (v) => {
+      const board = client.getQueryData<Board>(boardKey(projectId.value))
+      const siblings = board?.tasks.filter((t) => t.column_id === v.columnId) ?? []
+      const done = board?.columns.find((c) => c.id === v.columnId)?.category === 'completed'
+      const position = positionBefore(siblings, v.id, v.beforeId)
+      return {
+        rollback: await optimistic([v.id], (task) => ({
+          ...task,
+          column_id: v.columnId,
+          position,
+          completed_at: done ? (task.completed_at ?? new Date().toISOString()) : null,
+        })),
+      }
+    },
+    onError: (_e, _v, context) => context?.rollback(),
+    onSettled: (_d, _e, v) => settle(v.id),
+  })
+
+  const setLink = <K extends 'assignee_ids' | 'label_ids'>(field: K) =>
+    useMutation({
+      mutationKey: key(),
+      scope,
+      mutationFn: (v: { taskId: string; id: string; on: boolean }) => {
+        if (field === 'assignee_ids') {
+          return check(
+            v.on
+              ? db.from('task_assignees').insert({ task_id: v.taskId, project_id: projectId.value, user_id: v.id })
+              : db.from('task_assignees').delete().eq('task_id', v.taskId).eq('user_id', v.id),
+          )
+        }
+        return check(
+          v.on
+            ? db.from('task_labels').insert({ task_id: v.taskId, project_id: projectId.value, label_id: v.id })
+            : db.from('task_labels').delete().eq('task_id', v.taskId).eq('label_id', v.id),
+        )
+      },
+      onMutate: async (v) => ({
+        rollback: await optimistic([v.taskId], (task) => ({
+          ...task,
+          [field]: v.on ? [...new Set([...task[field], v.id])] : task[field].filter((x) => x !== v.id),
+        })),
+      }),
+      onSuccess: () => announce(projectId.value),
+      onError: (_e, _v, context) => context?.rollback(),
+      onSettled: (_d, _e, v) => settle(v.taskId),
+    })
+
+  const duplicate = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (id: string) => unwrap(db.rpc('duplicate_task', { p_task: id })),
+    onSuccess: () => announce(projectId.value),
+    onSettled: () => settle(),
+  })
+
+  const remove = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (id: string) => affected(db.from('tasks').delete().eq('id', id).select('id')),
+    onSuccess: (_d, id) => {
+      client.removeQueries({ queryKey: taskDetailKey(id) })
+      // Delete events cannot be filtered per project, so peers are told over the private channel.
+      announce(projectId.value)
+    },
+    onSettled: () => settle(),
+  })
+
+  const bulk = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (v: {
+      ids: string[]
+      columnId?: string
+      priority?: Priority
+      archive?: boolean
+      assignee?: string
+      sprint?: string | null
+    }) =>
+      unwrap(
+        db.rpc('bulk_update_tasks', {
+          p_ids: v.ids,
+          p_column: v.columnId,
+          p_priority: v.priority,
+          p_archive: v.archive,
+          p_assignee: v.assignee,
+          p_set_sprint: v.sprint !== undefined,
+          p_sprint: v.sprint ?? undefined,
+        }),
+      ),
+    onSuccess: () => announce(projectId.value),
+    onSettled: () => settle(),
+  })
+
+  const checklist = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (v: { taskId: string; add?: string; id?: string; done?: boolean; remove?: boolean }) => {
+      if (v.add)
+        return check(
+          db.from('checklist_items').insert({ task_id: v.taskId, project_id: projectId.value, content: v.add }),
+        )
+      if (v.remove) return check(db.from('checklist_items').delete().eq('id', v.id!))
+      return check(db.from('checklist_items').update({ is_done: v.done }).eq('id', v.id!))
+    },
+    onSuccess: () => announce(projectId.value),
+    onSettled: (_d, _e, v) => settle(v.taskId),
+  })
+
+  const dependency = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (v: { blocking: string; blocked: string; on: boolean }) =>
+      check(
+        v.on
+          ? db
+              .from('task_dependencies')
+              .insert({ blocking_task_id: v.blocking, blocked_task_id: v.blocked, project_id: projectId.value })
+          : db.from('task_dependencies').delete().eq('blocking_task_id', v.blocking).eq('blocked_task_id', v.blocked),
+      ),
+    onSuccess: () => announce(projectId.value),
+    onSettled: () => settle(),
+  })
+
+  const comment = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: async (v: {
+      taskId: string
+      body?: Json
+      text?: string
+      parentId?: string
+      id?: string
+      remove?: boolean
+    }) => {
+      if (v.remove) await affected(db.from('comments').delete().eq('id', v.id!).select('id'))
+      else if (v.id)
+        await affected(db.from('comments').update({ body: v.body!, body_text: v.text! }).eq('id', v.id).select('id'))
+      // author_id is filled by the database default and verified by policy.
+      else
+        await check(
+          db.from('comments').insert({
+            task_id: v.taskId,
+            project_id: projectId.value,
+            body: v.body!,
+            body_text: v.text!,
+            parent_id: v.parentId,
+          }),
+        )
+    },
+    onSuccess: () => announce(projectId.value),
+    onSettled: (_d, _e, v) => settle(v.taskId),
+  })
+
+  return {
+    userId,
+    create,
+    update,
+    saveContent,
+    move,
+    assign: setLink('assignee_ids'),
+    label: setLink('label_ids'),
+    duplicate,
+    remove,
+    bulk,
+    checklist,
+    dependency,
+    comment,
+  }
+}

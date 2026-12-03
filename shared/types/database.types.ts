@@ -1,0 +1,1578 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "12"
+  }
+  public: {
+    Tables: {
+      activity_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: number
+          meta: NonNullable<Json>
+          project_id: string | null
+          task_id: string | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          meta?: NonNullable<Json>
+          project_id?: string | null
+          task_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          meta?: NonNullable<Json>
+          project_id?: string | null
+          task_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_logs_actor_id_fkey"
+            columns: ["actor_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_logs_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_logs_task_id_fkey"
+            columns: ["task_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activity_logs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          project_id: string
+          size_bytes: number
+          storage_path: string
+          task_id: string
+          uploader_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          id?: string
+          mime_type: string
+          project_id: string
+          size_bytes: number
+          storage_path: string
+          task_id: string
+          uploader_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          mime_type?: string
+          project_id?: string
+          size_bytes?: number
+          storage_path?: string
+          task_id?: string
+          uploader_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attachments_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "attachments_uploader_id_fkey"
+            columns: ["uploader_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      board_columns: {
+        Row: {
+          category: Database["public"]["Enums"]["column_category"]
+          color: string
+          created_at: string
+          id: string
+          name: string
+          position: number
+          project_id: string
+          updated_at: string
+          wip_limit: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          category?: Database["public"]["Enums"]["column_category"]
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          position: number
+          project_id: string
+          updated_at?: string
+          wip_limit?: number | null
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["column_category"]
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+          project_id?: string
+          updated_at?: string
+          wip_limit?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "board_columns_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checklist_items: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          is_done: boolean
+          position: number
+          project_id: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          is_done?: boolean
+          position?: number
+          project_id: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          is_done?: boolean
+          position?: number
+          project_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_items_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+        ]
+      }
+      comments: {
+        Row: {
+          author_id: string | null
+          body: NonNullable<Json>
+          body_text: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          parent_id: string | null
+          project_id: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: NonNullable<Json>
+          body_text: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          parent_id?: string | null
+          project_id: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: NonNullable<Json>
+          body_text?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          parent_id?: string | null
+          project_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_author_id_fkey"
+            columns: ["author_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comments_parent_id_task_id_fkey"
+            columns: ["parent_id", "task_id"]
+            referencedRelation: "comments"
+            referencedColumns: ["id", "task_id"]
+          },
+          {
+            foreignKeyName: "comments_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+        ]
+      }
+      labels: {
+        Row: {
+          color: string
+          created_at: string
+          id: string
+          name: string
+          project_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          id?: string
+          name: string
+          project_id: string
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          id?: string
+          name?: string
+          project_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "labels_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          comment_added: boolean
+          deadlines: boolean
+          email_enabled: boolean
+          sprint_updates: boolean
+          status_changed: boolean
+          task_assigned: boolean
+          task_mentioned: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_added?: boolean
+          deadlines?: boolean
+          email_enabled?: boolean
+          sprint_updates?: boolean
+          status_changed?: boolean
+          task_assigned?: boolean
+          task_mentioned?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment_added?: boolean
+          deadlines?: boolean
+          email_enabled?: boolean
+          sprint_updates?: boolean
+          status_changed?: boolean
+          task_assigned?: boolean
+          task_mentioned?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          data: NonNullable<Json>
+          dedupe_key: string | null
+          emailed_at: string | null
+          id: string
+          project_id: string | null
+          read_at: string | null
+          task_id: string | null
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key?: string | null
+          emailed_at?: string | null
+          id?: string
+          project_id?: string | null
+          read_at?: string | null
+          task_id?: string | null
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          dedupe_key?: string | null
+          emailed_at?: string | null
+          id?: string
+          project_id?: string | null
+          read_at?: string | null
+          task_id?: string | null
+          type?: Database["public"]["Enums"]["notification_type"]
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_task_id_fkey"
+            columns: ["task_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_path: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          onboarded_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_path?: string | null
+          created_at?: string
+          email: string
+          full_name?: string
+          id: string
+          onboarded_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_path?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          onboarded_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      project_favorites: {
+        Row: {
+          created_at: string
+          project_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_favorites_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_favorites_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_members: {
+        Row: {
+          created_at: string
+          project_id: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          project_id: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          project_id?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_members_project_id_workspace_id_fkey"
+            columns: ["project_id", "workspace_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "project_members_workspace_id_user_id_fkey"
+            columns: ["workspace_id", "user_id"]
+            referencedRelation: "workspace_members"
+            referencedColumns: ["workspace_id", "user_id"]
+          },
+        ]
+      }
+      project_visits: {
+        Row: {
+          project_id: string
+          user_id: string
+          visited_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          project_id: string
+          user_id: string
+          visited_at?: string
+        }
+        Update: {
+          project_id?: string
+          user_id?: string
+          visited_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_visits_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_visits_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          created_by: string | null
+          description: string
+          due_date: string | null
+          icon: string
+          id: string
+          key: string
+          name: string
+          owner_id: string | null
+          sprints_enabled: boolean
+          start_date: string | null
+          task_counter: number
+          updated_at: string
+          visibility: Database["public"]["Enums"]["project_visibility"]
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_date?: string | null
+          icon?: string
+          id?: string
+          key: string
+          name: string
+          owner_id?: string | null
+          sprints_enabled?: boolean
+          start_date?: string | null
+          task_counter?: number
+          updated_at?: string
+          visibility?: Database["public"]["Enums"]["project_visibility"]
+          workspace_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_date?: string | null
+          icon?: string
+          id?: string
+          key?: string
+          name?: string
+          owner_id?: string | null
+          sprints_enabled?: boolean
+          start_date?: string | null
+          task_counter?: number
+          updated_at?: string
+          visibility?: Database["public"]["Enums"]["project_visibility"]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_owner_id_fkey"
+            columns: ["owner_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sprint_events: {
+        Row: {
+          created_at: string
+          done_count: number
+          done_points: number
+          id: number
+          project_id: string
+          scope_count: number
+          scope_points: number
+          sprint_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_count: number
+          done_points: number
+          id?: never
+          project_id: string
+          scope_count: number
+          scope_points: number
+          sprint_id: string
+        }
+        Update: {
+          created_at?: string
+          done_count?: number
+          done_points?: number
+          id?: never
+          project_id?: string
+          scope_count?: number
+          scope_points?: number
+          sprint_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sprint_events_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sprint_events_sprint_id_fkey"
+            columns: ["sprint_id"]
+            referencedRelation: "sprints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sprints: {
+        Row: {
+          committed_count: number | null
+          committed_points: number | null
+          completed_at: string | null
+          completed_count: number | null
+          completed_points: number | null
+          created_at: string
+          end_date: string | null
+          goal: string
+          id: string
+          name: string
+          project_id: string
+          start_date: string | null
+          started_at: string | null
+          status: Database["public"]["Enums"]["sprint_status"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          committed_count?: number | null
+          committed_points?: number | null
+          completed_at?: string | null
+          completed_count?: number | null
+          completed_points?: number | null
+          created_at?: string
+          end_date?: string | null
+          goal?: string
+          id?: string
+          name: string
+          project_id: string
+          start_date?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["sprint_status"]
+          updated_at?: string
+        }
+        Update: {
+          committed_count?: number | null
+          committed_points?: number | null
+          completed_at?: string | null
+          completed_count?: number | null
+          completed_points?: number | null
+          created_at?: string
+          end_date?: string | null
+          goal?: string
+          id?: string
+          name?: string
+          project_id?: string
+          start_date?: string | null
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["sprint_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sprints_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storage_deletion_queue: {
+        Row: {
+          bucket: string
+          created_at: string
+          id: number
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          bucket: string
+          created_at?: string
+          id?: never
+          path: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          id?: never
+          path?: string
+        }
+        Relationships: []
+      }
+      task_assignees: {
+        Row: {
+          created_at: string
+          project_id: string
+          task_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          project_id: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          project_id?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignees_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "task_assignees_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_dependencies: {
+        Row: {
+          blocked_task_id: string
+          blocking_task_id: string
+          created_at: string
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_task_id: string
+          blocking_task_id: string
+          created_at?: string
+          project_id: string
+        }
+        Update: {
+          blocked_task_id?: string
+          blocking_task_id?: string
+          created_at?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_dependencies_blocked_task_id_project_id_fkey"
+            columns: ["blocked_task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "task_dependencies_blocking_task_id_project_id_fkey"
+            columns: ["blocking_task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+        ]
+      }
+      task_labels: {
+        Row: {
+          created_at: string
+          label_id: string
+          project_id: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          label_id: string
+          project_id: string
+          task_id: string
+        }
+        Update: {
+          created_at?: string
+          label_id?: string
+          project_id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_labels_label_id_project_id_fkey"
+            columns: ["label_id", "project_id"]
+            referencedRelation: "labels"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "task_labels_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          archived_at: string | null
+          column_id: string
+          completed_at: string | null
+          content_version: number
+          created_at: string
+          created_by: string | null
+          description: Json | null
+          description_text: string
+          due_date: string | null
+          estimate_hours: number | null
+          id: string
+          number: number
+          parent_task_id: string | null
+          position: number
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          reporter_id: string | null
+          search: unknown
+          sprint_id: string | null
+          start_date: string | null
+          story_points: number | null
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          column_id: string
+          completed_at?: string | null
+          content_version?: number
+          created_at?: string
+          created_by?: string | null
+          description?: Json | null
+          description_text?: string
+          due_date?: string | null
+          estimate_hours?: number | null
+          id?: string
+          number: number
+          parent_task_id?: string | null
+          position: number
+          priority?: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          reporter_id?: string | null
+          search?: never
+          sprint_id?: string | null
+          start_date?: string | null
+          story_points?: number | null
+          title: string
+          type?: Database["public"]["Enums"]["task_type"]
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          archived_at?: string | null
+          column_id?: string
+          completed_at?: string | null
+          content_version?: number
+          created_at?: string
+          created_by?: string | null
+          description?: Json | null
+          description_text?: string
+          due_date?: string | null
+          estimate_hours?: number | null
+          id?: string
+          number?: number
+          parent_task_id?: string | null
+          position?: number
+          priority?: Database["public"]["Enums"]["task_priority"]
+          project_id?: string
+          reporter_id?: string | null
+          search?: never
+          sprint_id?: string | null
+          start_date?: string | null
+          story_points?: number | null
+          title?: string
+          type?: Database["public"]["Enums"]["task_type"]
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_column_id_project_id_fkey"
+            columns: ["column_id", "project_id"]
+            referencedRelation: "board_columns"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_parent_task_id_project_id_fkey"
+            columns: ["parent_task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "tasks_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_reporter_id_fkey"
+            columns: ["reporter_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_sprint_id_project_id_fkey"
+            columns: ["sprint_id", "project_id"]
+            referencedRelation: "sprints"
+            referencedColumns: ["id", "project_id"]
+          },
+        ]
+      }
+      user_preferences: {
+        Row: {
+          date_format: string
+          default_view: string
+          density: string
+          last_workspace_id: string | null
+          time_format: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          date_format?: string
+          default_view?: string
+          density?: string
+          last_workspace_id?: string | null
+          time_format?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          date_format?: string
+          default_view?: string
+          density?: string
+          last_workspace_id?: string | null
+          time_format?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_preferences_last_workspace_id_fkey"
+            columns: ["last_workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_preferences_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          declined_at: string | null
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          revoked_at: string | null
+          role: Database["public"]["Enums"]["workspace_role"]
+          token_hash: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          declined_at?: string | null
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["workspace_role"]
+          token_hash: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          declined_at?: string | null
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          revoked_at?: string | null
+          role?: Database["public"]["Enums"]["workspace_role"]
+          token_hash?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_invitations_invited_by_fkey"
+            columns: ["invited_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_invitations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_members: {
+        Row: {
+          created_at: string
+          role: Database["public"]["Enums"]["workspace_role"]
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          role?: Database["public"]["Enums"]["workspace_role"]
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          role?: Database["public"]["Enums"]["workspace_role"]
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_members_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspaces: {
+        Row: {
+          archived_at: string | null
+          color: string
+          created_at: string
+          created_by: string | null
+          default_project_visibility: Database["public"]["Enums"]["project_visibility"]
+          icon: string
+          id: string
+          is_personal: boolean
+          logo_path: string | null
+          name: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          default_project_visibility?: Database["public"]["Enums"]["project_visibility"]
+          icon?: string
+          id?: string
+          is_personal?: boolean
+          logo_path?: string | null
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          default_project_visibility?: Database["public"]["Enums"]["project_visibility"]
+          icon?: string
+          id?: string
+          is_personal?: boolean
+          logo_path?: string | null
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspaces_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      bulk_update_tasks: {
+        Args: {
+          p_archive?: boolean
+          p_assignee?: string
+          p_column?: string
+          p_ids: string[]
+          p_priority?: Database["public"]["Enums"]["task_priority"]
+          p_set_sprint?: boolean
+          p_sprint?: string
+        }
+        Returns: number
+      }
+      change_member_role: {
+        Args: {
+          p_role: Database["public"]["Enums"]["workspace_role"]
+          p_user: string
+          p_workspace: string
+        }
+        Returns: undefined
+      }
+      complete_sprint: {
+        Args: { p_move_to?: string; p_sprint: string }
+        Returns: undefined
+      }
+      create_invitation: {
+        Args: {
+          p_email: string
+          p_role?: Database["public"]["Enums"]["workspace_role"]
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      create_project: {
+        Args: {
+          p_color?: string
+          p_description?: string
+          p_due_date?: string
+          p_icon?: string
+          p_key: string
+          p_name: string
+          p_sprints?: boolean
+          p_start_date?: string
+          p_visibility?: Database["public"]["Enums"]["project_visibility"]
+          p_workspace: string
+        }
+        Returns: string
+      }
+      create_task: {
+        Args: {
+          p_assignees?: string[]
+          p_column?: string
+          p_due_date?: string
+          p_parent?: string
+          p_priority?: Database["public"]["Enums"]["task_priority"]
+          p_project: string
+          p_sprint?: string
+          p_title: string
+          p_type?: Database["public"]["Enums"]["task_type"]
+        }
+        Returns: {
+          archived_at: string | null
+          column_id: string
+          completed_at: string | null
+          content_version: number
+          created_at: string
+          created_by: string | null
+          description: Json | null
+          description_text: string
+          due_date: string | null
+          estimate_hours: number | null
+          id: string
+          number: number
+          parent_task_id: string | null
+          position: number
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          reporter_id: string | null
+          search: unknown
+          sprint_id: string | null
+          start_date: string | null
+          story_points: number | null
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_workspace: {
+        Args: { p_color?: string; p_icon?: string; p_name: string }
+        Returns: string
+      }
+      delete_column: {
+        Args: { p_column: string; p_target?: string }
+        Returns: undefined
+      }
+      delete_workspace: { Args: { p_workspace: string }; Returns: undefined }
+      duplicate_project: {
+        Args: { p_key: string; p_name: string; p_project: string }
+        Returns: string
+      }
+      duplicate_task: {
+        Args: { p_task: string }
+        Returns: {
+          archived_at: string | null
+          column_id: string
+          completed_at: string | null
+          content_version: number
+          created_at: string
+          created_by: string | null
+          description: Json | null
+          description_text: string
+          due_date: string | null
+          estimate_hours: number | null
+          id: string
+          number: number
+          parent_task_id: string | null
+          position: number
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          reporter_id: string | null
+          search: unknown
+          sprint_id: string | null
+          start_date: string | null
+          story_points: number | null
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      get_analytics: { Args: { p_project: string }; Returns: Json }
+      get_board: { Args: { p_project: string }; Returns: Json }
+      get_burndown: { Args: { p_sprint: string }; Returns: Json }
+      get_context: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_home: { Args: { p_workspace: string }; Returns: Json }
+      get_invitation: { Args: { p_token: string }; Returns: Json }
+      get_members: { Args: { p_workspace: string }; Returns: Json }
+      get_my_tasks: { Args: { p_workspace: string }; Returns: Json }
+      get_task: { Args: { p_task: string }; Returns: Json }
+      list_projects: { Args: { p_workspace: string }; Returns: Json }
+      move_column: {
+        Args: { p_before?: string; p_column: string }
+        Returns: undefined
+      }
+      move_task: {
+        Args: { p_before?: string; p_column: string; p_task: string }
+        Returns: {
+          archived_at: string | null
+          column_id: string
+          completed_at: string | null
+          content_version: number
+          created_at: string
+          created_by: string | null
+          description: Json | null
+          description_text: string
+          due_date: string | null
+          estimate_hours: number | null
+          id: string
+          number: number
+          parent_task_id: string | null
+          position: number
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          reporter_id: string | null
+          search: unknown
+          sprint_id: string | null
+          start_date: string | null
+          story_points: number | null
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      my_invitations: { Args: Record<PropertyKey, never>; Returns: Json }
+      prepare_account_deletion: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      remove_member: {
+        Args: { p_user: string; p_workspace: string }
+        Returns: undefined
+      }
+      respond_to_invitation: {
+        Args: { p_accept: boolean; p_invitation?: string; p_token?: string }
+        Returns: string
+      }
+      revoke_invitation: { Args: { p_invitation: string }; Returns: undefined }
+      run_deadline_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      search_workspace: {
+        Args: { p_query: string; p_workspace: string }
+        Returns: Json
+      }
+      set_workspace_archived: {
+        Args: { p_archived: boolean; p_workspace: string }
+        Returns: undefined
+      }
+      start_sprint: { Args: { p_sprint: string }; Returns: undefined }
+      transfer_ownership: {
+        Args: { p_user: string; p_workspace: string }
+        Returns: undefined
+      }
+    }
+    Enums: {
+      column_category: "backlog" | "unstarted" | "started" | "completed"
+      notification_type:
+        | "task_assigned"
+        | "task_mentioned"
+        | "comment_added"
+        | "status_changed"
+        | "workspace_invitation"
+        | "deadline_upcoming"
+        | "task_overdue"
+        | "sprint_update"
+      project_visibility: "workspace" | "restricted"
+      sprint_status: "planned" | "active" | "completed"
+      task_priority: "none" | "low" | "medium" | "high" | "urgent"
+      task_type: "task" | "bug" | "story" | "feature" | "epic" | "improvement"
+      workspace_role: "owner" | "admin" | "member" | "viewer"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      column_category: ["backlog", "unstarted", "started", "completed"],
+      notification_type: [
+        "task_assigned",
+        "task_mentioned",
+        "comment_added",
+        "status_changed",
+        "workspace_invitation",
+        "deadline_upcoming",
+        "task_overdue",
+        "sprint_update",
+      ],
+      project_visibility: ["workspace", "restricted"],
+      sprint_status: ["planned", "active", "completed"],
+      task_priority: ["none", "low", "medium", "high", "urgent"],
+      task_type: ["task", "bug", "story", "feature", "epic", "improvement"],
+      workspace_role: ["owner", "admin", "member", "viewer"],
+    },
+  },
+} as const

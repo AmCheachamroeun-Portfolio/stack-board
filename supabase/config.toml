@@ -1,0 +1,66 @@
+# Local development stack (`pnpm db:start`). Hosted project settings live in the Supabase dashboard;
+# see docs/DEPLOYMENT.md for the matching production values.
+project_id = "stack-board"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+
+# Catches every email sent locally; nothing leaves your machine.
+[local_smtp]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/**"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+minimum_password_length = 10
+password_requirements = "letters_digits"
+
+[auth.email]
+enabled = true
+# Off locally so sign-up can be tested end to end. Turn it ON in the hosted project.
+enable_confirmations = false
+double_confirm_changes = true
+
+# To try OAuth locally, set `enabled = true` and fill the matching variables in `.env`.
+# The sign-in buttons only appear for providers the Auth server reports as enabled.
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_GOOGLE_SECRET)"
+
+[auth.external.github]
+enabled = false
+client_id = "env(SUPABASE_AUTH_GITHUB_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_GITHUB_SECRET)"

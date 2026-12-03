@@ -1,0 +1,180 @@
+<script setup lang="ts">
+import {
+  AtSign,
+  Bell,
+  CalendarClock,
+  Check,
+  CheckCheck,
+  CircleDot,
+  Flag,
+  MailPlus,
+  MessageSquare,
+  MoveRight,
+  UserCheck,
+} from '@lucide/vue'
+import { formatDistanceToNowStrict, parseISO } from 'date-fns'
+import { toast } from 'vue-sonner'
+import { ROLE_LABELS, type NotificationType } from '#shared/constants'
+import type { Notification } from '#shared/types/models'
+import { describeNotification, notificationPath } from '#shared/utils/notifications'
+import { useMarkRead, useNotifications, useUnreadCount, type InboxFilter } from '~/features/notifications/queries'
+import { useMyInvitations, useRespondInvitation } from '~/features/workspaces/queries'
+
+useHead({ title: 'Inbox' })
+const filter = ref<InboxFilter>('all')
+const query = useNotifications(filter)
+const unread = useUnreadCount()
+const mark = useMarkRead()
+const invitations = useMyInvitations()
+const respond = useRespondInvitation()
+const items = computed(() => query.data.value?.pages.flat() ?? [])
+const filters: [InboxFilter, string][] = [
+  ['all', 'All'],
+  ['unread', 'Unread'],
+  ['mentions', 'Mentions'],
+  ['assigned', 'Assigned'],
+]
+const icons: Record<NotificationType, typeof Bell> = {
+  task_assigned: UserCheck,
+  task_mentioned: AtSign,
+  comment_added: MessageSquare,
+  status_changed: MoveRight,
+  workspace_invitation: MailPlus,
+  deadline_upcoming: CalendarClock,
+  task_overdue: CalendarClock,
+  sprint_update: Flag,
+}
+
+function open(item: Notification) {
+  if (!item.read_at) mark.mutate({ id: item.id, read: true })
+  void navigateTo(notificationPath(item))
+}
+async function answer(id: string, accept: boolean, name: string) {
+  await respond.mutateAsync({ accept, id })
+  toast.success(accept ? `You joined ${name}` : 'Invitation declined')
+  if (accept) await navigateTo('/')
+}
+</script>
+
+<template>
+  <div class="flex min-h-0 flex-1 flex-col">
+    <PageHeader>
+      <h1 class="font-semibold">Inbox</h1>
+      <span v-if="unread.data.value" class="text-xs text-subtle">{{ unread.data.value }} unread</span>
+      <template #actions>
+        <UiButton variant="ghost" size="sm" :disabled="!unread.data.value" @click="mark.mutate({ read: true })"
+          ><CheckCheck />Mark all read</UiButton
+        >
+        <UiButton as-child variant="ghost" size="sm"
+          ><NuxtLink to="/settings/account?tab=notifications">Preferences</NuxtLink></UiButton
+        >
+      </template>
+    </PageHeader>
+    <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+      <div class="mx-auto flex max-w-3xl flex-col gap-3">
+        <section
+          v-if="invitations.data.value?.length"
+          aria-label="Pending invitations"
+          class="rounded-xl bg-surface shadow-card"
+        >
+          <div
+            v-for="invite in invitations.data.value"
+            :key="invite.id"
+            class="flex flex-wrap items-center gap-2 border-b px-3 py-2.5 last:border-b-0"
+          >
+            <MailPlus class="size-4 text-primary" aria-hidden="true" />
+            <p class="min-w-0 flex-1">
+              <strong>{{ invite.invited_by ?? 'Someone' }}</strong> invited you to
+              <strong>{{ invite.workspace }}</strong> as {{ ROLE_LABELS[invite.role] }}
+            </p>
+            <UiButton
+              size="sm"
+              variant="primary"
+              :disabled="respond.isPending.value"
+              @click="answer(invite.id, true, invite.workspace)"
+              >Accept</UiButton
+            >
+            <UiButton
+              size="sm"
+              variant="ghost"
+              :disabled="respond.isPending.value"
+              @click="answer(invite.id, false, invite.workspace)"
+              >Decline</UiButton
+            >
+          </div>
+        </section>
+
+        <div class="flex w-fit rounded-lg bg-active p-0.5" role="group" aria-label="Filter notifications">
+          <button
+            v-for="[value, label] in filters"
+            :key="value"
+            type="button"
+            class="rounded-md px-2.5 py-1 text-xs font-medium text-muted aria-pressed:bg-elevated aria-pressed:text-foreground aria-pressed:shadow-card"
+            :aria-pressed="filter === value"
+            @click="filter = value"
+          >
+            {{ label }}
+          </button>
+        </div>
+
+        <ErrorState v-if="query.error.value && !items.length" :error="query.error.value" @retry="query.refetch()" />
+        <div v-else-if="query.isPending.value" class="flex flex-col gap-2" role="status" aria-label="Loading">
+          <UiSkeleton v-for="n in 5" :key="n" class="h-12" />
+        </div>
+        <div v-else-if="!items.length" class="rounded-xl bg-surface shadow-card">
+          <EmptyState
+            :icon="Bell"
+            :title="filter === 'all' ? 'Your inbox is empty' : 'Nothing matches this filter'"
+            description="Assignments, mentions, comments and deadlines arrive here."
+          />
+        </div>
+        <ul v-else class="overflow-hidden rounded-xl bg-surface shadow-card">
+          <li
+            v-for="item in items"
+            :key="item.id"
+            class="flex items-center gap-2 border-b pr-2 last:border-b-0 hover:bg-hover"
+          >
+            <button
+              type="button"
+              class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
+              @click="open(item)"
+            >
+              <component
+                :is="icons[item.type]"
+                class="size-4 shrink-0"
+                :class="item.read_at ? 'text-subtle' : 'text-primary'"
+                aria-hidden="true"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="block truncate" :class="!item.read_at && 'font-semibold'"
+                  >{{ describeNotification(item).headline
+                  }}<span v-if="!item.read_at" class="sr-only"> (unread)</span></span
+                >
+                <span class="block truncate text-xs text-muted">{{ describeNotification(item).detail }}</span>
+              </span>
+              <time class="shrink-0 text-[0.6875rem] text-subtle" :datetime="item.created_at">{{
+                formatDistanceToNowStrict(parseISO(item.created_at))
+              }}</time>
+            </button>
+            <UiButton
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="item.read_at ? 'Mark as unread' : 'Mark as read'"
+              :title="item.read_at ? 'Mark as unread' : 'Mark as read'"
+              @click="mark.mutate({ id: item.id, read: !item.read_at })"
+              ><component :is="item.read_at ? CircleDot : Check"
+            /></UiButton>
+          </li>
+        </ul>
+        <UiButton
+          v-if="query.hasNextPage.value"
+          variant="ghost"
+          class="self-center"
+          :loading="query.isFetchingNextPage.value"
+          @click="query.fetchNextPage()"
+          >Load older</UiButton
+        >
+      </div>
+    </div>
+  </div>
+</template>
