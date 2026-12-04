@@ -10,10 +10,20 @@
  *    cannot be done in time shows as over capacity instead of drifting out of sight.
  * 5. Work without a due date cannot be placed on a day and is listed separately.
  * 6. A task without an estimate is never counted as zero hours of work: it is counted as unestimated.
+ * 7. Available hours on a date: none on a day outside the person's working days or on a workspace holiday.
+ *    Leave and unavailability can only lower the normal day. An adjustment sets the hours, up or down. Where
+ *    entries overlap, the lowest result wins.
  */
 import { addDays, differenceInCalendarDays, getISODay, parseISO, startOfISOWeek } from 'date-fns'
 import type { ColumnCategory, Priority } from '../constants'
-import type { AvailabilityException, CapacityDefault, Workload, WorkloadMember, WorkloadTask } from '../types/workload'
+import type {
+  AvailabilityException,
+  CapacityDefault,
+  Holiday,
+  Workload,
+  WorkloadMember,
+  WorkloadTask,
+} from '../types/workload'
 import { toDateKey } from './dates'
 
 export const NEAR_CAPACITY = 0.85
@@ -48,21 +58,58 @@ function* dates(from: string, to: string) {
   for (let d = parseISO(from), key = from; key <= to; d = addDays(d, 1), key = toDateKey(d)) yield key
 }
 
-/** Hours one person is available on a given date. */
-export function calendarFor(
+export type DayState = 'working' | 'rest' | 'holiday' | 'leave' | 'unavailable' | 'adjusted'
+
+export interface Day {
+  state: DayState
+  hours: number
+  /** The holiday's name, on a holiday. */
+  holiday?: string
+}
+
+const STATE_OF = { leave: 'leave', unavailable: 'unavailable', adjustment: 'adjusted' } as const
+const TIGHTEST_FIRST: DayState[] = ['leave', 'unavailable', 'adjusted']
+
+/** What a given date is for one person, and how many hours it offers. */
+export function dayFor(
   member: Pick<WorkloadMember, 'user_id' | 'weekly_hours' | 'working_days'>,
   fallback: CapacityDefault,
   exceptions: AvailabilityException[],
+  holidays: Holiday[] = [],
 ) {
   const days = member.working_days ?? fallback.working_days
   const perDay = days.length ? Math.min(Number(member.weekly_hours ?? fallback.weekly_hours) / days.length, 24) : 0
   const own = exceptions.filter((e) => e.user_id === member.user_id)
-  return (date: string) => {
-    if (!days.includes(getISODay(parseISO(date)))) return 0
-    // Where two exceptions overlap, the tighter one wins.
-    const hits = own.filter((e) => e.start_date <= date && date <= e.end_date)
-    return hits.length ? Math.min(...hits.map((e) => Number(e.hours_per_day))) : perDay
+  const named = new Map(holidays.map((h) => [h.day, h.name]))
+  return (date: string): Day => {
+    const holiday = named.get(date)
+    if (holiday !== undefined) return { state: 'holiday', hours: 0, holiday }
+    if (!days.includes(getISODay(parseISO(date)))) return { state: 'rest', hours: 0 }
+    const hits = own
+      .filter((e) => e.start_date <= date && date <= e.end_date)
+      .map((e) => {
+        const kind = e.kind ?? 'adjustment'
+        const hours = Number(e.hours_per_day)
+        // Time away never adds hours, whatever number was typed.
+        return { state: STATE_OF[kind], hours: kind === 'adjustment' ? hours : Math.min(hours, perDay) }
+      })
+      .sort((x, y) => x.hours - y.hours || TIGHTEST_FIRST.indexOf(x.state) - TIGHTEST_FIRST.indexOf(y.state))
+    return hits[0] ?? { state: 'working', hours: perDay }
   }
+}
+
+/** Hours one person is available on a given date. */
+export function calendarFor(...args: Parameters<typeof dayFor>) {
+  const day = dayFor(...args)
+  return (date: string) => day(date).hours
+}
+
+/** An availability entry in a few words. */
+export function exceptionText(e: Pick<AvailabilityException, 'kind' | 'hours_per_day'>) {
+  const hours = Number(e.hours_per_day)
+  if (e.kind === 'leave') return 'leave'
+  if (e.kind === 'unavailable') return hours ? `unavailable, ${hoursText(hours)} a day left` : 'unavailable'
+  return hours ? `${hoursText(hours)} a day` : 'away'
 }
 
 export function remainingHours(task: Pick<WorkloadTask, 'estimate_hours' | 'tracked_seconds'>) {
@@ -196,7 +243,7 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
   const members: MemberLoad[] = []
   for (const member of data.members) {
     if (filters.member && member.user_id !== filters.member) continue
-    const available = calendarFor(member, data.default, data.exceptions)
+    const available = calendarFor(member, data.default, data.exceptions, data.holidays)
     const share = project && member.allocation !== null ? member.allocation / 100 : 1
     const slots = columns.map((c) => {
       let capacity = 0
@@ -284,8 +331,23 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
     unestimated: loose.filter((t) => t.estimate_hours === null).length,
     overdue: loose.filter((t) => t.due_date && t.due_date < today).length,
   }
-  return { columns, members, unassigned }
+  // Each task once, whoever and however many it is assigned to.
+  const relevant = filters.member ? open.filter((t) => t.assignee_ids.includes(filters.member!)) : open
+  const estimated = relevant.filter((t) => t.estimate_hours !== null)
+  const effort = {
+    /** Whole estimates and all time logged on open tasks that have one. Not limited to the period. */
+    estimated: estimated.reduce((sum, t) => sum + Number(t.estimate_hours), 0),
+    logged: estimated.reduce((sum, t) => sum + t.tracked_seconds / 3600, 0),
+    past: estimated.filter((t) => t.tracked_seconds / 3600 > Number(t.estimate_hours)).length,
+    tasks: estimated.length,
+  }
+  return { columns, members, unassigned, unestimated: relevant.filter((t) => t.estimate_hours === null), effort }
 }
+
+const SEVERITY: Record<LoadStatus, number> = { over: 0, near: 1, within: 2, idle: 3 }
+/** Whoever needs attention comes first; otherwise the order given is kept. */
+export const byPressure = (members: MemberLoad[]) =>
+  [...members].sort((a, b) => SEVERITY[a.status] - SEVERITY[b.status])
 
 /** One decimal at most. Something small is never shown as nothing. */
 export function hoursText(hours: number) {

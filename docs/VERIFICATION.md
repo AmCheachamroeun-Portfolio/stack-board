@@ -1,42 +1,34 @@
 # Verification report
 
-Last run: 4 December 2026 (milestones, project overview and workload round, starting from commit `109d753`), in a Linux
-cloud workspace. Nothing from this round is committed, deployed or applied to a hosted database.
+Last run: 4 December 2026 (Milestone A round, starting from commit `56e3e93`), in a Linux cloud workspace. Nothing
+from this round is committed, deployed or applied to a hosted database.
 
 ## Results
 
-| Check                          | Result                                                                           | Environment                                                             |
-| ------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| ESLint, Prettier, type check   | Passed                                                                           |                                                                         |
-| Unit tests                     | 206 of 206 (168 before this round)                                               |                                                                         |
-| Server route tests             | 8 of 8                                                                           | Built server with a placeholder Supabase address                        |
-| Database tests                 | 336 of 336 (240 before)                                                          | **Plain PostgreSQL 16 with a Supabase shim**                            |
-| Browser tests                  | 69 of 69 (64 before); see the note below                                         | Production build, Chrome, against a **temporary stand-in for Supabase** |
-| Board and timeline, dev server | 22 of 22                                                                         | `pnpm test:e2e:dev`, same stand-in                                      |
-| Production build               | Passed                                                                           |                                                                         |
-| `pnpm audit`                   | No known vulnerabilities                                                         |                                                                         |
-| Rollback scripts, new files    | Passed: schema and publication identical, migration applies again                | Plain PostgreSQL 16                                                     |
-| Visual check                   | Milestones, overview and workload: light, dark and 390 px                        | Screenshots by eye: no page overflow, no console errors                 |
-| Database read times            | Not measured for this round; earlier figures in [PERFORMANCE.md](PERFORMANCE.md) |                                                                         |
+| Check                        | Result                                                                 | Environment                                      |
+| ---------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |
+| ESLint, Prettier, type check | Passed                                                                 |                                                  |
+| Unit tests                   | 248 of 248 (206 before)                                                |                                                  |
+| Server route tests           | 10 of 10 (8 before)                                                    | Built server with a placeholder Supabase address |
+| Database tests               | 426 of 426 (336 before)                                                | **Plain PostgreSQL 16 with a Supabase shim**     |
+| Rollback scripts, new files  | Passed: earlier database tests pass after them; migrations apply again | Plain PostgreSQL 16                              |
+| Production build             | Passed                                                                 |                                                  |
+| `pnpm audit`                 | No known vulnerabilities                                               |                                                  |
+| Workload read time           | Measured, see [PERFORMANCE.md](PERFORMANCE.md#workload-read)           | Local PostgreSQL 16, synthetic data              |
+| Browser tests                | **Not run.** Two new ones are written and only listed by Playwright    | Real Supabase could not be started here          |
+| Visual check                 | **Not done**                                                           |                                                  |
 
-One earlier full browser run in this round had 67 passes and one failure, in the test where a task owner learns of a new
-follower without reloading. That test then passed 8 times in 8, and the later full run passed. A timing race in the test
-is the likely cause, but that is not proven.
+New tests: milestone integration (unit; database 34), availability rules and overview deadlines (unit), team
+availability (database 29), attachment checks (unit; database 27), the new route's refusals (server).
 
-## 4 December: what this round added to the tests
+Not covered by any run: how the new screens look and behave, live updates, uploading through real Storage, and the
+server check against a real stored file.
 
-- Unit: milestone progress and ordering, overview totals, every rule of the workload calculation, and a check that each
-  database function the app calls exists in the migrations with the same parameter names (the cause of `PGRST202`
-  errors).
-- Database: milestones (36), project status (22), capacity (38): who can read and write, limits, and what happens when
-  someone leaves.
-- Browser (five new): milestones, project overview and status, workload against capacity.
+## Earlier rounds on 4 December
 
-## 4 December: the feature round before it (to commit `109d753`)
-
-GitHub links, time tracking, task templates and followers. 168 unit, 240 database and 64 browser tests passed. The
-browser tests added covered development links and viewer access, timers across reloads and tabs, templates, followers
-and blur behind floating panels.
+Up to commit `109d753`, with the results of that time: 69 of 69 browser tests and 22 of 22 on the development server,
+against a temporary stand-in for Supabase; 206 unit and 336 database tests. One earlier full browser run had one failure
+in the follower-notice test, which then passed repeatedly. Those browser results say nothing about the newest changes.
 
 ## Second pass: what changed in the tests
 
@@ -75,7 +67,7 @@ events. It is not part of this repository.
 
 - Anything on your hosted Supabase project or the live site: neither was accessed
 - Any migration after the first seven on PostgreSQL 17 or real Supabase by these tests. The owner reports that those up
-  to `20261204121000` are applied to the hosted project; the three newer ones are not
+  to `20261204132000` are applied to the hosted project; the four newer ones are not
 - Real Supabase Auth (confirmation and reset emails, real session expiry), data API, Storage and Realtime
 - Live database change events from real Supabase; only the stand-in's imitation was exercised
 - `pnpm test:db` and `pnpm db:types` through the Supabase CLI; database types were updated by hand
@@ -94,6 +86,6 @@ Treat the first CI run and the production checks in [MANUAL_TASKS.md](MANUAL_TAS
 | Purpose            | Assessment                                                                                 |
 | ------------------ | ------------------------------------------------------------------------------------------ |
 | Local development  | Ready                                                                                      |
-| Production testing | Ready once you have backed up and applied the three new migrations                         |
+| Production testing | After the browser tests pass and the four new migrations are applied                       |
 | Public demo        | Not yet: needs a passing CI run, the dashboard checks, production checks and your own SMTP |
 | Portfolio          | Not yet: same as above, then screenshots. State that Vercel's free plan is non-commercial  |

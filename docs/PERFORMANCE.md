@@ -47,6 +47,23 @@ migrations.
 Opening a task costs about 0.5–1 ms more in the database. The measured task had followers but no development links.
 The time report functions were not measured. A running timer writes nothing and polls nothing.
 
+## Workload read
+
+`get_workload` for a whole workspace, two weeks, synthetic data (5 projects, 20 people, 5 time entries a task, half
+the tasks finished at various ages). Local PostgreSQL 16, as a signed-in owner, median of 7 runs. One request per page
+view; none per person.
+
+| Tasks | Before (ms) | After (ms) | Response size |
+| ----: | ----------: | ---------: | ------------: |
+|   100 |         6.7 |        8.8 |         23 kB |
+|   500 |        11.0 |        9.6 |         97 kB |
+| 1,000 |        20.2 |       15.2 |        194 kB |
+| 2,000 |        32.6 |       25.2 |        385 kB |
+
+"After" returns more (holidays, entry kinds, all milestones) and sums time only for the tasks returned. At 100 tasks the
+difference is a couple of milliseconds. Response size is uncompressed and grows with open tasks. Network time and the
+browser's own work were not measured.
+
 ## What the browser downloads
 
 Production build, cold cache, JavaScript in kB (raw / gzip). "Needed" is what the screen waits for; "total" includes
@@ -137,6 +154,8 @@ distance and the free plan's small server may also matter. After applying the mi
 3. In Supabase, open **Reports → Query Performance** and look at mean times for the `get_*` functions.
 
 ## Limits
+
+The build on this round: client 2.41 MB (834 kB gzip), server 4.19 MB; before it 2.37 MB (822 kB) and 4.18 MB.
 
 - A board loads all unarchived tasks of a project. This suits hundreds to a few thousand tasks.
 - `get_analytics` is the slowest function measured (43 ms at 500 tasks).

@@ -1,6 +1,6 @@
 import type { Milestone, TaskCard } from '../types/models'
 import { dueState, toDateKey } from './dates'
-import { doneShare } from './tasks'
+import { byTargetDate, doneShare } from './tasks'
 
 export interface MilestoneProgress {
   total: number
@@ -91,3 +91,13 @@ export function clusterMarkers<T>(items: T[], x: (item: T) => number, gap: numbe
   }
   return clusters
 }
+
+/** Milestones that can take tasks, in target order. Archived ones keep what they have and take nothing new. */
+export const assignableMilestones = (list: Milestone[] | undefined) =>
+  byTargetDate((list ?? []).filter((m) => !m.archived_at))
+
+export const milestoneOption = (m: Milestone) => (m.completed_at ? `${m.name} (completed)` : m.name)
+
+/** The milestone new work should start under while a view is narrowed to one. */
+export const defaultMilestone = (list: Milestone[] | undefined, filter: string | null) =>
+  assignableMilestones(list).find((m) => m.id === filter)?.id ?? ''

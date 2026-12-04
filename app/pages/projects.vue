@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Archive, ArchiveRestore, Ellipsis, FolderPlus, Plus, Settings, Star } from '@lucide/vue'
+import { PROJECT_HEALTH } from '#shared/constants'
 import type { ProjectSummary } from '#shared/types/models'
 import { formatDate } from '#shared/utils/dates'
 import { canCreateProjects, isAdmin } from '#shared/utils/permissions'
@@ -54,6 +55,13 @@ const menu = (project: ProjectSummary): MenuItem[] => [
       ]
     : []),
 ]
+/** How many active projects carry each status, for the ones that need a look. */
+const standing = computed(() => {
+  if (tab.value === 'archived') return []
+  return PROJECT_HEALTH.map((h) => ({ ...h, count: list.value.filter((p) => p.health === h.value).length })).filter(
+    (h) => h.count,
+  )
+})
 const empty = computed(
   () =>
     ({
@@ -122,7 +130,19 @@ const empty = computed(
           >
         </EmptyState>
       </div>
-      <ul v-else class="mx-auto max-w-5xl overflow-hidden rounded-xl bg-surface shadow-card">
+      <p
+        v-if="query.data.value && list.length && standing.length"
+        class="mx-auto mb-2 flex max-w-5xl flex-wrap gap-x-3 text-xs text-muted tabular-nums"
+        aria-label="Project statuses"
+      >
+        <span v-for="h in standing" :key="h.value"
+          ><span class="font-semibold text-foreground">{{ h.count }}</span> {{ h.label.toLowerCase() }}</span
+        >
+      </p>
+      <ul
+        v-if="query.data.value && list.length"
+        class="mx-auto max-w-5xl overflow-hidden rounded-xl bg-surface shadow-card"
+      >
         <li
           v-for="project in list"
           :key="project.id"
@@ -138,8 +158,8 @@ const empty = computed(
                   v-if="project.visibility === 'restricted'"
                   class="rounded-sm bg-active px-1 text-[0.6875rem] text-muted"
                   >Restricted</span
-                ></span
-              >
+                ><HealthBadge :health="project.health"
+              /></span>
               <span class="block truncate text-xs text-muted">{{ project.description || 'No description' }}</span>
             </span>
             <span class="w-24 shrink-0 text-xs text-subtle max-md:hidden"

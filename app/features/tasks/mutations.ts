@@ -29,6 +29,8 @@ export interface NewTask {
   sprintId?: string
   parentId?: string
   assignees?: string[]
+  /** Null is a deliberate "no milestone", which matters when a template names one. */
+  milestoneId?: string | null
   /** Starts the task from a template; the fields above override what the template says. */
   templateId?: string
 }
@@ -89,6 +91,9 @@ export function useTaskMutations(projectId: Ref<string>) {
               p_type: v.type,
               p_due_date: v.dueDate,
               p_assignees: v.assignees,
+              // Left out unless chosen, so the template decides, and an older database still accepts the call.
+              p_set_milestone: v.milestoneId === undefined ? undefined : true,
+              p_milestone: v.milestoneId ?? undefined,
             })
           : db.rpc('create_task', {
               p_project: projectId.value,
@@ -100,6 +105,7 @@ export function useTaskMutations(projectId: Ref<string>) {
               p_sprint: v.sprintId,
               p_parent: v.parentId,
               p_assignees: v.assignees,
+              p_milestone: v.milestoneId ?? undefined,
             }),
       ),
     // A template can also add subtasks and labels, so the whole board is read again.
@@ -245,6 +251,7 @@ export function useTaskMutations(projectId: Ref<string>) {
       archive?: boolean
       assignee?: string
       sprint?: string | null
+      milestone?: string | null
     }) =>
       unwrap(
         db.rpc('bulk_update_tasks', {
@@ -255,6 +262,8 @@ export function useTaskMutations(projectId: Ref<string>) {
           p_assignee: v.assignee,
           p_set_sprint: v.sprint !== undefined,
           p_sprint: v.sprint ?? undefined,
+          p_set_milestone: v.milestone === undefined ? undefined : true,
+          p_milestone: v.milestone ?? undefined,
         }),
       ),
     onSuccess: () => announce(projectId.value),

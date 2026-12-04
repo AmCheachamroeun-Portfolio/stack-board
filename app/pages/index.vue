@@ -5,12 +5,16 @@ import { dueState } from '#shared/utils/dates'
 import { canCreateProjects } from '#shared/utils/permissions'
 import { percent } from '#shared/utils/tasks'
 import { useHome } from '~/features/home/queries'
+import { useProjects } from '~/features/projects/queries'
 import { useWorkspace } from '~/features/workspaces/queries'
 
 useHead({ title: 'Home' })
 const ui = useUiStore()
 const { role, workspace } = useWorkspace()
 const home = useHome()
+// The sidebar already reads the project list; statuses come from it rather than a second read.
+const projects = useProjects()
+const health = (id: string) => projects.data.value?.find((p) => p.id === id)?.health
 const data = computed(() => home.data.value)
 const tasks = computed(() => data.value?.tasks ?? [])
 const overdue = computed(() => tasks.value.filter((t) => dueState(t) === 'overdue'))
@@ -82,7 +86,9 @@ const card = 'overflow-hidden rounded-xl bg-surface shadow-card'
                 >
                   <EntityIcon :icon="project.icon" :color="project.color" :size="28" />
                   <span class="min-w-0"
-                    ><span class="block truncate font-medium">{{ project.name }}</span
+                    ><span class="flex items-center gap-1.5"
+                      ><span class="truncate font-medium">{{ project.name }}</span
+                      ><HealthBadge :health="health(project.id)" /></span
                     ><span class="block text-[0.6875rem] text-subtle"
                       >Opened {{ formatDistanceToNowStrict(parseISO(project.visited_at)) }} ago</span
                     ></span

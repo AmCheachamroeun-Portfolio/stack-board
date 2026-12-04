@@ -38,6 +38,7 @@ function duplicate(t: TaskTemplate) {
     label_colors: t.label_colors,
     checklist: t.checklist,
     subtasks: t.subtasks,
+    ...(t.milestone_name && { milestone_name: t.milestone_name }),
   })
 }
 async function remove(t: TaskTemplate) {

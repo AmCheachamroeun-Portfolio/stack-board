@@ -75,6 +75,7 @@ export type Database = {
       }
       attachments: {
         Row: {
+          check_status: string
           created_at: string
           file_name: string
           id: string
@@ -84,9 +85,11 @@ export type Database = {
           storage_path: string
           task_id: string
           uploader_id: string | null
+          verified_at: string | null
         }
         ComputedFields: never
         Insert: {
+          check_status?: string
           created_at?: string
           file_name: string
           id?: string
@@ -96,8 +99,10 @@ export type Database = {
           storage_path: string
           task_id: string
           uploader_id?: string | null
+          verified_at?: string | null
         }
         Update: {
+          check_status?: string
           created_at?: string
           file_name?: string
           id?: string
@@ -107,6 +112,7 @@ export type Database = {
           storage_path?: string
           task_id?: string
           uploader_id?: string | null
+          verified_at?: string | null
         }
         Relationships: [
           {
@@ -730,6 +736,7 @@ export type Database = {
           id: string
           label_colors: string[]
           label_names: string[]
+          milestone_name: string | null
           name: string
           priority: Database["public"]["Enums"]["task_priority"]
           project_id: string | null
@@ -748,6 +755,7 @@ export type Database = {
           estimate_hours?: number | null
           label_colors?: string[]
           label_names?: string[]
+          milestone_name?: string | null
           name: string
           priority?: Database["public"]["Enums"]["task_priority"]
           project_id?: string | null
@@ -765,6 +773,7 @@ export type Database = {
           estimate_hours?: number | null
           label_colors?: string[]
           label_names?: string[]
+          milestone_name?: string | null
           name?: string
           priority?: Database["public"]["Enums"]["task_priority"]
           story_points?: number | null
@@ -1457,6 +1466,7 @@ export type Database = {
           end_date: string
           hours_per_day: number
           id: string
+          kind: string
           start_date: string
           user_id: string
           workspace_id: string
@@ -1468,6 +1478,7 @@ export type Database = {
           end_date: string
           hours_per_day?: number
           id?: string
+          kind?: string
           start_date: string
           user_id: string
           workspace_id: string
@@ -1478,6 +1489,7 @@ export type Database = {
           end_date?: string
           hours_per_day?: number
           id?: string
+          kind?: string
           start_date?: string
           user_id?: string
           workspace_id?: string
@@ -1494,6 +1506,41 @@ export type Database = {
             columns: ["workspace_id", "user_id"]
             referencedRelation: "workspace_members"
             referencedColumns: ["workspace_id", "user_id"]
+          },
+        ]
+      }
+      workspace_holidays: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: string
+          id: string
+          name: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: string
+          id?: string
+          name: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: string
+          id?: string
+          name?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_holidays_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -1658,7 +1705,9 @@ export type Database = {
           p_assignee?: string
           p_column?: string
           p_ids: string[]
+          p_milestone?: string
           p_priority?: Database["public"]["Enums"]["task_priority"]
+          p_set_milestone?: boolean
           p_set_sprint?: boolean
           p_sprint?: string
         }
@@ -1700,7 +1749,7 @@ export type Database = {
         Returns: string
       }
       import_tasks: {
-        Args: { p_project: string; p_rows: Json }
+        Args: { p_project: string; p_rows: Json; p_with_milestones?: boolean }
         Returns: number
       }
       create_project: {
@@ -1723,8 +1772,10 @@ export type Database = {
           p_assignees?: string[]
           p_column?: string
           p_due_date?: string
+          p_milestone?: string
           p_priority?: Database["public"]["Enums"]["task_priority"]
           p_project: string
+          p_set_milestone?: boolean
           p_template: string
           p_title?: string
           p_type?: Database["public"]["Enums"]["task_type"]
@@ -1768,6 +1819,7 @@ export type Database = {
           p_assignees?: string[]
           p_column?: string
           p_due_date?: string
+          p_milestone?: string
           p_parent?: string
           p_priority?: Database["public"]["Enums"]["task_priority"]
           p_project: string
@@ -1957,6 +2009,7 @@ export type Database = {
           work_date: string
         }
       }
+      list_orphan_attachment_objects: { Args: { p_limit?: number }; Returns: string[] }
       list_projects: { Args: { p_workspace: string }; Returns: Json }
       move_column: {
         Args: { p_before?: string; p_column: string }

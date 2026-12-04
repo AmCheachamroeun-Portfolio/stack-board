@@ -18,7 +18,8 @@ import { useLocalStorage } from '@vueuse/core'
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
 import type { TaskCard } from '#shared/types/models'
 import { formatDate } from '#shared/utils/dates'
-import { priorityRank, taskKey } from '#shared/utils/tasks'
+import { assignableMilestones, milestoneOption } from '#shared/utils/milestones'
+import { milestoneRank, priorityRank, taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 import InlineTitle from '~/components/tasks/InlineTitle.vue'
 import type { MenuItem } from '~/utils/menu'
@@ -44,6 +45,17 @@ const memberNames = (ids: string[]) =>
     .filter((m) => ids.includes(m.user_id))
     .map((m) => m.full_name)
     .join(', ')
+const openMilestones = computed(() => assignableMilestones(board.value.milestones))
+/** A task under an archived milestone still shows it, though nothing else can be moved there. */
+const milestoneChoices = (task: TaskCard) => {
+  const current = board.value.milestones?.find((m) => m.id === task.milestone_id)
+  return current?.archived_at ? [current, ...openMilestones.value] : openMilestones.value
+}
+const milestoneColumn = helper.accessor((t) => milestoneRank(board.value.milestones ?? [])(t), {
+  id: 'milestone',
+  header: 'Milestone',
+  size: 160,
+})
 const columns = [
   helper.accessor('number', { id: 'key', header: 'Key', size: 96 }),
   helper.accessor('title', { id: 'title', header: 'Title', size: 320, minSize: 180, enableHiding: false }),
@@ -70,12 +82,18 @@ const columns = [
   }),
   helper.accessor('created_at', { id: 'created', header: 'Created', size: 120 }),
 ]
+// Offered only where there is something to show in it.
+const shownColumns = computed(() =>
+  board.value.milestones?.length ? columns.toSpliced(6, 0, milestoneColumn as (typeof columns)[number]) : columns,
+)
 
 const table = useVueTable({
   get data() {
     return visible.value
   },
-  columns,
+  get columns() {
+    return shownColumns.value
+  },
   getRowId: (row) => row.id,
   columnResizeMode: 'onChange',
   autoResetPageIndex: false,
@@ -260,6 +278,21 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                   >{{ memberNames(row.original.assignee_ids) || '—' }}</span
                 >
               </div>
+              <UiSelect
+                v-else-if="cell.column.id === 'milestone'"
+                :model-value="row.original.milestone_id ?? ''"
+                class="w-full"
+                :select-class="quiet"
+                :disabled="!board.can_edit"
+                aria-label="Milestone"
+                @update:model-value="
+                  tasks.update.mutate({ id: row.id, patch: { milestone_id: String($event) || null } })
+                "
+                ><option value="">—</option>
+                <option v-for="m in milestoneChoices(row.original)" :key="m.id" :value="m.id">
+                  {{ milestoneOption(m) }}
+                </option></UiSelect
+              >
               <UiInput
                 v-else-if="cell.column.id === 'due'"
                 :model-value="row.original.due_date ?? ''"

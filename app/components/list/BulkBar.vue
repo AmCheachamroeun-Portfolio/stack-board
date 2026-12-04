@@ -2,12 +2,14 @@
 import { Archive, CircleCheck, X } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { PRIORITIES, type Priority } from '#shared/constants'
+import { assignableMilestones, milestoneOption } from '#shared/utils/milestones'
 import { useProjectContext } from '~/features/projects/context'
 
 const props = defineProps<{ ids: string[] }>()
 const emit = defineEmits<{ clear: [] }>()
 const { board, tasks } = useProjectContext()
 const { confirm } = useConfirm()
+const milestones = computed(() => assignableMilestones(board.value.milestones))
 const done = computed(() => board.value.columns.find((c) => c.category === 'completed'))
 
 async function apply(change: Omit<Parameters<typeof tasks.bulk.mutateAsync>[0], 'ids'>, keep = true) {
@@ -69,6 +71,16 @@ const select = 'h-7 rounded-md border border-border-strong bg-surface px-2 text-
       <option v-for="s in board.sprints.filter((x) => x.status !== 'completed')" :key="s.id" :value="s.id">
         {{ s.name }}
       </option>
+    </select>
+    <select
+      v-if="board.milestones?.length"
+      :class="select"
+      aria-label="Set milestone of selected"
+      @change="pick($event, (v) => ({ milestone: v === 'none' ? null : v }))"
+    >
+      <option value="">Milestone…</option>
+      <option value="none">No milestone</option>
+      <option v-for="m in milestones" :key="m.id" :value="m.id">{{ milestoneOption(m) }}</option>
     </select>
     <UiButton v-if="done" size="sm" variant="ghost" @click="apply({ columnId: done.id })"
       ><CircleCheck />Complete</UiButton

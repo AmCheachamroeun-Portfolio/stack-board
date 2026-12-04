@@ -13,7 +13,7 @@ import {
 import { projectTotals, sprintProgress, UPCOMING_DAYS } from '#shared/utils/overview'
 import { formatDuration } from '#shared/utils/time'
 import { useProjectContext } from '~/features/projects/context'
-import { useProjectActivity } from '~/features/projects/overview'
+import { useProjectActivity, useRunningTimers } from '~/features/projects/overview'
 import { useProjectTime } from '~/features/time/queries'
 
 const MILESTONES_SHOWN = 4
@@ -64,6 +64,24 @@ const time = useProjectTime(
   computed(() => null),
 )
 const timeMissing = computed(() => (time.error.value as { code?: string } | null)?.code === 'PGRST202')
+
+const running = useRunningTimers(projectId)
+const timers = computed(() =>
+  (running.data.value ?? []).map((t) => ({
+    id: t.id,
+    who: person(t.user_id)?.full_name ?? 'Someone',
+    task: board.value.tasks.find((x) => x.id === t.task_id),
+    started: t.started_at,
+  })),
+)
+/** Time against the tasks that carry an estimate, so the two figures describe the same work. */
+const compared = computed(() => {
+  const t = time.data.value
+  if (!t || !Number(t.estimated_hours)) return null
+  const spent = t.spent_on_estimated
+  const planned = Number(t.estimated_hours) * 3600
+  return { spent, planned, percent: Math.round((spent / planned) * 100) }
+})
 
 const activity = useProjectActivity(projectId, board)
 
@@ -144,6 +162,8 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
             </ul>
           </template>
         </section>
+
+        <OverviewAttention />
 
         <section v-if="board.milestones" :class="card" aria-labelledby="overview-milestones-heading">
           <header class="flex flex-wrap items-center gap-2">
@@ -257,6 +277,23 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
               </dd>
             </div>
           </dl>
+          <p v-if="compared" class="mt-2 text-xs text-muted tabular-nums" data-compared>
+            On the tasks that have an estimate,
+            <span class="font-medium text-foreground">{{ formatDuration(compared.spent) }}</span> has been logged of
+            <span class="font-medium text-foreground">{{ formatDuration(compared.planned) }}</span> estimated ({{
+              compared.percent
+            }}%).
+          </p>
+          <template v-if="timers.length">
+            <h3 class="mt-3 text-xs font-medium text-muted">Running now, not yet counted</h3>
+            <ul class="mt-1 flex flex-col gap-1" aria-label="Running timers">
+              <li v-for="t in timers" :key="t.id" class="text-xs text-muted wrap-anywhere">
+                <span class="font-medium text-foreground">{{ t.who }}</span>
+                <template v-if="t.task"> on {{ t.task.title }}</template>
+                <span class="text-subtle"> since {{ formatDateTime(t.started, dateStyle, timeFormat) }}</span>
+              </li>
+            </ul>
+          </template>
         </section>
       </div>
 
@@ -315,6 +352,10 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
             </ul>
           </template>
         </section>
+
+        <OverviewWorkload />
+
+        <OverviewLinks />
 
         <section :class="card" aria-labelledby="members-heading">
           <h2 id="members-heading" class="font-semibold">

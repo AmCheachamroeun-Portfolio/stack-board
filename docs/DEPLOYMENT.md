@@ -61,8 +61,8 @@ Preview deployments should use a separate Supabase project, not production.
 
 ## Updating the hosted database
 
-The sixteen files up to `20261204121000` have been applied. `20261204130000` and later are new. `db push` applies
-whatever is still waiting, in order. None of them deletes or rewrites existing rows.
+The owner reports the nineteen files up to `20261204132000` applied. `20261204140000` and later are new. `db push`
+applies whatever is still waiting, in order. None of them deletes or rewrites existing content.
 
 | File                                       | What it does                                                        | If something is wrong                      |
 | ------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------ |
@@ -78,8 +78,21 @@ whatever is still waiting, in order. None of them deletes or rewrites existing r
 | `20261204130000_milestones`                | Milestone table; a `milestone_id` column on tasks; wider reads      | Rollback deletes milestones, not tasks     |
 | `20261204131000_project_health`            | Four status columns on projects, a trigger and one grant            | Rollback deletes the statuses              |
 | `20261204132000_capacity`                  | Four capacity tables and four functions; existing tables unchanged  | Rollback deletes capacity settings         |
+| `20261204140000_milestone_integration`     | One template column; wider task functions                           | Rollback forgets template milestone names  |
+| `20261204141000_team_availability`         | Holiday table, a kind on availability, live topic, workload read    | Rollback deletes holidays and the kinds    |
+| `20261204142000_project_list_health`       | The project list also returns status                                | Rollback restores the original             |
+| `20261204143000_attachment_verification`   | Two attachment columns (existing files: `legacy`), stricter rules   | Rollback removes the check state           |
 
 They were tested on PostgreSQL 16 with a Supabase shim, not on real Supabase (which runs PostgreSQL 17 here).
+
+**Compatibility of the four newest files.**
+
+- _New app, old database:_ the app runs; holidays, leave kinds, list status and file checks are simply absent.
+- _Old app, new database:_ works, except that new uploads stay readable only by their uploader until the new code is
+  deployed and checks them, and a deleted file is removed by the daily job instead of at once. **Deploy right after
+  applying.**
+- No new environment variable. File checks need `NUXT_SUPABASE_SECRET_KEY` on the server.
+- After applying, wait for the live-update settings to settle and open Workload in two windows.
 
 **One change in behaviour** once `20261204121000` is applied: assignees, the reporter and followers get a notice when a
 task's due date or priority changes, or it is archived or restored. New tasks are followed by whoever creates them.
@@ -151,6 +164,9 @@ schema to that of the eleven earlier migrations, apart from the added notificati
 passed, the migrations applied again and all 240 tests passed. The rollbacks for `20261204130000` and
 `20261204131000` and `20261204132000` were each run straight after their migration: the schema and the realtime publication came back
 identical, and the migration applied again.
+
+The four newest rollbacks were run newest first on a local copy; database test files 001 to 012 then passed and the
+migrations applied again.
 
 ## Releasing later changes
 

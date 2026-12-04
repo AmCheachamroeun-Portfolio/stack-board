@@ -27,11 +27,19 @@ async function choose(event: Event) {
       ? { rows: [], errors: ['The file is larger than 512 KB.'], ignored: [] }
       : readImport(await file.text(), board.value)
 }
+const grouped = computed(() => !!preview.value?.rows.some((row) => row.milestone_id))
 const ready = computed(() => !!preview.value?.rows.length && !preview.value.errors.length)
 
 const run = useMutation({
   mutationFn: () =>
-    unwrap(db.rpc('import_tasks', { p_project: projectId.value, p_rows: preview.value!.rows as unknown as Json })),
+    unwrap(
+      db.rpc('import_tasks', {
+        p_project: projectId.value,
+        p_rows: preview.value!.rows as unknown as Json,
+        // Sent only when needed. A database without the milestone migration then refuses instead of dropping them.
+        p_with_milestones: grouped.value || undefined,
+      }),
+    ),
   onSuccess: async (count) => {
     announce(projectId.value)
     await invalidate(projectId.value)
@@ -46,7 +54,7 @@ const run = useMutation({
     v-model:open="open"
     wide
     title="Import tasks from CSV"
-    :description="`Up to ${MAX_IMPORT_ROWS} tasks. A “Title” column is required; Status, Priority, Type, Labels, Start date, Due date, Estimate and Story points are optional.`"
+    :description="`Up to ${MAX_IMPORT_ROWS} tasks. A “Title” column is required; Status, Priority, Type, Labels, Milestone, Start date, Due date, Estimate and Story points are optional.`"
   >
     <input type="file" accept=".csv,text/csv" aria-label="CSV file" class="text-xs" @change="choose" />
     <div v-if="preview" class="mt-3" aria-live="polite">
@@ -67,6 +75,7 @@ const run = useMutation({
                 <th class="px-2 py-1 font-medium">Title</th>
                 <th class="px-2 py-1 font-medium">Status</th>
                 <th class="px-2 py-1 font-medium">Due</th>
+                <th v-if="grouped" class="px-2 py-1 font-medium">Milestone</th>
               </tr>
             </thead>
             <tbody>
@@ -76,6 +85,9 @@ const run = useMutation({
                   {{ board.columns.find((c) => c.id === row.column_id)?.name ?? 'Default' }}
                 </td>
                 <td class="px-2 py-1 text-muted tabular-nums">{{ row.due_date ?? '' }}</td>
+                <td v-if="grouped" class="px-2 py-1 text-muted">
+                  {{ board.milestones?.find((m) => m.id === row.milestone_id)?.name ?? '' }}
+                </td>
               </tr>
             </tbody>
           </table>

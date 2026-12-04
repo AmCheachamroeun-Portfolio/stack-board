@@ -1,8 +1,8 @@
 # Manual tasks
 
 Things that need your accounts or your decision, in order of priority. Already done and not repeated here: the cloud
-Supabase project, local environment variables, linking the Supabase CLI, the first seven migrations, Google sign-in,
-the Vercel deployment, the Resend API key and running the app locally.
+Supabase project, local environment variables, linking the Supabase CLI, the migrations up to `20261204132000`, Google
+sign-in, the Vercel deployment, the Resend API key and running the app locally.
 
 Run commands from the project folder.
 
@@ -10,17 +10,21 @@ Run commands from the project folder.
 
 - [ ] `git status` and `git diff` — nothing has been committed or pushed for you
 - [ ] `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
-- [ ] `pnpm dev` and click through the app. It works before the new migrations too, with the features that need them
-      hidden or unavailable. If `.env` points at your hosted project, what you change there is real data
+- [ ] With Docker: run the browser tests **against the local database only**, as in
+      [TESTING.md](TESTING.md#running-the-browser-tests), then `pnpm test:db` and `pnpm db:types`. If `.env` points at
+      your hosted project, running the tests without those local settings would create test accounts there.
+      **No browser test has been run for the newest work**
+- [ ] `pnpm dev` and click through the app. If `.env` points at your hosted project, what you change there is real data
 
-## 2. Apply the three new database migrations
+## 2. Apply the four new database migrations
 
-This changes your hosted database. Follow [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database) exactly. Waiting,
-in this order: `20261204130000_milestones`, `20261204131000_project_health`, `20261204132000_capacity`.
+This changes your hosted database. Follow [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database) and deploy the
+code right afterwards. Waiting, in this order: `20261204140000_milestone_integration`,
+`20261204141000_team_availability`, `20261204142000_project_list_health`, `20261204143000_attachment_verification`.
 
 - [ ] Back up first, and keep the backup outside the project folder
-- [ ] `pnpm exec supabase migration list --remote` — exactly those three are pending
-- [ ] `pnpm exec supabase db push --remote --dry-run` — it must list exactly those three
+- [ ] `pnpm exec supabase migration list --remote` — exactly those four are pending
+- [ ] `pnpm exec supabase db push --remote --dry-run` — it must list exactly those four
 - [ ] `pnpm exec supabase db push --remote`
 - [ ] Run the checks after applying
 
@@ -78,7 +82,10 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] Two browsers on one board see each other's changes and presence
 - [ ] Drag one card back and forth between In Review and Done several times: it appears once, and both counts match
       (do this under `pnpm dev` too)
-- [ ] Upload, download and delete an attachment
+- [ ] Upload, preview, download and delete an attachment; a second member can open it once checked
+- [ ] Rename a text file to `.png` and upload it: it is refused
+- [ ] Add a holiday and your own leave on **Workload → Availability**; a second window follows without reloading
+- [ ] Duplicate a project with milestones; import a CSV with a Milestone column; set a milestone in bulk
 - [ ] Create a project from a template, import a CSV, save a view, complete a repeating task
 - [ ] Browser console shows no "Content Security Policy" errors on any screen
 - [ ] On the Timeline, drag a bar and one of its ends, reload, and check the dates held
@@ -98,7 +105,7 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] **Email:** verify a sending domain in Resend, set `NUXT_RESEND_API_KEY` and `NUXT_EMAIL_FROM` in Vercel, invite an
       address that is not yours and confirm it arrives. Until then, copy invitation links by hand
 - [ ] **GitHub sign-in:** OAuth app with callback `https://<ref>.supabase.co/auth/v1/callback`, enabled in Supabase
-- [ ] **Docker:** `pnpm db:start`, `pnpm test:db`, `pnpm test:e2e`, `pnpm db:types`
+- [ ] **Docker:** `pnpm db:start`, `pnpm test:db`, `pnpm test:e2e` (local settings only, see step 1), `pnpm db:types`
 - [ ] **Backups:** decide how often; the free plan makes none
 - [ ] Delete the then empty `Claude outputs` folder
 - [ ] Open `docs/` as an Obsidian vault and start at `knowledge-base/StackBoard`

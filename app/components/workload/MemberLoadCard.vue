@@ -66,6 +66,14 @@ const figures = computed(() => [
   ['Past their estimate', `${props.load.overEstimate} ${props.load.overEstimate === 1 ? 'task' : 'tasks'}`],
 ])
 const detailsId = useId()
+/** Time logged on the whole task, by anyone, next to its whole estimate. */
+function logged(task: MemberLoad['items'][number]['task']) {
+  if (!task.tracked_seconds) return ''
+  const spent = hoursText(task.tracked_seconds / 3600)
+  return task.estimate_hours === null
+    ? `${spent} logged`
+    : `${spent} logged of ${hoursText(Number(task.estimate_hours))}`
+}
 </script>
 
 <template>
@@ -179,6 +187,7 @@ const detailsId = useId()
           >
           <span v-else class="text-subtle">No due date</span>
           <span v-if="item.assignees > 1" class="text-subtle">shared by {{ item.assignees }}</span>
+          <span v-if="logged(item.task)" class="text-subtle tabular-nums">{{ logged(item.task) }}</span>
           <span v-if="item.overEstimate" class="text-warning">past estimate</span>
           <span class="w-24 text-right font-medium tabular-nums">{{
             item.remaining === null ? 'No estimate' : `${hoursText(item.planned)} of ${hoursText(item.remaining)}`

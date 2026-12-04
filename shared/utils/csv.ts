@@ -1,6 +1,6 @@
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '../constants'
 import type { Board } from '../types/models'
-import { taskKey } from './tasks'
+import { byTargetDate, taskKey } from './tasks'
 
 export const MAX_IMPORT_ROWS = 200
 export const MAX_IMPORT_BYTES = 512 * 1024
@@ -113,6 +113,7 @@ export interface ImportRow {
   estimate_hours?: number
   story_points?: number
   label_ids?: string[]
+  milestone_id?: string
 }
 
 export interface ImportPreview {
@@ -134,12 +135,13 @@ const COLUMNS: Record<string, string> = {
   estimate: 'estimate',
   'story points': 'points',
   points: 'points',
+  milestone: 'milestone',
 }
 
 const isDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toJSON()?.slice(0, 10) === value
 
-export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'>): ImportPreview {
+export function readImport(text: string, board: Pick<Board, 'columns' | 'labels' | 'milestones'>): ImportPreview {
   let table: string[][]
   try {
     table = parseCsv(text)
@@ -147,7 +149,11 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
     return { rows: [], errors: [(error as Error).message], ignored: [] }
   }
   const [header = [], ...body] = table
-  const fields = header.map((name) => COLUMNS[name.trim().toLowerCase()])
+  const fields = header.map((name) => {
+    const field = COLUMNS[name.trim().toLowerCase()]
+    // Without milestones in the database there is nothing to match the column against.
+    return field === 'milestone' && !board.milestones ? undefined : field
+  })
   const ignored = header.filter((name, i) => !fields[i] && name.trim()).map((name) => name.trim())
   const fail = (message: string): ImportPreview => ({ rows: [], errors: [message], ignored })
   if (!fields.includes('title')) return fail('The first line must name the columns, including “Title”.')
@@ -206,6 +212,16 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
       .filter(Boolean)
     const ids = wanted.map((name) => labels.get(name.toLowerCase()) ?? wrong(`there is no label named “${name}”.`))
     if (ids.length) row.label_ids = ids.filter((id): id is string => typeof id === 'string')
+    const goal = get('milestone')
+    if (goal) {
+      const named = byTargetDate(board.milestones ?? []).filter((m) => m.name.toLowerCase() === goal.toLowerCase())
+      // Where names repeat, an open milestone is preferred to a finished one.
+      const usable = named.filter((m) => !m.archived_at)
+      const found = usable.find((m) => !m.completed_at) ?? usable[0]
+      if (found) row.milestone_id = found.id
+      else if (named.length) wrong(`the milestone “${goal}” is archived.`)
+      else wrong(`there is no milestone named “${goal}”.`)
+    }
     return row
   })
   return { rows, errors, ignored }

@@ -17,8 +17,12 @@ export default defineEventHandler(async (event) => {
   // Idempotent: the database de-duplicates, so overlapping with pg_cron is harmless.
   const deadlines = await admin.rpc('run_deadline_notifications')
   if (deadlines.error) throw createError({ statusCode: 500, statusMessage: 'Deadline notifications failed' })
+  const filesChecked = await checkWaitingAttachments(admin)
+  const orphansRemoved = await removeOrphanUploads(admin)
   return {
     deadlines: deadlines.data,
+    filesChecked,
+    orphansRemoved,
     filesRemoved: await drainStorageQueue(admin),
     digestsSent: await sendDigests(event, admin),
   }

@@ -62,6 +62,8 @@ export function useBoardSync(projectId: Ref<string>) {
       queryKeys.dependencies.of(id),
     ]
     const details = Promise.all(related.map((queryKey) => client.invalidateQueries({ queryKey })))
+    // Estimates, dates and assignees all move planned hours. Only a workload view on screen reads again.
+    void client.invalidateQueries({ queryKey: queryKeys.workload.all, refetchType: 'active' })
     const everything = () => Promise.all([client.invalidateQueries({ queryKey: key }), details])
     // With nothing cached, or a full load already running, a targeted merge has nothing sound to merge into.
     if (full || !client.getQueryData(key) || client.isFetching({ queryKey: key })) return void (await everything())

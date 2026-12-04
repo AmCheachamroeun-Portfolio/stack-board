@@ -1,7 +1,10 @@
 import { useMutation } from '@tanstack/vue-query'
+import { toast } from 'vue-sonner'
 import type { Attachment } from '#shared/types/models'
-import { contentProblem, safeFileName, validateAttachment } from '#shared/utils/files'
+import { attachmentType, contentProblem, displayFileName, safeFileName, validateAttachment } from '#shared/utils/files'
 import { useBoardSync } from './sync'
+
+export type CheckOutcome = 'passed' | 'unchecked' | 'pending'
 
 export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>, taskId: Ref<string>) {
   const db = useDb()
@@ -14,61 +17,111 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
     sync.queue({ ids: [taskId.value] })
     return sync.flush()
   }
-  const progress = ref<number | null>(null)
+  const current = ref<{ name: string; size: number; percent: number; stage: 'uploading' | 'checking' } | null>(null)
   const bucket = () => db.storage.from('attachments')
+  let abort: AbortController | null = null
 
   /** XMLHttpRequest rather than fetch: it is the only way to report upload progress. */
-  async function put(path: string, file: File) {
+  async function put(path: string, file: File, type: string, signal: AbortSignal) {
     const { data } = await db.auth.getSession()
-    if (!data.session) throw new Error('Your session has expired. Sign in again.')
+    if (!data.session) throw Object.assign(new Error('Your session has expired. Sign in again.'), { code: 'P0001' })
+    signal.throwIfAborted()
     await new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest()
       xhr.open('POST', `${supabase.url}/storage/v1/object/attachments/${path}`)
       xhr.setRequestHeader('authorization', `Bearer ${data.session!.access_token}`)
       xhr.setRequestHeader('apikey', supabase.key)
-      xhr.setRequestHeader('content-type', file.type)
+      xhr.setRequestHeader('content-type', type)
       xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) progress.value = Math.round((e.loaded / e.total) * 100)
+        if (e.lengthComputable && current.value) current.value.percent = Math.round((e.loaded / e.total) * 100)
       }
       xhr.onload = () =>
         xhr.status < 300 ? resolve() : reject(Object.assign(new Error('Upload was rejected.'), { code: 'P0001' }))
       xhr.onerror = () => reject(new Error('Failed to fetch'))
+      xhr.onabort = () => reject(signal.reason)
+      signal.addEventListener('abort', () => xhr.abort(), { once: true })
       xhr.send(file)
     })
   }
 
+  /**
+   * Asks the server to read the stored file and release it to the rest of the project. A refusal throws; anything
+   * that only prevents the check leaves the file waiting, and it can be asked again.
+   */
+  async function requestCheck(id: string): Promise<CheckOutcome> {
+    try {
+      const result = await $fetch<{ status: CheckOutcome }>('/api/attachments/verify', { method: 'POST', body: { id } })
+      return result.status
+    } catch (error) {
+      const failure = error as { statusCode?: number; data?: { statusMessage?: string } }
+      if (failure.statusCode === 422) throw error
+      return 'pending'
+    }
+  }
+  const waiting = (name: string) =>
+    toast.info(`${name} is uploaded but not checked yet.`, {
+      description: 'Only you can open it until the check succeeds.',
+    })
+
   const upload = useMutation({
-    mutationFn: async (file: File) => {
-      const problem = validateAttachment(file) ?? (await contentProblem(file))
+    mutationFn: async (file: File): Promise<'done' | 'cancelled'> => {
+      const type = attachmentType(file)
+      const problem = validateAttachment(file) ?? (await contentProblem(file, type!))
       if (problem) throw Object.assign(new Error(problem), { code: 'P0001' })
       const path = `${workspaceId.value}/${projectId.value}/${taskId.value}/${crypto.randomUUID()}-${safeFileName(file.name)}`
-      progress.value = 0
-      await put(path, file)
-      const { error } = await db.from('attachments').insert({
-        task_id: taskId.value,
-        project_id: projectId.value,
-        storage_path: path,
-        file_name: file.name.slice(-200),
-        mime_type: file.type,
-        size_bytes: file.size,
-      })
+      const name = displayFileName(file.name)
+      const controller = new AbortController()
+      abort = controller
+      current.value = { name, size: file.size, percent: 0, stage: 'uploading' }
+      try {
+        await put(path, file, type!, controller.signal)
+        controller.signal.throwIfAborted()
+      } catch (error) {
+        if (!controller.signal.aborted) throw error
+        await bucket().remove([path]) // in case the bytes arrived before the request was stopped
+        return 'cancelled'
+      }
+      const { data, error } = await db
+        .from('attachments')
+        .insert({
+          task_id: taskId.value,
+          project_id: projectId.value,
+          storage_path: path,
+          file_name: name,
+          mime_type: type!,
+          size_bytes: file.size,
+        })
+        .select('id')
+        .single()
       if (error) {
         await bucket().remove([path]) // never leave an object without a record
         throw error
       }
+      current.value = { name, size: file.size, percent: 100, stage: 'checking' }
+      if ((await requestCheck(data.id)) === 'pending') waiting(name)
+      return 'done'
     },
     onSettled: () => {
-      progress.value = null
+      current.value = null
+      abort = null
       return refresh()
     },
+  })
+  const cancel = () => abort?.abort()
+
+  const check = useMutation({
+    mutationFn: async (file: Attachment) => {
+      if ((await requestCheck(file.id)) === 'pending') waiting(file.file_name)
+    },
+    onSettled: refresh,
   })
 
   const remove = useMutation({
     mutationFn: async (file: Attachment) => {
-      // Object first: the storage policy checks ownership, and a leftover row is visible and retryable.
-      const { error } = await bucket().remove([file.storage_path])
-      if (error) throw error
+      // Record first: storage refuses to remove an object while a record points at it. The deletion is also
+      // queued in the database, so a failure here only delays the cleanup.
       await affected(db.from('attachments').delete().eq('id', file.id).select('id'))
+      await bucket().remove([file.storage_path])
     },
     onSettled: refresh,
   })
@@ -84,5 +137,5 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
     return data.signedUrl
   }
 
-  return { upload, remove, signedUrl, progress }
+  return { upload, cancel, check, remove, signedUrl, current }
 }

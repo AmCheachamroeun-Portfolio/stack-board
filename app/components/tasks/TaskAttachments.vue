@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Download, Eye, FileText, Image as ImageIcon, Paperclip, Trash2 } from '@lucide/vue'
+import { Download, Eye, FileText, Image as ImageIcon, Paperclip, ShieldQuestion, Trash2 } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { ATTACHMENT_TYPES } from '#shared/constants'
 import type { Attachment, TaskDetail } from '#shared/types/models'
-import { formatBytes } from '#shared/utils/files'
+import { EXTENSION_TYPES, PREVIEW_TYPES, formatBytes } from '#shared/utils/files'
 import { useProjectContext } from '~/features/projects/context'
 import { useAttachments } from '~/features/tasks/attachments'
 
@@ -17,11 +17,26 @@ const files = useAttachments(
 const { confirm } = useConfirm()
 const picker = ref<HTMLInputElement>()
 const preview = ref<{ file: Attachment; url: string } | null>(null)
-const previewable = (file: Attachment) => file.mime_type.startsWith('image/') || file.mime_type === 'application/pdf'
+const accept = [...Object.keys(ATTACHMENT_TYPES), ...Object.keys(EXTENSION_TYPES).map((e) => `.${e}`)].join(',')
 
+/** A new file the server has not read yet. Files from before the check existed are not in this state. */
+const unchecked = (file: Attachment) => file.check_status === 'pending'
+const mine = (file: Attachment) => file.uploader_id === tasks.userId.value
+const openable = (file: Attachment) => !unchecked(file) || mine(file)
+const previewable = (file: Attachment) => !unchecked(file) && PREVIEW_TYPES.includes(file.mime_type)
+
+let stopped = false
 async function choose(list: FileList | null) {
-  for (const file of Array.from(list ?? [])) await files.upload.mutateAsync(file).catch(() => {})
+  stopped = false
+  for (const file of Array.from(list ?? [])) {
+    if (stopped) break
+    await files.upload.mutateAsync(file).catch(() => {})
+  }
   if (picker.value) picker.value.value = ''
+}
+function cancel() {
+  stopped = true
+  files.cancel()
 }
 async function open(file: Attachment, download: boolean) {
   try {
@@ -49,17 +64,33 @@ async function remove(file: Attachment) {
   <section
     aria-labelledby="files-heading"
     @dragover.prevent
-    @drop.prevent="board.can_edit && choose($event.dataTransfer?.files ?? null)"
+    @drop.prevent="board.can_edit && !files.upload.isPending.value && choose($event.dataTransfer?.files ?? null)"
   >
     <h3 id="files-heading" class="text-xs font-semibold">Attachments</h3>
     <ul class="mt-1">
       <li v-for="file in task.attachments" :key="file.id" class="flex items-center gap-2 py-1">
         <component
           :is="file.mime_type.startsWith('image/') ? ImageIcon : FileText"
-          class="size-4 text-subtle"
+          class="size-4 shrink-0 text-subtle"
           aria-hidden="true"
         />
-        <span class="min-w-0 flex-1 truncate">{{ file.file_name }}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate" :title="file.file_name">{{ file.file_name }}</span>
+          <span v-if="unchecked(file)" class="flex items-center gap-1 text-[0.6875rem] text-warning">
+            <ShieldQuestion class="size-3" aria-hidden="true" />
+            {{ mine(file) ? 'Not checked yet. Only you can open it.' : 'Waiting to be checked.' }}
+            <button
+              v-if="mine(file)"
+              type="button"
+              class="underline underline-offset-2 disabled:opacity-50"
+              :disabled="files.check.isPending.value"
+              :aria-label="`Check ${file.file_name} again`"
+              @click="files.check.mutate(file)"
+            >
+              Check again
+            </button>
+          </span>
+        </span>
         <span class="text-[0.6875rem] text-subtle">{{ formatBytes(file.size_bytes) }}</span>
         <UiButton
           v-if="previewable(file)"
@@ -69,11 +100,16 @@ async function remove(file: Attachment) {
           @click="open(file, false)"
           ><Eye
         /></UiButton>
-        <UiButton variant="ghost" size="icon-sm" :aria-label="`Download ${file.file_name}`" @click="open(file, true)"
+        <UiButton
+          v-if="openable(file)"
+          variant="ghost"
+          size="icon-sm"
+          :aria-label="`Download ${file.file_name}`"
+          @click="open(file, true)"
           ><Download
         /></UiButton>
         <UiButton
-          v-if="board.can_edit && (board.can_manage || file.uploader_id === tasks.userId.value)"
+          v-if="board.can_edit && (board.can_manage || mine(file))"
           variant="ghost"
           size="icon-sm"
           :aria-label="`Delete ${file.file_name}`"
@@ -83,9 +119,20 @@ async function remove(file: Attachment) {
       </li>
     </ul>
     <p v-if="!task.attachments.length && !board.can_edit" class="text-xs text-subtle">None.</p>
-    <div v-if="files.progress.value !== null" class="my-1.5">
-      <ProgressBar :value="files.progress.value" label="Upload progress" />
-      <p class="mt-0.5 text-[0.6875rem] text-subtle" role="status">Uploading… {{ files.progress.value }}%</p>
+    <div v-if="files.current.value" class="my-1.5">
+      <ProgressBar :value="files.current.value.percent" label="Upload progress" />
+      <div class="mt-0.5 flex items-center justify-between gap-2">
+        <p class="min-w-0 truncate text-[0.6875rem] text-subtle" role="status">
+          <template v-if="files.current.value.stage === 'checking'">Checking {{ files.current.value.name }}…</template>
+          <template v-else
+            >Uploading {{ files.current.value.name }} ({{ formatBytes(files.current.value.size) }})…
+            {{ files.current.value.percent }}%</template
+          >
+        </p>
+        <UiButton v-if="files.current.value.stage === 'uploading'" variant="ghost" size="sm" @click="cancel"
+          >Cancel upload</UiButton
+        >
+      </div>
     </div>
     <template v-if="board.can_edit">
       <input
@@ -93,7 +140,7 @@ async function remove(file: Attachment) {
         type="file"
         multiple
         class="sr-only"
-        :accept="Object.keys(ATTACHMENT_TYPES).join(',')"
+        :accept="accept"
         aria-label="Choose files to attach"
         tabindex="-1"
         @change="choose(($event.target as HTMLInputElement).files)"

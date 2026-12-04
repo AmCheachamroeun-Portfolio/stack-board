@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Trash2 } from '@lucide/vue'
 import { allocationSchema, availabilitySchema, capacitySchema, fieldErrors } from '#shared/schemas'
-import type { Workload } from '#shared/types/workload'
+import type { AvailabilityKind, Workload } from '#shared/types/workload'
 import { formatDate } from '#shared/utils/dates'
-import { hoursText } from '#shared/utils/workload'
+import { exceptionText, hoursText } from '#shared/utils/workload'
 import { useCapacityActions } from '~/features/workload/queries'
 
 const props = defineProps<{ data: Workload; workspaceId: string; projectId: string | null; person: string | null }>()
@@ -29,7 +29,9 @@ async function saveDefault() {
 const personId = ref(props.person ?? props.data.members[0]?.user_id ?? '')
 const member = computed(() => props.data.members.find((m) => m.user_id === personId.value))
 const own = reactive({ hours: '', customDays: false, days: [] as number[], percent: '' })
-const away = reactive({ from: '', to: '', hours: '0' })
+const away = reactive({ kind: 'adjustment' as AvailabilityKind, from: '', to: '', hours: '0' })
+/** Kinds arrived with team availability; before it, every entry is a plain change of hours. */
+const kinds = computed(() => !!props.data.holidays)
 const ownErrors = ref<Record<string, string>>({})
 const shareErrors = ref<Record<string, string>>({})
 const awayErrors = ref<Record<string, string>>({})
@@ -74,11 +76,15 @@ async function saveShare() {
 }
 const exceptions = computed(() => props.data.exceptions.filter((e) => e.user_id === personId.value))
 async function addAway() {
-  const parsed = availabilitySchema.safeParse(away)
+  const parsed = availabilitySchema.safeParse({ ...away, hours: away.kind === 'leave' ? '0' : away.hours })
   awayErrors.value = parsed.success ? {} : fieldErrors(parsed.error)
   if (!parsed.success) return
   try {
-    await actions.addException.mutateAsync({ userId: personId.value, ...parsed.data })
+    await actions.addException.mutateAsync({
+      userId: personId.value,
+      kind: kinds.value ? away.kind : undefined,
+      ...parsed.data,
+    })
     Object.assign(away, { from: '', to: '', hours: '0' })
   } catch {
     // The toast explains; the fields keep what was typed.
@@ -196,7 +202,7 @@ const heading = 'text-xs font-semibold'
             <li v-for="e in exceptions" :key="e.id" class="flex items-center gap-2 text-xs">
               <span class="min-w-0 flex-1 tabular-nums"
                 >{{ formatDate(e.start_date, dateStyle) }} to {{ formatDate(e.end_date, dateStyle) }}:
-                {{ Number(e.hours_per_day) ? `${hoursText(Number(e.hours_per_day))} a day` : 'away' }}</span
+                {{ exceptionText(e) }}</span
               >
               <UiButton
                 variant="ghost"
@@ -212,6 +218,13 @@ const heading = 'text-xs font-semibold'
             aria-label="Add days"
             @submit.prevent="addAway"
           >
+            <UiField v-if="kinds" v-slot="{ id }" label="Kind" class="sm:col-span-4"
+              ><UiSelect :id="id" v-model="away.kind" class="max-w-64"
+                ><option value="adjustment">Different hours</option>
+                <option value="leave">Leave</option>
+                <option value="unavailable">Unavailable</option></UiSelect
+              ></UiField
+            >
             <UiField v-slot="{ id, invalid }" label="First day" :error="awayErrors.from"
               ><UiInput :id="id" v-model="away.from" type="date" :aria-invalid="invalid"
             /></UiField>
@@ -219,7 +232,13 @@ const heading = 'text-xs font-semibold'
               ><UiInput :id="id" v-model="away.to" type="date" :aria-invalid="invalid"
             /></UiField>
             <UiField v-slot="{ id, invalid }" label="Hours a day" :error="awayErrors.hours"
-              ><UiInput :id="id" v-model="away.hours" inputmode="decimal" :aria-invalid="invalid"
+              ><UiInput
+                :id="id"
+                :model-value="away.kind === 'leave' ? '0' : away.hours"
+                :disabled="away.kind === 'leave'"
+                inputmode="decimal"
+                :aria-invalid="invalid"
+                @update:model-value="away.hours = String($event)"
             /></UiField>
             <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">Add</UiButton>
           </form>

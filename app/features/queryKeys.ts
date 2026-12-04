@@ -28,6 +28,7 @@ export const queryKeys = {
   archived: family<[projectId: unknown]>('archived'),
   templates: family<[workspaceId: unknown]>('task-templates'),
   activity: family<[projectId: unknown, stamp: unknown]>('project-activity'),
+  developmentLinks: family<[projectId: unknown]>('development-links'),
   workload: family<[workspaceId: unknown, from: unknown, to: unknown, projectId: unknown]>('workload'),
   analytics: family<[projectId: unknown, stamp: unknown]>('analytics'),
   burndown: family<[sprintId: unknown, stamp: unknown]>('burndown'),
@@ -46,6 +47,7 @@ export const queryKeys = {
     task: (taskId: unknown) => ['time', 'task', taskId] as const,
     mine: (workspaceId: unknown, from: unknown, to: unknown) => ['time', 'mine', workspaceId, from, to] as const,
     project: (projectId: unknown, from: unknown) => ['time', 'project', projectId, from] as const,
+    running: (projectId: unknown) => ['time', 'running', projectId] as const,
   },
 
   notifications: family<[filter: unknown]>('notifications'),

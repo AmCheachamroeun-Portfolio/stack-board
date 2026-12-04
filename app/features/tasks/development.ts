@@ -13,7 +13,10 @@ export function useDevelopmentLinks(projectId: Ref<string>, taskId: Ref<string>)
   const { client } = useBoardCache()
   const { announce } = useProjectChannel()
   // Other people with this task open are told to read it again; no extra subscription is needed.
-  const settle = () => client.invalidateQueries({ queryKey: queryKeys.task.of(taskId.value) })
+  const settle = () => {
+    void client.invalidateQueries({ queryKey: queryKeys.developmentLinks.of(projectId.value) })
+    return client.invalidateQueries({ queryKey: queryKeys.task.of(taskId.value) })
+  }
   const shared = { onSuccess: () => announce(projectId.value, [taskId.value]), onSettled: settle }
 
   return {

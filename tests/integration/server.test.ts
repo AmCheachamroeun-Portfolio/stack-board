@@ -31,14 +31,20 @@ const post = (path: string, origin: string | null, body: unknown = {}) =>
 const sameOrigin = () => new URL(url('/')).origin
 
 describe('mutating routes', () => {
-  it.each(['/api/invitations', '/api/account/delete'])('%s refuses other origins', async (path) => {
-    expect((await post(path, 'https://evil.example')).status).toBe(403)
-    expect((await post(path, null)).status).toBe(403)
-  })
+  it.each(['/api/invitations', '/api/account/delete', '/api/attachments/verify'])(
+    '%s refuses other origins',
+    async (path) => {
+      expect((await post(path, 'https://evil.example')).status).toBe(403)
+      expect((await post(path, null)).status).toBe(403)
+    },
+  )
 
-  it.each(['/api/invitations', '/api/account/delete'])('%s requires a session', async (path) => {
-    expect((await post(path, sameOrigin())).status).toBe(401)
-  })
+  it.each(['/api/invitations', '/api/account/delete', '/api/attachments/verify'])(
+    '%s requires a session',
+    async (path) => {
+      expect((await post(path, sameOrigin())).status).toBe(401)
+    },
+  )
 })
 
 describe('scheduled maintenance', () => {

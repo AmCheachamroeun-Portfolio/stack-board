@@ -22,20 +22,14 @@ optional GitHub sign-in, optional Resend email.
 
 ## Dependency graph (4 December 2026)
 
-Generated with Graphify 0.9.125, code only, on a copy without environment files: 290 files, 2,416 nodes, 4,072 links
-(earlier on 4 December: 257, 2,072, 3,368; 3 December: 214, 1,752, 2,748). Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not
-committed to Git.
+Generated with Graphify 0.9.125, code only, on a copy without environment files or `docs/`: 311 files, 2,586 nodes,
+4,524 links, no import cycles reported (previous round: 290, 2,416, 4,072). Local output is in `graphify-out/`
+(`graph.html` opens in a browser). It is not committed to Git.
 
-- **No import cycles**, by a second check that understands Nuxt auto-imports (189 app files, 1,005 imports).
-- Most connected in the whole graph: the `tasks`, `projects`, `profiles` and `workspace_members` tables, the icon
-  library and the query library.
-- Most imported app files: `UiButton.vue`, `shared/types/models.ts`, `useDb.ts`, `features/projects/context.ts`,
-  `shared/constants`, `UiInput.vue`, `shared/utils/tasks.ts`.
-- New since 3 December: `features/queryKeys.ts` (every cache key), `features/time/`, and in `features/tasks/` the
-  `development.ts`, `templates.ts` and `followers.ts` modules.
-- New in the planning round: `features/projects/milestones.ts` and `overview.ts`, `features/workload/`, and the pure
-  rules in `shared/utils/milestones.ts`, `overview.ts` and `workload.ts`. Workload reads through one function,
-  `get_workload`.
+- Most imported app files include `UiButton.vue`, `shared/types/models.ts`, `useDb.ts`,
+  `features/projects/context.ts`, `shared/constants`, `UiInput.vue` and `shared/utils/tasks.ts` (earlier count).
+- Newest modules: `features/workload/realtime.ts`, `server/utils/attachments.ts`, `components/workload/AvailabilityView.vue`
+  and the three `components/projects/Overview*.vue` panels. Workload reads through one function, `get_workload`.
 - Coupling to watch: board screens depend on the project context; changes there reach every view.
 - Timeline: `pages/p/[projectId]/timeline.vue` depends on the project context, `features/tasks/board.ts`
   (dependency pairs) and `shared/utils/timeline.ts`; `features/tasks/sync.ts` refreshes the pairs. At about 590 lines
@@ -47,5 +41,5 @@ committed to Git.
 - Limit: the graph tool finds no symbols in many template-only `.vue` files and does not follow Nuxt's automatically
   imported components, so the second check covers imports.
 
-To refresh: `pipx install graphifyy`, then in the project folder `graphify extract . --code-only` and
-`graphify cluster-only . --no-label`.
+To refresh: `pipx install "graphifyy[sql]"` (without the `sql` extra the database files are left out), then in the
+project folder `graphify extract . --code-only` and `graphify cluster-only . --no-label`.

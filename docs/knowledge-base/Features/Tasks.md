@@ -4,6 +4,7 @@ Side panel with its own link: rich text, assignees, labels, priority, type, date
 dependencies, attachments, comments and activity. Cards move by mouse, touch, menu or keyboard.
 
 - **Repeating tasks:** daily, weekly or monthly. Completing one creates the next, once, in the rule's time zone.
+- **Attachments:** checked on the server before others can open them. See [Files](../../SECURITY.md#files).
 - **Safe editing:** a stale save of a title or description is refused instead of overwriting.
 - **Subtask progress** shows on the parent card.
 - **Development:** pasted GitHub links on a task. Nothing is read from GitHub.

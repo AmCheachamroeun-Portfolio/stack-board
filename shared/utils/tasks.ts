@@ -1,5 +1,5 @@
 import { PRIORITIES, TASK_TYPES, type Priority } from '../constants'
-import type { Board, TaskCard } from '../types/models'
+import type { Board, Milestone, TaskCard } from '../types/models'
 import { DUE_GROUPS, dueState } from './dates'
 import { byPosition } from './ordering'
 
@@ -73,16 +73,30 @@ export function filterTasks(tasks: TaskCard[], filters: TaskFilters, projectKey:
   )
 }
 
-export type SortKey = 'manual' | 'priority' | 'due' | 'created' | 'title'
-export type GroupKey = 'status' | 'priority' | 'assignee' | 'type' | 'due' | 'none'
+export type SortKey = 'manual' | 'priority' | 'due' | 'created' | 'title' | 'milestone'
+export type GroupKey = 'status' | 'priority' | 'assignee' | 'type' | 'due' | 'milestone' | 'none'
 
-export function sortTasks(tasks: TaskCard[], sort: SortKey) {
+/** Nearest target date first, undated after them, then by name. */
+export const byTargetDate = (list: Milestone[]) =>
+  [...list].sort(
+    (a, b) => (a.target_date ?? '9999').localeCompare(b.target_date ?? '9999') || a.name.localeCompare(b.name),
+  )
+
+/** Where each milestone comes in that order. Tasks under none come last. */
+export function milestoneRank(list: Milestone[]) {
+  const rank = new Map(byTargetDate(list).map((m, index) => [m.id, index]))
+  return (task: Pick<TaskCard, 'milestone_id'>) => rank.get(task.milestone_id ?? '') ?? list.length
+}
+
+export function sortTasks(tasks: TaskCard[], sort: SortKey, milestones: Milestone[] = []) {
+  const rank = milestoneRank(milestones)
   const compare: Record<SortKey, (a: TaskCard, b: TaskCard) => number> = {
     manual: byPosition,
     priority: (a, b) => priorityRank(b.priority) - priorityRank(a.priority) || byPosition(a, b),
     due: (a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || byPosition(a, b),
     created: (a, b) => b.created_at.localeCompare(a.created_at),
     title: (a, b) => a.title.localeCompare(b.title),
+    milestone: (a, b) => rank(a) - rank(b) || byPosition(a, b),
   }
   return [...tasks].sort(compare[sort])
 }
@@ -93,7 +107,11 @@ export interface TaskGroup {
   tasks: TaskCard[]
 }
 
-export function groupTasks(tasks: TaskCard[], key: GroupKey, board: Pick<Board, 'columns' | 'members'>): TaskGroup[] {
+export function groupTasks(
+  tasks: TaskCard[],
+  key: GroupKey,
+  board: Pick<Board, 'columns' | 'members' | 'milestones'>,
+): TaskGroup[] {
   const make = (id: string, label: string, match: (task: TaskCard) => boolean) => ({
     id,
     label,
@@ -110,6 +128,14 @@ export function groupTasks(tasks: TaskCard[], key: GroupKey, board: Pick<Board, 
       return [
         ...board.members.map((m) => make(m.user_id, m.full_name, (t) => t.assignee_ids.includes(m.user_id))),
         make('unassigned', 'Unassigned', (t) => !t.assignee_ids.length),
+      ]
+    case 'milestone':
+      return [
+        ...byTargetDate(board.milestones ?? [])
+          // An archived milestone is listed only while tasks are still under it.
+          .filter((m) => !m.archived_at || tasks.some((t) => t.milestone_id === m.id))
+          .map((m) => make(m.id, m.name, (t) => t.milestone_id === m.id)),
+        make('none', 'No milestone', (t) => !t.milestone_id),
       ]
     case 'due':
       return DUE_GROUPS.map((g) => make(g.state, g.label, (t) => dueState(t) === g.state))

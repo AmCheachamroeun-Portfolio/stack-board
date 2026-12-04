@@ -8,6 +8,20 @@ December 2026. Status words used below:
 
 Nothing here is live until the migrations are applied and the code is deployed.
 
+## 4 December: Milestone A round
+
+| Change                                                                                                            | Status                                        |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Milestones in quick add, new-task form, bulk actions, table column, sort, group, saved views                      | Improved; unit and type checks, needs browser |
+| Milestones on CSV import, project duplication, repeating tasks, task templates                                    | Improved; database tests                      |
+| Team availability: holidays, own leave and unavailability, month view                                             | New; unit and database tests, needs browser   |
+| Live workload updates; over-capacity warning; unestimated list; logged against estimate; folded filters on phones | New; needs browser and real Realtime          |
+| Status on project lists; deadlines, workload, estimate comparison, running timers, GitHub links on the overview   | New; needs browser                            |
+| Attachments checked on the server; stricter storage rules; progress, cancel, "not checked" state                  | New; unit, server and database tests          |
+| Workload read adds time only for returned tasks                                                                   | Verified (measured)                           |
+
+Existing features were extended, not rebuilt. No dependency was added.
+
 ## 4 December: planning round
 
 | Change                                                                                                               | Status                        |
@@ -97,25 +111,21 @@ backend, not real Supabase, and its speed on very large projects was not measure
 
 ## Deferred, and why
 
-The latest request covered far more than one round can finish and test properly. Milestones, the project overview and
-workload were completed; the rest was not started. Order and open decisions are in the
+One round cannot finish and test the whole brief. Order and open decisions are in the
 [roadmap](<knowledge-base/Roadmap/Improvement Roadmap.md>).
 
-| Item                                                  | Where it stands                                                                                 |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Custom fields, and defaults for them in templates     | Not started; the largest remaining data change                                                  |
-| Moving a task to another project                      | Not started                                                                                     |
-| More bulk actions                                     | Not started. The table already changes status, priority, assignee, sprint; archives             |
-| Reminders, approvals                                  | Not started                                                                                     |
-| Recently viewed tasks                                 | Not started. Recent projects already exist                                                      |
-| Dashboard widgets, workspace timeline, weekly summary | Not started                                                                                     |
-| Saving a project as a template                        | Not started. Built-in templates and duplicating a project already exist                         |
-| Automation rules, installable app, English and Khmer  | Not started                                                                                     |
-| Time tracking refinements                             | Not started. Long lists are cut without saying so (see Known Issues); totals include everything |
-| Server-side attachment checks                         | Not started; checks still run in the browser                                                    |
-| Large-project speed, live-update hardening            | Not started this round; nothing new was measured                                                |
-| Interface polish, mobile and accessibility pass       | Only the new screens were checked, at desktop and 390 px; no accessibility audit                |
-| GitHub status sync, webhooks, automatic linking       | Evaluated: optional, and needs a GitHub App only you can create                                 |
+| Item                                                  | Where it stands                                                                                  |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Custom fields, task types, defaults in templates      | Not started (Milestone B); the largest remaining data change                                     |
+| Moving a task to another project                      | Not started (B); milestone mapping is decided then                                               |
+| More bulk actions, reminders, approvals               | Not started (B). The table already changes status, priority, assignee, sprint, milestone         |
+| Relationships, description history                    | Not started (B)                                                                                  |
+| Recently viewed, dashboard, timeline, summary, export | Not started (C). Recent projects already exist                                                   |
+| Saving a project as a template                        | Not started (C). Built-in templates and duplication exist                                        |
+| Swimlanes, automation, installable app, Khmer         | Not started (D)                                                                                  |
+| Time tracking refinements, generated types, pnpm      | Not started (E). Long lists are cut without saying so; totals include everything                 |
+| Polish, mobile, accessibility, real Supabase tests    | Only partly: new screens use labelled controls and fold on phones; none was checked in a browser |
+| GitHub status sync, webhooks, automatic linking       | Evaluated: optional, and needs a GitHub App only you can create                                  |
 
 ## Evaluated only
 

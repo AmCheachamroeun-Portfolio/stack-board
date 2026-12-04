@@ -141,9 +141,14 @@ Files in `supabase/migrations`, applied in order:
 | `…04130000_milestones`                | Milestones, a milestone on each task, board and card reads     |
 | `…04131000_project_health`            | Manually set project status, explanation, who and when         |
 | `…04132000_capacity`                  | Capacity settings, project shares, availability, workload read |
+| `…04140000_milestone_integration`     | Milestones in task creation, bulk, import, copies, templates   |
+| `…04141000_team_availability`         | Holidays, leave kinds, own entries, workload read, live topic  |
+| `…04142000_project_list_health`       | Project status in the project list                             |
+| `…04143000_attachment_verification`   | Check status for files, stricter storage rules, orphan list    |
 
-The sixteen files up to `20261204121000` have been applied to the hosted project; `20261204130000` and later are new
-(`pnpm exec supabase migration list --remote` shows what is waiting). Rollback scripts for every file after the first
+The owner reports the nineteen files up to `20261204132000` applied to the hosted project; `20261204140000` and later are new
+(`pnpm exec supabase migration list --remote` shows what is waiting).
+Rows in `workspace_holidays` are readable by members and written by owners and admins. Rollback scripts for every file after the first
 seven, except the one-line notification kind, are in `supabase/rollback/`; see
 [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database).
 

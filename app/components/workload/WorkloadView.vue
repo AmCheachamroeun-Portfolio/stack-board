@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Gauge, SlidersHorizontal } from '@lucide/vue'
-import { addDays, startOfISOWeek } from 'date-fns'
+import { Gauge, SlidersHorizontal, TriangleAlert } from '@lucide/vue'
+import { addDays, endOfMonth, parseISO, startOfISOWeek, startOfMonth } from 'date-fns'
 import { CATEGORY_LABELS, PRIORITIES, type ColumnCategory, type Priority } from '#shared/constants'
 import { toDateKey } from '#shared/utils/dates'
 import { taskKey } from '#shared/utils/tasks'
 import {
   buildWorkload,
+  byPressure,
   daysBetween,
   hoursText,
   MAX_DAY_COLUMNS,
@@ -14,6 +15,7 @@ import {
   remainingHours,
 } from '#shared/utils/workload'
 import { useWorkload } from '~/features/workload/queries'
+import { useWorkloadRealtime } from '~/features/workload/realtime'
 import { useWorkspace } from '~/features/workspaces/queries'
 
 const SHOWN = 50
@@ -49,9 +51,16 @@ watchEffect(() => {
     range.value = { from: toDateKey(monday), to: toDateKey(addDays(monday, PERIODS[period.value] - 1)) }
   else if (!customError.value) range.value = { from: custom.from, to: custom.to }
 })
-const from = computed(() => range.value.from)
-const to = computed(() => range.value.to)
-const length = computed(() => daysBetween(from.value, to.value) + 1)
+const tab = ref<'plan' | 'availability'>('plan')
+const TABS = [
+  ['plan', 'Plan'],
+  ['availability', 'Availability'],
+] as const
+const month = ref(toDateKey(startOfMonth(new Date())))
+// The availability table reads exactly its month; the plan reads the chosen period.
+const from = computed(() => (tab.value === 'plan' ? range.value.from : toDateKey(startOfMonth(parseISO(month.value)))))
+const to = computed(() => (tab.value === 'plan' ? range.value.to : toDateKey(endOfMonth(parseISO(month.value)))))
+const length = computed(() => daysBetween(range.value.from, range.value.to) + 1)
 const chosenMode = ref<'day' | 'week' | null>(null)
 const mode = computed<'day' | 'week'>(() => {
   if (length.value > MAX_DAY_COLUMNS) return 'week'
@@ -80,14 +89,36 @@ const view = computed(() =>
     : null,
 )
 const filtering = computed(() => !!(filters.category || filters.priority || filters.milestone))
+useWorkloadRealtime({ workspaceId: ws, data, followTasks: !props.workspaceId })
+// A milestone that was archived, deleted or left behind with its project must not keep filtering unseen.
+watch(data, (next) => {
+  const chosen = filters.milestone
+  if (next && chosen && chosen !== 'none' && !next.milestones.some((m) => m.id === chosen)) filters.milestone = null
+})
+const milestoneLabel = (m: { name: string; project_id?: string }) => {
+  const key = !projectId.value && data.value?.projects.find((p) => p.id === m.project_id)?.key
+  return key ? `${key} · ${m.name}` : m.name
+}
+// Small screens keep the period in view and fold the other filters away.
+const moreFilters = ref(false)
+const narrowed = computed(
+  () =>
+    [props.project && !fixed.value, filters.member, filters.category, filters.priority, filters.milestone].filter(
+      Boolean,
+    ).length,
+)
+
+const ordered = computed(() => byPressure(view.value?.members ?? []))
+const overloaded = computed(() => ordered.value.filter((m) => m.status === 'over'))
+const nothingToPlan = computed(
+  () => !!view.value && !view.value.unassigned.tasks.length && view.value.members.every((m) => !m.open),
+)
 
 const summary = computed(() => {
   if (!view.value) return []
-  const { members, unassigned } = view.value
+  const { members, unestimated } = view.value
   const capacity = members.reduce((s, m) => s + m.capacity, 0)
   const planned = members.reduce((s, m) => s + m.planned, 0)
-  const unestimated = new Set(unassigned.tasks.filter((t) => t.estimate_hours === null).map((t) => t.id))
-  for (const m of members) for (const i of m.items) if (i.remaining === null) unestimated.add(i.task.id)
   return [
     { label: 'Available', value: hoursText(capacity) },
     { label: 'Planned', value: hoursText(planned) },
@@ -95,8 +126,8 @@ const summary = computed(() => {
       label: capacity - planned < -0.005 ? 'Over, all together' : 'Free',
       value: hoursText(Math.abs(capacity - planned)),
     },
-    { label: 'People over capacity', value: String(members.filter((m) => m.status === 'over').length) },
-    { label: 'Open tasks without estimate', value: String(unestimated.size) },
+    { label: 'People over capacity', value: String(overloaded.value.length) },
+    { label: 'Open tasks without estimate', value: String(unestimated.length) },
   ]
 })
 
@@ -107,6 +138,10 @@ function toggle(id: string) {
   expanded.value = next
 }
 const showUnassigned = ref(false)
+const showUnestimated = ref(false)
+const names = (ids: string[]) =>
+  ids.map((id) => data.value?.members.find((m) => m.user_id === id)?.full_name ?? 'Someone else').join(', ') ||
+  'Unassigned'
 const settings = ref<{ person: string | null } | null>(null)
 const adjustable = computed(() => !!data.value && (data.value.can_configure || data.value.can_allocate))
 
@@ -120,83 +155,110 @@ const keyOf = (project: string, number: number) =>
 <template>
   <div class="h-full min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
     <div class="mx-auto flex max-w-5xl flex-col gap-3 pb-8">
+      <div class="flex gap-1 self-start rounded-lg bg-active p-0.5" role="group" aria-label="Workload view">
+        <button
+          v-for="[value, label] in TABS"
+          :key="value"
+          type="button"
+          class="rounded-md px-2.5 py-1 text-xs font-medium text-muted aria-pressed:bg-elevated aria-pressed:text-foreground aria-pressed:shadow-card"
+          :aria-pressed="tab === value"
+          @click="tab = value"
+        >
+          {{ label }}
+        </button>
+      </div>
       <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Workload filters">
-        <UiSelect v-model="period" class="w-36" aria-label="Period">
-          <option value="week">This week</option>
-          <option value="fortnight">Next 2 weeks</option>
-          <option value="month">Next 4 weeks</option>
-          <option value="quarter">Next 12 weeks</option>
-          <option value="custom">Custom dates</option>
-        </UiSelect>
-        <template v-if="period === 'custom'">
-          <UiInput v-model="custom.from" type="date" class="w-36" aria-label="From" />
-          <UiInput v-model="custom.to" type="date" class="w-36" aria-label="To" />
+        <template v-if="tab === 'plan'">
+          <UiSelect v-model="period" class="w-36" aria-label="Period">
+            <option value="week">This week</option>
+            <option value="fortnight">Next 2 weeks</option>
+            <option value="month">Next 4 weeks</option>
+            <option value="quarter">Next 12 weeks</option>
+            <option value="custom">Custom dates</option>
+          </UiSelect>
+          <template v-if="period === 'custom'">
+            <UiInput v-model="custom.from" type="date" class="w-36" aria-label="From" />
+            <UiInput v-model="custom.to" type="date" class="w-36" aria-label="To" />
+          </template>
         </template>
-        <UiSelect
-          :model-value="mode"
-          class="w-28"
-          aria-label="Columns"
-          :disabled="length > MAX_DAY_COLUMNS"
-          @update:model-value="chosenMode = $event as 'day' | 'week'"
+        <UiButton
+          variant="ghost"
+          size="sm"
+          class="sm:hidden"
+          :aria-expanded="moreFilters"
+          @click="moreFilters = !moreFilters"
+          ><SlidersHorizontal />Filters<template v-if="narrowed"> ({{ narrowed }})</template></UiButton
         >
-          <option value="day">By day</option>
-          <option value="week">By week</option>
-        </UiSelect>
-        <UiSelect
-          v-if="!fixed"
-          :model-value="project ?? ''"
-          class="w-44"
-          aria-label="Project"
-          @update:model-value="emit('update:project', String($event) || null)"
-        >
-          <option value="">All projects</option>
-          <option v-for="p in data?.projects" :key="p.id" :value="p.id">{{ p.name }}</option>
-        </UiSelect>
-        <UiSelect
-          :model-value="filters.member ?? ''"
-          class="w-40"
-          aria-label="Person"
-          @update:model-value="filters.member = String($event) || null"
-        >
-          <option value="">Everyone</option>
-          <option v-for="m in data?.members" :key="m.user_id" :value="m.user_id">{{ m.full_name }}</option>
-        </UiSelect>
-        <UiSelect
-          :model-value="filters.category ?? ''"
-          class="w-36"
-          aria-label="Task status"
-          @update:model-value="filters.category = (String($event) || null) as ColumnCategory | null"
-        >
-          <option value="">Any status</option>
-          <option value="backlog">{{ CATEGORY_LABELS.backlog }}</option>
-          <option value="unstarted">{{ CATEGORY_LABELS.unstarted }}</option>
-          <option value="started">{{ CATEGORY_LABELS.started }}</option>
-        </UiSelect>
-        <UiSelect
-          :model-value="filters.priority ?? ''"
-          class="w-32"
-          aria-label="Priority"
-          @update:model-value="filters.priority = (String($event) || null) as Priority | null"
-        >
-          <option value="">Any priority</option>
-          <option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option>
-        </UiSelect>
-        <UiSelect
-          v-if="data?.milestones.length"
-          :model-value="filters.milestone ?? ''"
-          class="w-40"
-          aria-label="Milestone"
-          @update:model-value="filters.milestone = String($event) || null"
-        >
-          <option value="">Any milestone</option>
-          <option value="none">No milestone</option>
-          <option v-for="m in data.milestones" :key="m.id" :value="m.id">{{ m.name }}</option>
-        </UiSelect>
+        <div :class="moreFilters ? 'contents' : 'contents max-sm:hidden'">
+          <UiSelect
+            v-if="tab === 'plan'"
+            :model-value="mode"
+            class="w-28"
+            aria-label="Columns"
+            :disabled="length > MAX_DAY_COLUMNS"
+            @update:model-value="chosenMode = $event as 'day' | 'week'"
+          >
+            <option value="day">By day</option>
+            <option value="week">By week</option>
+          </UiSelect>
+          <UiSelect
+            v-if="!fixed"
+            :model-value="project ?? ''"
+            class="w-44"
+            aria-label="Project"
+            @update:model-value="emit('update:project', String($event) || null)"
+          >
+            <option value="">All projects</option>
+            <option v-for="p in data?.projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+          </UiSelect>
+          <UiSelect
+            :model-value="filters.member ?? ''"
+            class="w-40"
+            aria-label="Person"
+            @update:model-value="filters.member = String($event) || null"
+          >
+            <option value="">Everyone</option>
+            <option v-for="m in data?.members" :key="m.user_id" :value="m.user_id">{{ m.full_name }}</option>
+          </UiSelect>
+          <template v-if="tab === 'plan'">
+            <UiSelect
+              :model-value="filters.category ?? ''"
+              class="w-36"
+              aria-label="Task status"
+              @update:model-value="filters.category = (String($event) || null) as ColumnCategory | null"
+            >
+              <option value="">Any status</option>
+              <option value="backlog">{{ CATEGORY_LABELS.backlog }}</option>
+              <option value="unstarted">{{ CATEGORY_LABELS.unstarted }}</option>
+              <option value="started">{{ CATEGORY_LABELS.started }}</option>
+            </UiSelect>
+            <UiSelect
+              :model-value="filters.priority ?? ''"
+              class="w-32"
+              aria-label="Priority"
+              @update:model-value="filters.priority = (String($event) || null) as Priority | null"
+            >
+              <option value="">Any priority</option>
+              <option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option>
+            </UiSelect>
+            <UiSelect
+              v-if="data?.milestones.length"
+              :model-value="filters.milestone ?? ''"
+              class="w-40"
+              aria-label="Milestone"
+              @update:model-value="filters.milestone = String($event) || null"
+            >
+              <option value="">Any milestone</option>
+              <option value="none">No milestone</option>
+              <option v-for="m in data.milestones" :key="m.id" :value="m.id">{{ milestoneLabel(m) }}</option>
+            </UiSelect>
+          </template>
+        </div>
         <UiButton v-if="adjustable" size="sm" class="ml-auto" @click="settings = { person: null }"
           ><SlidersHorizontal />Capacity settings</UiButton
         >
       </div>
-      <p v-if="customError" class="text-xs text-destructive" role="alert">{{ customError }}</p>
+      <p v-if="tab === 'plan' && customError" class="text-xs text-destructive" role="alert">{{ customError }}</p>
 
       <EmptyState
         v-if="missing"
@@ -208,7 +270,27 @@ const keyOf = (project: string, number: number) =>
       <div v-else-if="!data || !view" class="flex flex-col gap-2" role="status" aria-label="Loading workload">
         <UiSkeleton class="h-16" /><UiSkeleton class="h-32" /><UiSkeleton class="h-32" />
       </div>
+      <AvailabilityView
+        v-else-if="tab === 'availability' && ws"
+        v-model:month="month"
+        :data="data"
+        :workspace-id="ws"
+        :person="filters.member"
+      />
       <template v-else>
+        <p
+          v-if="overloaded.length"
+          class="flex items-start gap-2 rounded-xl border border-destructive bg-surface px-3 py-2 text-xs"
+          role="status"
+        >
+          <TriangleAlert class="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden="true" />
+          <span
+            ><span class="font-semibold text-destructive"
+              >{{ overloaded.length }} {{ overloaded.length === 1 ? 'person is' : 'people are' }} over capacity:</span
+            >
+            {{ overloaded.map((m) => m.member.full_name).join(', ') }}. They are listed first.</span
+          >
+        </p>
         <dl class="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Summary">
           <div v-for="s in summary" :key="s.label" class="rounded-xl bg-surface px-3 py-2 shadow-card">
             <dt class="text-[0.6875rem] text-muted">{{ s.label }}</dt>
@@ -231,6 +313,13 @@ const keyOf = (project: string, number: number) =>
             </li>
           </ul>
         </details>
+        <p v-if="view.effort.tasks" class="text-xs text-muted tabular-nums" aria-label="Logged against estimates">
+          On open tasks with an estimate:
+          <span class="font-medium text-foreground">{{ hoursText(view.effort.logged) }}</span> logged of
+          <span class="font-medium text-foreground">{{ hoursText(view.effort.estimated) }}</span> estimated across
+          {{ view.effort.tasks }} {{ view.effort.tasks === 1 ? 'task' : 'tasks'
+          }}<template v-if="view.effort.past">, {{ view.effort.past }} already past it</template>.
+        </p>
         <p v-if="!data.can_configure" class="text-xs text-subtle">Only work in projects you can see is counted.</p>
         <p v-if="filtering" class="text-xs text-warning" role="status">
           Filters hide some work, so each person is compared on the tasks shown only.
@@ -239,8 +328,18 @@ const keyOf = (project: string, number: number) =>
           This period is over. Planning looks forward from today; completed tasks and logged time are still shown under
           Details.
         </p>
+        <EmptyState
+          v-if="nothingToPlan"
+          :icon="Gauge"
+          title="No open work to plan"
+          :description="
+            filtering || filters.member
+              ? 'Nothing matches the filters chosen.'
+              : 'Assign tasks and give them estimates and due dates to see who has room.'
+          "
+        />
         <MemberLoadCard
-          v-for="m in view.members"
+          v-for="m in ordered"
           :key="m.member.user_id"
           :load="m"
           :projects="data.projects"
@@ -252,6 +351,41 @@ const keyOf = (project: string, number: number) =>
           @toggle="toggle(m.member.user_id)"
           @adjust="settings = { person: m.member.user_id }"
         />
+        <section
+          v-if="view.unestimated.length"
+          class="rounded-xl bg-surface p-3 shadow-card sm:p-4"
+          aria-labelledby="unestimated-heading"
+        >
+          <header class="flex flex-wrap items-center gap-2">
+            <h3 id="unestimated-heading" class="font-semibold">Without an estimate</h3>
+            <p class="text-xs text-muted tabular-nums">
+              {{ view.unestimated.length }} open · not counted in any hours above
+            </p>
+            <UiButton
+              variant="ghost"
+              size="sm"
+              class="ml-auto"
+              :aria-expanded="showUnestimated"
+              @click="showUnestimated = !showUnestimated"
+              >{{ showUnestimated ? 'Hide list' : 'Show list' }}</UiButton
+            >
+          </header>
+          <ul v-if="showUnestimated" class="mt-2 flex flex-col divide-y">
+            <li v-for="t in view.unestimated.slice(0, SHOWN)" :key="t.id" class="flex flex-wrap gap-x-2 py-1.5 text-xs">
+              <NuxtLink :to="link(t.project_id, t.id)" class="min-w-0 flex-1 basis-48 wrap-anywhere hover:underline"
+                ><span class="text-subtle tabular-nums">{{ keyOf(t.project_id, t.number) }}</span>
+                {{ t.title }}</NuxtLink
+              >
+              <span v-if="t.tracked_seconds" class="text-subtle tabular-nums"
+                >{{ hoursText(t.tracked_seconds / 3600) }} logged</span
+              >
+              <span class="text-subtle">{{ names(t.assignee_ids) }}</span>
+            </li>
+          </ul>
+          <p v-if="showUnestimated && view.unestimated.length > SHOWN" class="mt-1 text-xs text-subtle">
+            Showing {{ SHOWN }} of {{ view.unestimated.length }}.
+          </p>
+        </section>
         <section
           v-if="view.unassigned.tasks.length"
           class="rounded-xl bg-surface p-3 shadow-card sm:p-4"

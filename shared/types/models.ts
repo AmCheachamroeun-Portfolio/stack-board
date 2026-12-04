@@ -1,4 +1,4 @@
-import type { ColumnCategory, Priority, Role, TaskType, Visibility } from '../constants'
+import type { ColumnCategory, Priority, ProjectHealth, Role, TaskType, Visibility } from '../constants'
 import type { Database, Json } from './database.types'
 
 type Row<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row']
@@ -52,6 +52,9 @@ export interface ProjectSummary {
   is_favorite: boolean
   task_count: number
   completed_count: number
+  /** Recorded by a person. Absent until the database has the project list health migration. */
+  health?: ProjectHealth | null
+  health_updated_at?: string | null
 }
 
 export interface TaskCard {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
 import { fieldErrors, templateSchema } from '#shared/schemas'
+import { assignableMilestones } from '#shared/utils/milestones'
 import type { Json } from '#shared/types/database.types'
 import type { TaskTemplate } from '#shared/types/models'
 import { useProjectContext } from '~/features/projects/context'
@@ -23,6 +24,13 @@ const form = reactive({
   checklist: source?.checklist.join('\n') ?? '',
   subtasks: source?.subtasks.join('\n') ?? '',
   scope: 'project' as 'project' | 'workspace',
+  milestone: source?.milestone_name ?? '',
+})
+// A template keeps the name only, so the name it already has stays on offer even where this project lacks it.
+const milestoneNames = computed(() => {
+  const names = assignableMilestones(board.value.milestones).map((m) => m.name)
+  const kept = source?.milestone_name
+  return [...new Set(kept && !names.some((n) => n.toLowerCase() === kept.toLowerCase()) ? [kept, ...names] : names)]
 })
 const description = shallowRef<{ json: Json | null; text: string }>({
   json: source?.description ?? null,
@@ -67,6 +75,8 @@ async function submit() {
     label_colors: picked.map((l) => l.color),
     description: description.value.json,
     description_text: description.value.text,
+    // Left out where it was never set, so a database without the column still accepts the template.
+    ...((form.milestone || source?.milestone_name) && { milestone_name: form.milestone || null }),
   }
   try {
     if (source) await actions.update.mutateAsync({ id: source.id, ...fields })
@@ -113,6 +123,16 @@ async function submit() {
           ><UiInput :id="id" v-model="form.points" inputmode="numeric" :aria-invalid="invalid"
         /></UiField>
       </div>
+      <UiField
+        v-if="milestoneNames.length"
+        v-slot="{ id }"
+        label="Milestone"
+        hint="Used when the project has an open milestone with this name. Nothing is created otherwise."
+        ><UiSelect :id="id" v-model="form.milestone"
+          ><option value="">None</option>
+          <option v-for="name in milestoneNames" :key="name" :value="name">{{ name }}</option></UiSelect
+        ></UiField
+      >
       <fieldset v-if="labels.length">
         <legend class="mb-1 text-xs font-medium text-muted">Labels</legend>
         <div class="flex flex-wrap gap-x-4 gap-y-1.5">

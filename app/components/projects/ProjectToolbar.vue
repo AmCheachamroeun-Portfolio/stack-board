@@ -94,23 +94,26 @@ const filterMenu = computed<MenuItem[]>(() => [
     },
   },
 ])
-const sorts: [SortKey, string][] = [
+const hasMilestones = computed(() => !!board.value.milestones?.length)
+const sorts = computed<[SortKey, string][]>(() => [
   ['manual', 'Manual order'],
   ['priority', 'Priority'],
   ['due', 'Due date'],
   ['created', 'Newest first'],
   ['title', 'Title'],
-]
-const groups: [GroupKey, string][] = [
+  ...(hasMilestones.value ? ([['milestone', 'Milestone']] as [SortKey, string][]) : []),
+])
+const groups = computed<[GroupKey, string][]>(() => [
   ['none', 'No grouping'],
   ['status', 'Status'],
   ['priority', 'Priority'],
   ['assignee', 'Assignee'],
   ['type', 'Type'],
   ['due', 'Due date'],
-]
+  ...(hasMilestones.value ? ([['milestone', 'Milestone']] as [GroupKey, string][]) : []),
+])
 const sortMenu = computed<MenuItem[]>(() =>
-  sorts.map(([value, label]) => ({
+  sorts.value.map(([value, label]) => ({
     label,
     checked: view.value.sort === value,
     onSelect: () => {
@@ -119,7 +122,7 @@ const sortMenu = computed<MenuItem[]>(() =>
   })),
 )
 const groupMenu = computed<MenuItem[]>(() =>
-  groups.map(([value, label]) => ({
+  groups.value.map(([value, label]) => ({
     label,
     checked: view.value.group === value,
     onSelect: () => {

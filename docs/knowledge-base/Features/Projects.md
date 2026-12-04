@@ -10,9 +10,11 @@ Views: overview, board, list, table, calendar, timeline, milestones, workload, b
 - **Task templates:** managed in project settings. See [[Features/Tasks|Tasks]].
 - **Repositories:** a project can list GitHub repositories, shown in its header.
 - **Milestones:** dated goals with a responsible person; progress counted from their tasks; marked on the timeline and
-  calendar; usable as a filter. See [Milestones](../../ARCHITECTURE.md#milestones).
+  calendar; usable to filter, sort and group; copied with a duplicated project. See
+  [Milestones](../../ARCHITECTURE.md#milestones).
 - **Overview:** status set by a project manager, next to progress counted from tasks, dates, people, repositories and
-  recent activity. See [Project overview](../../ARCHITECTURE.md#project-overview).
+  recent activity, deadlines, two-week workload and recent GitHub links. The status also shows on project lists.
+  See [Project overview](../../ARCHITECTURE.md#project-overview).
 - **Workload:** assigned work against capacity. See [[Features/Workload|Workload]].
 - Not built: custom fields, saving a project as a template.
 - **Timeline:** tasks as bars by date, with dependency lines. See [Timeline](../../ARCHITECTURE.md#timeline).

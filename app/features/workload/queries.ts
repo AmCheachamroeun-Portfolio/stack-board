@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import type { Workload } from '#shared/types/workload'
+import type { AvailabilityKind, Workload } from '#shared/types/workload'
 import { queryKeys } from '~/features/queryKeys'
+import { announceCapacity } from './realtime'
 
 export function useWorkload(
   workspaceId: Ref<string | undefined>,
@@ -36,7 +37,10 @@ export function useWorkload(
 export function useCapacityActions(workspaceId: Ref<string>) {
   const db = useDb()
   const client = useQueryClient()
-  const settled = { onSettled: () => client.invalidateQueries({ queryKey: queryKeys.workload.all }) }
+  const settled = {
+    onSuccess: () => announceCapacity(workspaceId.value),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.workload.all }),
+  }
 
   return {
     setDefault: useMutation({
@@ -75,16 +79,27 @@ export function useCapacityActions(workspaceId: Ref<string>) {
       ...settled,
     }),
     addException: useMutation({
-      mutationFn: (v: { userId: string; from: string; to: string; hours: number }) =>
+      mutationFn: (v: { userId: string; from: string; to: string; hours: number; kind?: AvailabilityKind }) =>
         check(
           db.from('availability_exceptions').insert({
             workspace_id: workspaceId.value,
             user_id: v.userId,
             start_date: v.from,
             end_date: v.to,
-            hours_per_day: v.hours,
+            hours_per_day: v.kind === 'leave' ? 0 : v.hours,
+            // Left out where the database has no kinds yet.
+            kind: v.kind,
           }),
         ),
+      ...settled,
+    }),
+    addHoliday: useMutation({
+      mutationFn: (v: { day: string; name: string }) =>
+        check(db.from('workspace_holidays').insert({ workspace_id: workspaceId.value, ...v })),
+      ...settled,
+    }),
+    removeHoliday: useMutation({
+      mutationFn: (id: string) => affected(db.from('workspace_holidays').delete().eq('id', id).select('id')),
       ...settled,
     }),
     removeException: useMutation({

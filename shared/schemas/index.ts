@@ -118,12 +118,18 @@ export const availabilitySchema = z
     message: 'Keep one entry within a year',
   })
 
+export const holidaySchema = z.object({
+  day: z.string().min(1, 'Choose a date'),
+  name: z.string().trim().min(1, 'Name the holiday').max(80, 'Use 80 characters or fewer'),
+})
+
 export const invitationSchema = z.object({
   workspaceId: z.uuid(),
   email: emailSchema,
   role: z.enum(['admin', 'member', 'viewer']),
 })
 
+export const attachmentCheckSchema = z.object({ id: z.uuid() })
 export const deleteAccountSchema = z.object({ confirmation: emailSchema })
 
 /** First message per field, ready to show under inputs. */

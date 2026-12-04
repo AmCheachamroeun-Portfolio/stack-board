@@ -14,6 +14,8 @@ export function describeTemplate(template: {
   label_names: string[]
   estimate_hours: number | null
   description_text: string
+  /** Absent until the database has the milestone integration migration. */
+  milestone_name?: string | null
 }) {
   return [
     template.description_text ? 'description' : '',
@@ -21,6 +23,7 @@ export function describeTemplate(template: {
     count(template.subtasks.length, 'subtask'),
     count(template.label_names.length, 'label'),
     template.estimate_hours === null ? '' : `${template.estimate_hours}h estimate`,
+    template.milestone_name ? `milestone “${template.milestone_name}”` : '',
   ]
     .filter(Boolean)
     .join(' · ')

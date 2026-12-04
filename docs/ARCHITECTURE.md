@@ -82,8 +82,14 @@ In plain words: a milestone is a dated goal; its progress is counted from the ta
   are changed on the Milestones tab; dragging does not move them.
 - Other open tabs and people are told through the project's broadcast channel; the table is not in the realtime
   publication.
-- Not included: a copy of milestones when a project is duplicated, and a milestone on the next occurrence of a
-  repeating task.
+- A task can only point at a milestone of its own project; the database refuses anything else. Quick add, the new-task
+  form, bulk actions and CSV import offer open milestones only. Import matches by name and reports unknown ones.
+- Duplicating a project copies milestones that are not archived (name, description and order; no dates, person or
+  completion) and points the copied tasks at the copies.
+- The next occurrence of a repeating task keeps the milestone only while it is open.
+- A task template stores a milestone **name**. Creating from it uses the open milestone of that name in the target
+  project, if there is one, unless another choice is made. Nothing is created automatically, and subtasks get none.
+- Moving tasks between projects and saving a project as a template do not exist yet.
 
 ## Project overview
 
@@ -96,7 +102,11 @@ the project. **Progress** is what can be counted from its tasks. Neither changes
 - Totals, milestone and sprint progress and estimated hours are worked out by `shared/utils/overview.ts` and
   `milestones.ts` from the tasks already on the board. Archived tasks are left out. A task without an estimate is
   counted as missing one, not as zero hours.
-- Tracked hours come from `get_project_time` (finished entries only); recent activity is the 15 newest log entries.
+- Tracked hours come from `get_project_time` (finished entries only). The comparison with estimates uses only tasks
+  that have one. Running timers are listed separately and are in no total.
+- Deadlines come from the board; the two-week workload from `get_workload`; recent GitHub links and activity are small
+  reads of their own.
+- The status also shows on the Projects and Home lists (`list_projects`).
 - There is no calculated health score.
 
 ## Workload and capacity
@@ -116,10 +126,14 @@ in `shared/utils/workload.ts`:
 5. Work without a due date cannot be placed on a day and is listed separately.
 6. A task without an estimate is never counted as zero hours: it is counted as unestimated and shown as such.
 
-**Capacity.** The workspace default is 40 hours over Monday to Friday. Owners and admins can change it, give one person
-other hours or working days, and record periods with different hours (leave, part time). Those periods deliberately
-have no reason field. They only affect working days; where two overlap, the lower figure applies. A project manager can
-set the share of a person's time reserved for that project; it limits capacity only in the project's own view.
+**Capacity.** The workspace default is 40 hours over Monday to Friday. Owners and admins can change it and give one
+person other hours or working days. A project manager can set the share of a person's time reserved for that project; it
+limits capacity only in the project's own view.
+
+**Availability.** Available hours on a date are none outside the person's working days or on a workspace holiday.
+**Leave** and **unavailable** periods can only lower the day; anyone but a viewer can record their own and remove what
+they recorded. **Adjusted hours** are set by owners and admins and may raise or lower the day. Where entries overlap,
+the lowest result wins. There is deliberately no reason field, no balances and no approval: this is not an HR system.
 
 **Reading it.** A person is over capacity when the planned hours exceed the available hours for the whole period, and
 near capacity from 85%. Single days or weeks that are over are named next to the total even when the period as a whole
@@ -128,8 +142,12 @@ months.
 
 **Data.** `get_workload` returns everything for one page in one request. It runs with the reader's own permissions, so
 someone who cannot see a restricted project does not see its tasks or hours in the totals. Filtering by status,
-priority or milestone compares only the matching work with the whole capacity. The page refetches when opened or when
-settings change; it does not update live, and its speed with a large workspace has not been measured.
+priority or milestone compares only the matching work with the whole capacity. Timing is in
+[PERFORMANCE](PERFORMANCE.md#workload-read).
+
+**Live.** While the page is open it keeps one private channel, `workspace:{id}`. Task and time changes, and a broadcast
+sent after capacity edits, cause the one read to run again after a short pause. On a project page the project's own
+channel covers tasks. Nothing polls.
 
 ## Time tracking
 
@@ -242,12 +260,13 @@ current, so one person cannot silently overwrite another. The panel also warns b
 
 ## Server routes
 
-| Route                       | Who may call it                  | Purpose                                                      |
-| --------------------------- | -------------------------------- | ------------------------------------------------------------ |
-| `GET /api/capabilities`     | Anyone                           | Says whether email and account deletion are set up           |
-| `POST /api/invitations`     | Signed in, same origin           | Creates an invitation as the caller, emails it if configured |
-| `POST /api/account/delete`  | Signed in, same origin           | Deletes the caller's account                                 |
-| `GET /api/cron/maintenance` | Scheduler with the shared secret | Deadline notices, file cleanup, email digests                |
+| Route                          | Who may call it                  | Purpose                                                      |
+| ------------------------------ | -------------------------------- | ------------------------------------------------------------ |
+| `GET /api/capabilities`        | Anyone                           | Says whether email and account deletion are set up           |
+| `POST /api/invitations`        | Signed in, same origin           | Creates an invitation as the caller, emails it if configured |
+| `POST /api/attachments/verify` | The uploader, same origin        | Reads a new file and releases or removes it                  |
+| `POST /api/account/delete`     | Signed in, same origin           | Deletes the caller's account                                 |
+| `GET /api/cron/maintenance`    | Scheduler with the shared secret | Deadline notices, waiting files, file cleanup, email digests |
 
 ## Security headers
 

@@ -50,6 +50,20 @@ export function projectTotals(tasks: TaskCard[], now = new Date()): ProjectTotal
   return { ...t, estimatedHours: Math.round(hours * 100) / 100, percent: doneShare(t.completed, t.total) }
 }
 
+/** Open tasks that are late, and those coming due within the week, soonest first. */
+export function attention<T extends TaskCard>(tasks: T[], now = new Date()) {
+  const overdue: T[] = []
+  const upcoming: T[] = []
+  for (const task of tasks) {
+    if (task.archived_at || task.completed_at || !task.due_date) continue
+    const days = differenceInCalendarDays(parseISO(task.due_date), now)
+    if (days < 0) overdue.push(task)
+    else if (days <= UPCOMING_DAYS) upcoming.push(task)
+  }
+  const soonest = (a: T, b: T) => a.due_date!.localeCompare(b.due_date!) || a.number - b.number
+  return { overdue: overdue.sort(soonest), upcoming: upcoming.sort(soonest) }
+}
+
 export function sprintProgress(tasks: TaskCard[], sprint: Pick<Sprint, 'id'>) {
   const own = tasks.filter((t) => t.sprint_id === sprint.id && !t.archived_at)
   const completed = own.filter((t) => t.completed_at).length

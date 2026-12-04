@@ -71,7 +71,7 @@ Never disable row level security to fix a bug. Fix the policy and add a test.
 | Spreadsheet formula injection             | Exported CSV cells that look like formulas are neutralised                                                                            |
 | Invitation misuse                         | Only a hash of the token is stored; tied to the invited, confirmed address; single use; expires in 7 days; revocable                  |
 | Losing workspace ownership                | One-owner index, deferred trigger, owner cannot be removed or demoted                                                                 |
-| Upload abuse                              | Private bucket, 10 MB limit, MIME allow-list, path must match workspace, project and task                                             |
+| Upload abuse                              | Private bucket, size and type limits, strict paths, and a server check before others can read a file                                  |
 | Unauthorized live updates                 | Private channels authorised by policies; change events filtered by RLS                                                                |
 | Request abuse                             | Per-instance limits on server routes; database caps (50 invitations per workspace per day, 20 owned workspaces); Supabase Auth limits |
 | Information exposure                      | Friendly error messages; logs contain no passwords, tokens or message contents                                                        |
@@ -82,9 +82,22 @@ Attachments are private. The app asks for a signed link that lasts 60 seconds wh
 workspace logos are in a separate public bucket limited to PNG, JPEG and WebP up to 2 MB: anyone with the exact link can
 view them, so do not use sensitive images there.
 
-Before uploading, the app checks that the first bytes of a file match its declared type. This stops mistakes and
-renamed files, but it runs in the browser, so it is not a defence against a determined attacker. The bucket's size and
-type limits are the server-side control.
+New attachments go through these controls (migration `20261204143000_attachment_verification`):
+
+1. **Upload:** the bucket limits size and type; the path must be workspace, project, task and a file name, in a project
+   the person can edit, and must not already belong to a record.
+2. **Waiting:** a new record is `pending`. Only the uploader can read the file.
+3. **Check:** the server downloads it with the secret key and compares extension, declared type, stored type, size and
+   first bytes (text must be valid UTF-8 without control bytes). A mismatch removes record and file. Only the server
+   can mark a file `passed`.
+4. **Reading:** files with a record follow that record's permissions; files without one are readable only by their
+   owner or a project manager. Guessing a path gets nothing.
+5. **Showing:** only checked images and PDFs are previewed. HTML, SVG and script are not accepted types.
+
+The browser runs the same checks first, but only to give a quick message. Uploads that never got a record are removed by
+the daily job after a day. Files uploaded before this change are marked `legacy`: usable as before, never checked.
+
+These checks stop mislabelled files. They **do not** show that a file is free of malware.
 
 When rows that own files are deleted, the files are queued and removed by the maintenance job.
 
@@ -122,7 +135,7 @@ TypeScript 7, Vitest 5.
 ## Not covered yet
 
 - No multi-factor sign-in in the interface.
-- Uploaded files are not scanned for malware.
+- Uploaded files are not scanned for malware. The server checks type and first bytes only.
 - Styles are still allowed inline by the Content Security Policy.
 - Server-route rate limits do not coordinate across serverless instances.
 - No external penetration test. The database tests cover the permission rules listed in [TESTING.md](TESTING.md).

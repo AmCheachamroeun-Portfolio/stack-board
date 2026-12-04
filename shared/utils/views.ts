@@ -6,8 +6,8 @@ export interface ViewSettings {
   group: GroupKey
 }
 
-const SORTS: SortKey[] = ['manual', 'priority', 'due', 'created', 'title']
-const GROUPS: GroupKey[] = ['none', 'status', 'priority', 'assignee', 'type', 'due']
+const SORTS: SortKey[] = ['manual', 'priority', 'due', 'created', 'title', 'milestone']
+const GROUPS: GroupKey[] = ['none', 'status', 'priority', 'assignee', 'type', 'due', 'milestone']
 
 /** Stored settings may come from an older version of the app, so every part is checked before use. */
 export function readView(stored: unknown): ViewSettings {
