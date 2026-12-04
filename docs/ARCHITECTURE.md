@@ -70,6 +70,67 @@ In plain words: the timeline draws the tasks the board already loaded as bars on
 - Database permissions decide who may change dates; hiding the handles from viewers is only a convenience.
 - Filters, sorting and grouping are the ones the other views use. With manual sorting, rows go from the earliest date.
 
+## Milestones
+
+In plain words: a milestone is a dated goal; its progress is counted from the tasks under it, never typed in.
+
+- Milestones arrive with the board (`get_board`), and each task card carries `milestone_id`. Progress is worked out in
+  the browser by `shared/utils/milestones.ts` from the tasks already loaded, so it adds no request and cannot go stale.
+- Completion is marked by a person. A milestone with open tasks can be completed, after a confirmation.
+- Only a task that is not archived counts. With no tasks there is no percentage. 100% is shown only when none is open.
+- Dated milestones are marked on the project timeline (markers closer than 18 pixels are joined) and calendar. They
+  are changed on the Milestones tab; dragging does not move them.
+- Other open tabs and people are told through the project's broadcast channel; the table is not in the realtime
+  publication.
+- Not included: a copy of milestones when a project is duplicated, and a milestone on the next occurrence of a
+  repeating task.
+
+## Project overview
+
+In plain words: the overview shows two different things side by side. **Status** is what a project manager says about
+the project. **Progress** is what can be counted from its tasks. Neither changes the other.
+
+- Status is one of On track, At risk, Off track, On hold or Completed, or not set, with an optional explanation. The
+  database allows only project managers to write it and records who and when itself. The activity log notes the change
+  without copying the explanation. A duplicated project starts without a status.
+- Totals, milestone and sprint progress and estimated hours are worked out by `shared/utils/overview.ts` and
+  `milestones.ts` from the tasks already on the board. Archived tasks are left out. A task without an estimate is
+  counted as missing one, not as zero hours.
+- Tracked hours come from `get_project_time` (finished entries only); recent activity is the 15 newest log entries.
+- There is no calculated health score.
+
+## Workload and capacity
+
+In plain words: the Workload page sets the hours each person has against the work still assigned to them. It is a
+planning aid, not a measure of anyone's performance, and there are no scores or rankings.
+
+It is at **Workload** in the sidebar (the whole workspace) and in a project's tabs (that project only). The rules live
+in `shared/utils/workload.ts`:
+
+1. Planning looks forward: capacity and remaining work are counted from today to the end of the period.
+2. A task's remaining effort is its estimate less all time logged on it, never below zero.
+3. That effort is split equally between the assignees, so a shared task is counted once in total.
+4. Each share is spread evenly over the person's available days from today (or the start date, if later) to the due
+   date. If none of those days is available, it all goes on the due date. Overdue work goes on the first available day
+   within a week from today, otherwise on today, so it cannot drift out of sight during leave.
+5. Work without a due date cannot be placed on a day and is listed separately.
+6. A task without an estimate is never counted as zero hours: it is counted as unestimated and shown as such.
+
+**Capacity.** The workspace default is 40 hours over Monday to Friday. Owners and admins can change it, give one person
+other hours or working days, and record periods with different hours (leave, part time). Those periods deliberately
+have no reason field. They only affect working days; where two overlap, the lower figure applies. A project manager can
+set the share of a person's time reserved for that project; it limits capacity only in the project's own view.
+
+**Reading it.** A person is over capacity when the planned hours exceed the available hours for the whole period, and
+near capacity from 85%. Single days or weeks that are over are named next to the total even when the period as a whole
+fits. **Details** lists the reasons and the tasks. Periods longer than 31 days are shown by week; the limit is six
+months.
+
+**Data.** `get_workload` returns everything for one page in one request. It runs with the reader's own permissions, so
+someone who cannot see a restricted project does not see its tasks or hours in the totals. Filtering by status,
+priority or milestone compares only the matching work with the whole capacity. The page refetches when opened or when
+settings change; it does not update live, and its speed with a large workspace has not been measured.
+
 ## Time tracking
 
 In plain words: starting a timer saves one start time; the counting happens on your screen.

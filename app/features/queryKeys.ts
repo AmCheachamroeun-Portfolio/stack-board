@@ -27,6 +27,8 @@ export const queryKeys = {
   views: family<[projectId: unknown]>('views'),
   archived: family<[projectId: unknown]>('archived'),
   templates: family<[workspaceId: unknown]>('task-templates'),
+  activity: family<[projectId: unknown, stamp: unknown]>('project-activity'),
+  workload: family<[workspaceId: unknown, from: unknown, to: unknown, projectId: unknown]>('workload'),
   analytics: family<[projectId: unknown, stamp: unknown]>('analytics'),
   burndown: family<[sprintId: unknown, stamp: unknown]>('burndown'),
 

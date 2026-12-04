@@ -38,6 +38,12 @@ erDiagram
   workspaces ||--o{ task_templates : offers
   projects |o--o{ task_templates : "or one project"
   tasks ||--o{ task_watchers : "followed by"
+  projects ||--o{ milestones : "aims for"
+  milestones |o--o{ tasks : gathers
+  workspaces ||--o| workspace_capacity : "default hours"
+  workspace_members ||--o| member_capacity : adjusts
+  projects ||--o{ project_allocations : "shares of time"
+  workspace_members ||--o{ availability_exceptions : "different hours"
 ```
 
 Also: `project_favorites`, `project_visits` and `saved_views` (per person), `task_recurrences` (one repeat rule on the
@@ -48,7 +54,7 @@ open occurrence of a task), and `storage_deletion_queue` (files waiting to be re
 | Rule                                                                                  | How                                                   |
 | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | A workspace always has exactly one owner                                              | Unique partial index and a deferred trigger           |
-| A task's column, sprint, parent and labels belong to the same project                 | Composite foreign keys                                |
+| A task's column, sprint, milestone, parent and labels belong to the same project      | Composite foreign keys                                |
 | One active sprint per project                                                         | Unique partial index                                  |
 | No dependency or subtask cycles                                                       | Triggers, serialised with advisory locks              |
 | Task numbers are unique and sequential                                                | Counter updated under a row lock in `create_task`     |
@@ -62,6 +68,8 @@ open occurrence of a task), and `storage_deletion_queue` (files waiting to be re
 | A development link is a real GitHub address; its kind and repository are read from it | Trigger; those columns are not writable               |
 | A stored task template can always be used                                             | Typed list columns with the same limits as real tasks |
 | You can only follow a task as yourself, and leaving a workspace ends your follows     | Column grants, policy and a trigger                   |
+| An archived milestone keeps its tasks but takes no new ones                           | Trigger                                               |
+| The database records when a milestone was completed or archived                       | Trigger; the time sent by a client is ignored         |
 
 Rich text is stored as editor JSON, never as HTML.
 
@@ -69,7 +77,7 @@ Rich text is stored as editor JSON, never as HTML.
 
 **Reading** (run with the caller's permissions): `get_context`, `get_members`, `list_projects`, `get_board`,
 `get_task`, `get_task_cards`, `get_my_tasks`, `get_home`, `get_analytics`, `get_burndown`, `search_workspace`,
-`get_task_time`, `get_my_time`, `get_project_time`.
+`get_task_time`, `get_my_time`, `get_project_time`, `get_workload`.
 
 One read is different: `get_active_timer` runs with elevated rights, so a person can still see and stop their own timer
 after losing access to its project. It returns only their own timer, and hides the task's name if they may no longer
@@ -86,6 +94,7 @@ read it.
 | Sprints        | `start_sprint`, `complete_sprint`                                                                                             |
 | Added          | `ensure_account` (repairs only the caller), `create_project_from_template`, `import_tasks` (1–200 rows, all or none)          |
 | Time           | `start_timer`, `stop_timer`                                                                                                   |
+| Capacity       | `set_workspace_capacity`, `set_member_capacity`, `set_project_allocation`                                                     |
 | Task templates | `create_task_from_template`, `save_task_as_template`                                                                          |
 | System         | `prepare_account_deletion`, `run_deadline_notifications` (not callable by signed-in users)                                    |
 
@@ -129,10 +138,13 @@ Files in `supabase/migrations`, applied in order:
 | `…04110000_task_templates`            | Task templates                                                 |
 | `…04120000_watcher_notification_type` | One new notification kind (its own file: Postgres requires it) |
 | `…04121000_task_watchers`             | Following tasks, two notification settings, wider notices      |
+| `…04130000_milestones`                | Milestones, a milestone on each task, board and card reads     |
+| `…04131000_project_health`            | Manually set project status, explanation, who and when         |
+| `…04132000_capacity`                  | Capacity settings, project shares, availability, workload read |
 
-The first seven are applied to the hosted project. Whether the four `20261203120…` files have been applied since is not
-known here; `pnpm exec supabase migration list --remote` shows it. The five `20261204…` files are new. Rollback scripts
-for every file after the first seven, except the one-line notification kind, are in `supabase/rollback/`; see
+The sixteen files up to `20261204121000` have been applied to the hosted project; `20261204130000` and later are new
+(`pnpm exec supabase migration list --remote` shows what is waiting). Rollback scripts for every file after the first
+seven, except the one-line notification kind, are in `supabase/rollback/`; see
 [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database).
 
 To change the schema:

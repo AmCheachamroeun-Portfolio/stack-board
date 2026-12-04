@@ -8,6 +8,26 @@ December 2026. Status words used below:
 
 Nothing here is live until the migrations are applied and the code is deployed.
 
+## 4 December: planning round
+
+| Change                                                                                                               | Status                        |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Milestones: create, assign, add tasks, complete, archive; progress; timeline and calendar markers; filter            | Verified against the stand-in |
+| Project overview: a status a project manager sets, next to progress counted from tasks, with dates, people, activity | Verified against the stand-in |
+| Workload and capacity: hours available against work assigned, by day or week, for a workspace or a project           | Verified against the stand-in |
+| A test that every database call matches a function in the migrations                                                 | Verified (unit test)          |
+
+All three need new migrations that are not applied to the hosted database.
+
+Limits worth knowing:
+
+- Milestones are not copied when a project is duplicated, a repeating task's next occurrence gets none, they do not
+  update live, and they cannot yet be set from the new-task box, table columns, bulk actions or CSV import.
+- The overview has no calculated health score, does not show status on the project list, and its tracked hours exclude
+  running timers. It shows no approvals because approvals do not exist.
+- Workload splits shared tasks equally, does not update live, and counts only projects the reader can see. Setting
+  workspace and personal hours through the interface is covered by database tests, not a browser test.
+
 ## 4 December: feature round
 
 | Change                                                                                                                  | Status                        |
@@ -72,30 +92,30 @@ analytics, archive with undo, duplicating tasks and projects, copying a task lin
 saved views and repeating tasks.
 
 The timeline shows the tasks matching the current filters, grouped and sorted like the list. It marks today, overdue
-tasks and dependencies whose dates clash, lists tasks without dates separately, and is read-only for viewers. It needs
-no database change. Milestones are not part of it: they need a new column. It was verified against the stand-in
+tasks and dependencies whose dates clash, lists tasks without dates separately, and is read-only for viewers. It was verified against the stand-in
 backend, not real Supabase, and its speed on very large projects was not measured.
 
 ## Deferred, and why
 
-The 4 December request was larger than one round. The four items above were finished and tested; the rest was not
-started. Order and open decisions are in the [roadmap](<knowledge-base/Roadmap/Improvement Roadmap.md>).
+The latest request covered far more than one round can finish and test properly. Milestones, the project overview and
+workload were completed; the rest was not started. Order and open decisions are in the
+[roadmap](<knowledge-base/Roadmap/Improvement Roadmap.md>).
 
-| Item                                                                            | Where it stands                                                                            |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Workload and capacity view                                                      | Not started. Analytics already counts open work per person                                 |
-| Milestones, project overview with a health setting                              | Not started                                                                                |
-| Custom fields, and defaults for them in task templates                          | Not started; the largest remaining data change                                             |
-| Timeline and Calendar improvements                                              | Not started; the existing views are unchanged                                              |
-| Moving a task to another project                                                | Not started. The new tables already follow a task if its project changes                   |
-| More bulk actions                                                               | Not started. The table already changes status, priority, assignee and sprint, and archives |
-| Reminders, approvals, automation rules                                          | Not started                                                                                |
-| More notification and activity work                                             | Only the followed-task notices were added                                                  |
-| Recently viewed tasks, dashboard customisation, search and command palette work | Not started. Recent projects already exist                                                 |
-| Installable app, English and Khmer                                              | Not started                                                                                |
-| Attachment hardening (server-side content checks)                               | Not started; checks still run in the browser                                               |
-| Task panel, Kanban and project template refinements; wider interface polish     | Not started                                                                                |
-| GitHub status sync, webhooks, automatic linking                                 | Evaluated: optional, and needs a GitHub App only you can create                            |
+| Item                                                  | Where it stands                                                                                 |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Custom fields, and defaults for them in templates     | Not started; the largest remaining data change                                                  |
+| Moving a task to another project                      | Not started                                                                                     |
+| More bulk actions                                     | Not started. The table already changes status, priority, assignee, sprint; archives             |
+| Reminders, approvals                                  | Not started                                                                                     |
+| Recently viewed tasks                                 | Not started. Recent projects already exist                                                      |
+| Dashboard widgets, workspace timeline, weekly summary | Not started                                                                                     |
+| Saving a project as a template                        | Not started. Built-in templates and duplicating a project already exist                         |
+| Automation rules, installable app, English and Khmer  | Not started                                                                                     |
+| Time tracking refinements                             | Not started. Long lists are cut without saying so (see Known Issues); totals include everything |
+| Server-side attachment checks                         | Not started; checks still run in the browser                                                    |
+| Large-project speed, live-update hardening            | Not started this round; nothing new was measured                                                |
+| Interface polish, mobile and accessibility pass       | Only the new screens were checked, at desktop and 390 px; no accessibility audit                |
+| GitHub status sync, webhooks, automatic linking       | Evaluated: optional, and needs a GitHub App only you can create                                 |
 
 ## Evaluated only
 

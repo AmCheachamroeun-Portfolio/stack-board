@@ -302,6 +302,68 @@ export type Database = {
           },
         ]
       }
+      milestones: {
+        Row: {
+          archived_at: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          name: string
+          owner_id: string | null
+          project_id: string
+          target_date: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name: string
+          owner_id?: string | null
+          project_id: string
+          target_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name?: string
+          owner_id?: string | null
+          project_id?: string
+          target_date?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestones_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestones_owner_id_fkey"
+            columns: ["owner_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestones_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           auto_follow: boolean
@@ -761,6 +823,10 @@ export type Database = {
           created_by: string | null
           description: string
           due_date: string | null
+          health: string | null
+          health_note: string
+          health_updated_at: string | null
+          health_updated_by: string | null
           icon: string
           id: string
           key: string
@@ -781,6 +847,10 @@ export type Database = {
           created_by?: string | null
           description?: string
           due_date?: string | null
+          health?: string | null
+          health_note?: string
+          health_updated_at?: string | null
+          health_updated_by?: string | null
           icon?: string
           id?: string
           key: string
@@ -800,6 +870,10 @@ export type Database = {
           created_by?: string | null
           description?: string
           due_date?: string | null
+          health?: string | null
+          health_note?: string
+          health_updated_at?: string | null
+          health_updated_by?: string | null
           icon?: string
           id?: string
           key?: string
@@ -816,6 +890,12 @@ export type Database = {
           {
             foreignKeyName: "projects_created_by_fkey"
             columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_health_updated_by_fkey"
+            columns: ["health_updated_by"]
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -1082,6 +1162,7 @@ export type Database = {
           due_date: string | null
           estimate_hours: number | null
           id: string
+          milestone_id: string | null
           number: number
           parent_task_id: string | null
           position: number
@@ -1110,6 +1191,7 @@ export type Database = {
           due_date?: string | null
           estimate_hours?: number | null
           id?: string
+          milestone_id?: string | null
           number: number
           parent_task_id?: string | null
           position: number
@@ -1137,6 +1219,7 @@ export type Database = {
           due_date?: string | null
           estimate_hours?: number | null
           id?: string
+          milestone_id?: string | null
           number?: number
           parent_task_id?: string | null
           position?: number
@@ -1164,6 +1247,12 @@ export type Database = {
             columns: ["created_by"]
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_milestone_fkey"
+            columns: ["milestone_id", "project_id"]
+            referencedRelation: "milestones"
+            referencedColumns: ["id", "project_id"]
           },
           {
             foreignKeyName: "tasks_parent_task_id_project_id_fkey"
@@ -1232,6 +1321,179 @@ export type Database = {
             columns: ["user_id"]
             referencedRelation: "profiles"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_capacity: {
+        Row: {
+          updated_at: string
+          updated_by: string | null
+          weekly_hours: number
+          working_days: number[]
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          updated_at?: string
+          updated_by?: string | null
+          weekly_hours?: number
+          working_days?: number[]
+          workspace_id: string
+        }
+        Update: {
+          updated_at?: string
+          updated_by?: string | null
+          weekly_hours?: number
+          working_days?: number[]
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_capacity_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_capacity_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_capacity: {
+        Row: {
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          weekly_hours: number | null
+          working_days: number[] | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+          weekly_hours?: number | null
+          working_days?: number[] | null
+          workspace_id: string
+        }
+        Update: {
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+          weekly_hours?: number | null
+          working_days?: number[] | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_capacity_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_capacity_workspace_id_user_id_fkey"
+            columns: ["workspace_id", "user_id"]
+            referencedRelation: "workspace_members"
+            referencedColumns: ["workspace_id", "user_id"]
+          },
+        ]
+      }
+      project_allocations: {
+        Row: {
+          percent: number
+          project_id: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          percent: number
+          project_id: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          percent?: number
+          project_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_allocations_project_id_workspace_id_fkey"
+            columns: ["project_id", "workspace_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id", "workspace_id"]
+          },
+          {
+            foreignKeyName: "project_allocations_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_allocations_workspace_id_user_id_fkey"
+            columns: ["workspace_id", "user_id"]
+            referencedRelation: "workspace_members"
+            referencedColumns: ["workspace_id", "user_id"]
+          },
+        ]
+      }
+      availability_exceptions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          end_date: string
+          hours_per_day: number
+          id: string
+          start_date: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          end_date: string
+          hours_per_day?: number
+          id?: string
+          start_date: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          end_date?: string
+          hours_per_day?: number
+          id?: string
+          start_date?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "availability_exceptions_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "availability_exceptions_workspace_id_user_id_fkey"
+            columns: ["workspace_id", "user_id"]
+            referencedRelation: "workspace_members"
+            referencedColumns: ["workspace_id", "user_id"]
           },
         ]
       }
@@ -1615,6 +1877,22 @@ export type Database = {
         Returns: Json
       }
       get_task_time: { Args: { p_task: string }; Returns: Json }
+      get_workload: {
+        Args: { p_from: string; p_project?: string; p_to: string; p_workspace: string }
+        Returns: Json
+      }
+      set_member_capacity: {
+        Args: { p_user: string; p_weekly_hours?: number; p_working_days?: number[]; p_workspace: string }
+        Returns: undefined
+      }
+      set_project_allocation: {
+        Args: { p_percent?: number; p_project: string; p_user: string }
+        Returns: undefined
+      }
+      set_workspace_capacity: {
+        Args: { p_weekly_hours: number; p_working_days: number[]; p_workspace: string }
+        Returns: undefined
+      }
       save_task_as_template: {
         Args: { p_name: string; p_task: string; p_workspace_wide?: boolean }
         Returns: {

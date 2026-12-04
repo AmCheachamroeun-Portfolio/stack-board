@@ -1,6 +1,6 @@
 // A namespace import lets the bundler drop the parts of Zod that these schemas never touch.
 import * as z from 'zod'
-import { COLORS, ENTITY_ICONS } from '../constants'
+import { COLORS, ENTITY_ICONS, PROJECT_HEALTH } from '../constants'
 import { toLines } from '../utils/templates'
 
 // Compiling validators at run time needs eval, which the page's content security policy refuses.
@@ -72,6 +72,51 @@ export const templateSchema = z.object({
   checklist: lines(50, 300, 'checklist item'),
   subtasks: lines(30, 200, 'subtask'),
 })
+
+export const milestoneSchema = z.object({
+  name: z.string().trim().min(1, 'Name the milestone').max(80, 'Keep names under 80 characters'),
+  description: z.string().trim().max(2000, 'Keep descriptions under 2,000 characters'),
+  targetDate: z.string().transform((v) => v || null),
+  ownerId: z.string().transform((v) => v || null),
+})
+
+export const healthSchema = z.object({
+  health: z.enum(['', ...PROJECT_HEALTH.map((h) => h.value)]).transform((v) => v || null),
+  note: z.string().trim().max(1000, 'Keep the explanation under 1,000 characters'),
+})
+
+const hoursField = (max: number, message: string) =>
+  z
+    .union([z.string(), z.number()])
+    .transform((v) => String(v).trim())
+    .pipe(z.string().min(1, message))
+    .transform(Number)
+    .pipe(z.number(message).min(0, message).max(max, message))
+
+export const capacitySchema = z
+  .object({
+    hours: hoursField(168, 'Enter weekly hours from 0 to 168'),
+    days: z.array(z.number().int().min(1).max(7)).min(1, 'Choose at least one working day'),
+  })
+  .refine((v) => v.hours <= 24 * v.days.length, { path: ['hours'], message: 'That is more than 24 hours a day' })
+
+export const allocationSchema = z.object({
+  percent: hoursField(100, 'Enter a whole number from 0 to 100').pipe(
+    z.number().int('Enter a whole number from 0 to 100'),
+  ),
+})
+
+export const availabilitySchema = z
+  .object({
+    from: z.string().min(1, 'Choose a first day'),
+    to: z.string().min(1, 'Choose a last day'),
+    hours: hoursField(24, 'Enter hours per day from 0 to 24'),
+  })
+  .refine((v) => !v.from || !v.to || v.to >= v.from, { path: ['to'], message: 'The last day is before the first' })
+  .refine((v) => !v.from || !v.to || Date.parse(v.to) - Date.parse(v.from) <= 366 * 86_400_000, {
+    path: ['to'],
+    message: 'Keep one entry within a year',
+  })
 
 export const invitationSchema = z.object({
   workspaceId: z.uuid(),

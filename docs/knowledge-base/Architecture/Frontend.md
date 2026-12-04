@@ -20,6 +20,7 @@ Nuxt 4 single-page app (`ssr: false`), Vue 3, strict TypeScript, Tailwind CSS 4,
 | Dragging                  | `app/components/board/KanbanBoard.vue`                    |
 | Cache keys                | `app/features/queryKeys.ts`                               |
 | Timers and time reports   | `app/features/time/queries.ts`                            |
+| Workload rules            | `shared/utils/workload.ts`                                |
 
 ## Loading
 

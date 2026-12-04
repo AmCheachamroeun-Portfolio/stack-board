@@ -1,3 +1,7 @@
+import { PROJECT_HEALTH } from '#shared/constants'
+
+const healthLabel = (value: string) => PROJECT_HEALTH.find((h) => h.value === value)?.label ?? value
+
 /** Human wording for activity records written by database triggers. */
 export function activityText(action: string, input: unknown) {
   const meta = (input ?? {}) as Record<string, unknown>
@@ -20,6 +24,14 @@ export function activityText(action: string, input: unknown) {
     'link.removed': `unlinked ${value('link')}${task ? ` from ${task}` : ''}`,
     'sprint.started': `started ${value('sprint')}`,
     'sprint.completed': `completed ${value('sprint')}`,
+    'project.health': meta.health ? `marked the project ${healthLabel(value('health'))}` : 'cleared the project status',
+    'milestone.created': `added the milestone ${value('milestone')}`,
+    'milestone.updated': `changed the ${(meta.fields as string[] | undefined)?.join(', ')} of the milestone ${value('milestone')}`,
+    'milestone.completed': `completed the milestone ${value('milestone')}`,
+    'milestone.reopened': `reopened the milestone ${value('milestone')}`,
+    'milestone.archived': `archived the milestone ${value('milestone')}`,
+    'milestone.restored': `restored the milestone ${value('milestone')}`,
+    'milestone.deleted': `deleted the milestone ${value('milestone')}`,
   }
   return phrases[action] ?? action
 }

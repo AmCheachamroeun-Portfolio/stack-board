@@ -22,20 +22,26 @@ role. Task work in archived projects and workspaces is read-only.
 
 ### Newer tables
 
-| Data                                | Who can read it                | Who can change it                                              |
-| ----------------------------------- | ------------------------------ | -------------------------------------------------------------- |
-| Development links                   | Anyone who can see the project | Editors of the project                                         |
-| Project repositories                | Anyone who can see the project | Project managers                                               |
-| Time entries, including their notes | Anyone who can see the project | Only the author edits; the author or a project manager deletes |
-| Project task templates              | Anyone who can see the project | Editors of the project                                         |
-| Workspace task templates            | Workspace members              | Owners and admins                                              |
-| Follows                             | Anyone who can see the project | Only yourself; viewers may follow                              |
+| Data                                 | Who can read it                | Who can change it                                              |
+| ------------------------------------ | ------------------------------ | -------------------------------------------------------------- |
+| Development links                    | Anyone who can see the project | Editors of the project                                         |
+| Project repositories                 | Anyone who can see the project | Project managers                                               |
+| Time entries, including their notes  | Anyone who can see the project | Only the author edits; the author or a project manager deletes |
+| Project task templates               | Anyone who can see the project | Editors of the project                                         |
+| Workspace task templates             | Workspace members              | Owners and admins                                              |
+| Follows                              | Anyone who can see the project | Only yourself; viewers may follow                              |
+| Milestones                           | Anyone who can see the project | Editors of the project                                         |
+| Project status and explanation       | Anyone who can see the project | Project managers                                               |
+| Weekly hours and different-hour days | Workspace members              | Owners and admins                                              |
+| A person's share for a project       | Anyone who can see the project | Project managers                                               |
 
 - Only `github.com` addresses are accepted. The database rebuilds the address and reads its kind and repository itself;
   links open in a new tab without access to the page they came from. Nothing is fetched from GitHub.
 - Timers start and stop only through functions that use the server's clock. A timer stops when its owner loses access.
 - Using a template from somewhere it is not offered gives the same refusal as one that does not exist.
 - Notices go only to people who can still see the project.
+- Workload totals are gathered with the reader's own permissions, so hidden projects are not counted. Days with
+  different hours store dates and a number only, with no reason.
 
 ## Layers
 

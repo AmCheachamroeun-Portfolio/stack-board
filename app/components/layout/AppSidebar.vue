@@ -6,6 +6,7 @@ import {
   CircleCheckBig,
   Clock,
   Folder,
+  Gauge,
   House,
   LogOut,
   Monitor,
@@ -180,6 +181,14 @@ function openSearch() {
         :aria-current="current('/time')"
         :title="collapsed ? 'Time' : undefined"
         ><Clock /><span :class="collapsed && 'sr-only'">Time</span></NuxtLink
+      >
+      <NuxtLink
+        to="/workload"
+        data-nav
+        :class="[item, collapsed && 'justify-center']"
+        :aria-current="current('/workload')"
+        :title="collapsed ? 'Workload' : undefined"
+        ><Gauge /><span :class="collapsed && 'sr-only'">Workload</span></NuxtLink
       >
       <NuxtLink
         to="/inbox"

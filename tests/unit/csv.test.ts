@@ -47,7 +47,7 @@ describe('CSV', () => {
       story_points: 3,
       label_ids: ['l1'],
     })
-    expect(preview.ignored).toEqual(['Key', 'Assignees', 'Sprint', 'Completed at'])
+    expect(preview.ignored).toEqual(['Key', 'Assignees', 'Sprint', 'Completed at', 'Milestone'])
   })
   it('reports every problem with its row number', () => {
     const preview = readImport('Title,Status,Due date,Points,Labels\n,Nowhere,2026-02-30,500,Nope', board)

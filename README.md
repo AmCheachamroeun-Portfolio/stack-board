@@ -11,8 +11,8 @@ Technically: a Nuxt 4 single-page app backed by Supabase (PostgreSQL, Auth, Stor
 server routes for the jobs that must not run in a browser.
 
 > **Verification status.** Unit, server, database and browser tests pass locally, but the database tests ran on plain
-> PostgreSQL and the browser tests against a temporary stand-in for Supabase. GitHub links, time tracking, task
-> templates and followers need five new migrations, and nothing has been verified on real Supabase. See
+> PostgreSQL and the browser tests against a temporary stand-in for Supabase. Milestones, project status and workload
+> need three new migrations. The latest work has not been verified on real Supabase. See
 > [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Features
@@ -24,8 +24,8 @@ server routes for the jobs that must not run in a browser.
 | Projects       | Task keys such as `WEB-012`, favourites, duplicate, archive, restore, delete, workspace-wide or restricted visibility                                             |
 | Board          | Custom columns with colours, work-in-progress limits and collapsing; drag and drop with mouse or touch; keyboard moves                                            |
 | Tasks          | Side panel with its own link, rich-text description, assignees, labels, priority, dates, estimates, subtasks, checklists, dependencies, attachments and activity  |
-| Views          | Board, List, Table (sorting, column choice, bulk edits), Calendar, Timeline and My Tasks                                                                          |
-| Agile          | Backlog, sprints, story points, epics and a burndown chart built from recorded history                                                                            |
+| Views          | Overview, Board, List, Table (sorting, column choice, bulk edits), Calendar, Timeline, Milestones and My Tasks                                                    |
+| Planning       | Backlog, sprints, story points, epics, a burndown chart, milestones, a project status set by a person, and workload against capacity                              |
 | Time           | One running timer per person, manual entries, a **My time** page, tracked time against estimates and per project                                                  |
 | Development    | Paste links to GitHub issues, pull requests, commits, branches and releases onto tasks; list a project's repositories                                             |
 | Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, following tasks, notification inbox, optional email                                          |
@@ -154,11 +154,11 @@ Hosted databases are targeted only with `--remote`, for example `pnpm exec supab
 
 ## Known limitations
 
-- Not yet verified on a real Supabase stack with the new migrations, or on the live site.
+- The latest work is not verified on a real Supabase stack or on the live site.
 - GitHub links are addresses you paste. Nothing is read from GitHub, so a link does not show whether a pull request was
   merged.
 - Time can be edited only by the person who logged it; project managers can delete it. There is no approval or billing.
-- No milestones, custom fields, reminders, approvals, automation or installable app yet. See the
+- No custom fields, moving tasks between projects, reminders, approvals, automation or installable app yet. See the
   [roadmap](<docs/knowledge-base/Roadmap/Improvement Roadmap.md>).
 - The interface is English only. A Khmer-capable font fallback exists, but there is no translation layer.
 - No offline mode and no error-tracking service.

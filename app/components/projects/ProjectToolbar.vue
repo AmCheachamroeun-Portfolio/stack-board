@@ -60,6 +60,23 @@ const filterMenu = computed<MenuItem[]>(() => [
         },
       ]
     : []),
+  ...(board.value.milestones?.length
+    ? [
+        {
+          label: 'Milestone',
+          children: [
+            { id: 'none', name: 'No milestone' },
+            ...board.value.milestones.filter((m) => !m.archived_at || m.id === filters.value.milestone),
+          ].map((m) => ({
+            label: m.name,
+            checked: filters.value.milestone === m.id,
+            onSelect: () => {
+              filters.value.milestone = filters.value.milestone === m.id ? null : m.id
+            },
+          })),
+        },
+      ]
+    : []),
   {
     label: 'Hide completed',
     checked: filters.value.hideCompleted,
@@ -114,12 +131,15 @@ const groupMenu = computed<MenuItem[]>(() =>
 const tabs = computed(
   () =>
     [
+      ['overview', 'Overview'],
       ['board', 'Board'],
       ['list', 'List'],
       ['table', 'Table'],
       ['calendar', 'Calendar'],
       ['timeline', 'Timeline'],
+      ...(board.value.milestones ? [['milestones', 'Milestones']] : []),
       ...(board.value.project.sprints_enabled ? [['backlog', 'Backlog']] : []),
+      ['workload', 'Workload'],
       ['analytics', 'Analytics'],
     ] as [string, string][],
 )

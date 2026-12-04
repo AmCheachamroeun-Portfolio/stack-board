@@ -276,6 +276,26 @@ const row = 'grid grid-cols-[6.5rem_1fr] items-center gap-2 min-h-8'
         </dd>
       </div>
     </template>
+    <div v-if="board.milestones?.length" :class="row">
+      <dt class="text-muted">Milestone</dt>
+      <dd>
+        <UiSelect
+          :model-value="task.milestone_id ?? ''"
+          :disabled="locked"
+          aria-label="Milestone"
+          class="w-full max-w-56"
+          @update:model-value="patch({ milestone_id: String($event) || null })"
+          ><option value="">None</option>
+          <option
+            v-for="m in board.milestones.filter((x) => !x.archived_at || x.id === task.milestone_id)"
+            :key="m.id"
+            :value="m.id"
+          >
+            {{ m.name }}{{ m.archived_at ? ' (archived)' : '' }}
+          </option></UiSelect
+        >
+      </dd>
+    </div>
     <div :class="row">
       <dt class="text-muted">Parent</dt>
       <dd>

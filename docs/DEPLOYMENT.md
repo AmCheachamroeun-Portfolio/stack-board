@@ -61,9 +61,8 @@ Preview deployments should use a separate Supabase project, not production.
 
 ## Updating the hosted database
 
-Seven migrations are known to be applied. Nine files come after them: four from 3 December, which may or may not have
-been applied since, and five from 4 December. `db push` applies whatever is still waiting, in order. None of them
-deletes or rewrites existing rows.
+The sixteen files up to `20261204121000` have been applied. `20261204130000` and later are new. `db push` applies
+whatever is still waiting, in order. None of them deletes or rewrites existing rows.
 
 | File                                       | What it does                                                        | If something is wrong                      |
 | ------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------ |
@@ -76,6 +75,9 @@ deletes or rewrites existing rows.
 | `20261204110000_task_templates`            | Task template table and two functions                               | Rollback deletes templates, not tasks      |
 | `20261204120000_watcher_notification_type` | Adds the `task_updated` notification kind                           | No rollback; an unused value is harmless   |
 | `20261204121000_task_watchers`             | Follower table; two settings columns; who gets notified             | Rollback deletes follows and those notices |
+| `20261204130000_milestones`                | Milestone table; a `milestone_id` column on tasks; wider reads      | Rollback deletes milestones, not tasks     |
+| `20261204131000_project_health`            | Four status columns on projects, a trigger and one grant            | Rollback deletes the statuses              |
+| `20261204132000_capacity`                  | Four capacity tables and four functions; existing tables unchanged  | Rollback deletes capacity settings         |
 
 They were tested on PostgreSQL 16 with a Supabase shim, not on real Supabase (which runs PostgreSQL 17 here).
 
@@ -115,10 +117,10 @@ select count(*) from public.workspaces
 ### 3. Apply
 
 ```bash
-pnpm exec supabase migration list --remote        # see which files are pending: nine, or five
+pnpm exec supabase migration list --remote        # see which files are pending
 pnpm exec supabase db push --remote --dry-run     # must list exactly those pending files
 pnpm exec supabase db push --remote
-pnpm exec supabase migration list --remote        # all sixteen applied
+pnpm exec supabase migration list --remote        # nothing left pending
 ```
 
 ### 4. Check
@@ -127,6 +129,8 @@ pnpm exec supabase migration list --remote        # all sixteen applied
 - Sign in; open Home and a board; create and move a task.
 - Project actions offers import and export; the toolbar offers saved views; a task shows **Repeats**.
 - A task shows **Development**, **Time** and **Followers**; project settings shows **Task templates**.
+- A project shows **Milestones**; **Overview** offers **Set status** to a project manager.
+- **Workload** in the sidebar lists people and their hours; an owner or admin sees **Capacity settings**.
 
 ### 5. Deploy the code
 
@@ -144,7 +148,9 @@ record it with `pnpm exec supabase migration repair --status reverted <version> 
 On a local copy, running the four 3 December scripts returned the schema to that of the original seven migrations, the
 original 51 permission tests passed, and the migrations applied again. Running the four 4 December scripts returned the
 schema to that of the eleven earlier migrations, apart from the added notification kind; the tests for those eleven
-passed, the migrations applied again and all 240 tests passed.
+passed, the migrations applied again and all 240 tests passed. The rollbacks for `20261204130000` and
+`20261204131000` and `20261204132000` were each run straight after their migration: the schema and the realtime publication came back
+identical, and the migration applied again.
 
 ## Releasing later changes
 

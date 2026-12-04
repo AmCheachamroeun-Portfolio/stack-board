@@ -25,6 +25,16 @@ export const TASK_TYPES: { value: TaskType; label: string }[] = [
   { value: 'improvement', label: 'Improvement' },
 ]
 
+/** A judgement a project manager records by hand. Progress is counted from tasks and shown separately. */
+export const PROJECT_HEALTH = [
+  { value: 'on_track', label: 'On track' },
+  { value: 'at_risk', label: 'At risk' },
+  { value: 'off_track', label: 'Off track' },
+  { value: 'on_hold', label: 'On hold' },
+  { value: 'completed', label: 'Completed' },
+] as const
+export type ProjectHealth = (typeof PROJECT_HEALTH)[number]['value']
+
 export const ROLE_LABELS: Record<Role, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer' }
 
 export const CATEGORY_LABELS: Record<ColumnCategory, string> = {

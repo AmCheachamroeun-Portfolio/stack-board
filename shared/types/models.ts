@@ -10,6 +10,7 @@ export type NotificationPreferences = Row<'notification_preferences'>
 export type Column = Row<'board_columns'>
 export type Label = Row<'labels'>
 export type Sprint = Row<'sprints'>
+export type Milestone = Row<'milestones'>
 export type ChecklistItem = Row<'checklist_items'>
 export type Comment = Row<'comments'>
 export type Attachment = Row<'attachments'>
@@ -68,6 +69,8 @@ export interface TaskCard {
   estimate_hours: number | null
   story_points: number | null
   sprint_id: string | null
+  /** Absent until the database has the milestones migration. */
+  milestone_id?: string | null
   parent_task_id: string | null
   completed_at: string | null
   archived_at: string | null
@@ -94,6 +97,8 @@ export interface Board {
   members: Member[]
   /** Absent until the database has the development-links migration. */
   repositories?: Repository[]
+  /** Absent until the database has the milestones migration. */
+  milestones?: Milestone[]
 }
 
 export type Repository = Pick<Row<'project_repositories'>, 'id' | 'url' | 'repo_owner' | 'repo_name'>

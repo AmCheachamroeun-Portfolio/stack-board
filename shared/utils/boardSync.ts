@@ -51,6 +51,7 @@ const EVENT_FIELDS = [
   'estimate_hours',
   'story_points',
   'sprint_id',
+  'milestone_id',
   'parent_task_id',
   'completed_at',
   'archived_at',

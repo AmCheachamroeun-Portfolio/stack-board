@@ -2,12 +2,12 @@
 
 ## Layers
 
-| Layer    | Tool                    | What it checks                                                                                                                                                                                                                                                                      | Command                 |
-| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, draggable list items, timeline dates, CSV, saved views, burndown, query keys, GitHub addresses, durations, templates, notice wording                                    | `pnpm test`             |
-| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                                                                                                                                | `pnpm test:integration` |
-| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import, development links, time tracking, task templates, followers                                                                                         | `pnpm test:db`          |
-| Browser  | Playwright              | Sign-in, invitations, live updates and reconnection, permissions, editing, dragging (also touch, filtered, sorted, limited), failed and concurrent moves, timeline, sprints, calendar, settings, account deletion, development links, timers, task templates, following, panel blur | `pnpm test:e2e`         |
+| Layer    | Tool                    | What it checks                                                                                                                                                                                                                                                                                                              | Command                 |
+| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, draggable list items, timeline dates, CSV, saved views, burndown, query keys, GitHub addresses, durations, templates, notice wording, milestones, overview totals, workload rules, database call signatures     | `pnpm test`             |
+| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                                                                                                                                                                        | `pnpm test:integration` |
+| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import, development links, time tracking, task templates, followers, milestones, project status, capacity                                                                                           | `pnpm test:db`          |
+| Browser  | Playwright              | Sign-in, invitations, live updates and reconnection, permissions, editing, dragging (also touch, filtered, sorted, limited), failed and concurrent moves, timeline, sprints, calendar, settings, account deletion, development links, timers, task templates, following, panel blur, milestones, project overview, workload | `pnpm test:e2e`         |
 
 ## Running the browser tests
 
@@ -32,6 +32,10 @@ points at the hosted project, stop it and use the local values first.
 
 Each test creates its own project. They also create accounts, so never point `E2E_BASE_URL` at production. To use an
 already installed Chrome, set `PLAYWRIGHT_CHROMIUM_PATH`.
+
+`tests/unit/rpcSignatures.test.ts` compares every database function the app calls with its definition in the
+migrations. It catches a renamed function or parameter before it reaches a database as `PGRST202`; it cannot tell
+whether a migration has been applied to a particular database.
 
 ## Continuous integration
 

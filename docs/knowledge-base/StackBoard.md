@@ -20,6 +20,7 @@ repeating. In Obsidian, open the `docs` folder as the vault. Never add keys, pas
 - [[Features/Projects|Projects]]
 - [[Features/Tasks|Tasks]]
 - [[Features/Time Tracking|Time Tracking]]
+- [[Features/Workload|Workload]]
 - [[Features/Collaboration|Collaboration]]
 - [[Features/Notifications|Notifications]]
 

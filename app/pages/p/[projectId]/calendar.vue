@@ -6,10 +6,11 @@ import listPlugin from '@fullcalendar/list'
 import FullCalendar from '@fullcalendar/vue3'
 import { CircleAlert } from '@lucide/vue'
 import { dueState, toDateKey } from '#shared/utils/dates'
+import { datedMilestones, milestoneState } from '#shared/utils/milestones'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 
-const { board, visible, tasks } = useProjectContext()
+const { projectId, board, visible, tasks } = useProjectContext()
 const ui = useUiStore()
 const panel = useTaskPanel()
 // Seven columns are unreadable on a phone, so narrow screens get an agenda list instead of the grid.
@@ -17,8 +18,21 @@ const narrow = window.matchMedia('(max-width: 640px)').matches
 const overdue = computed(() => visible.value.filter((t) => dueState(t) === 'overdue'))
 const undated = computed(() => visible.value.filter((t) => !t.due_date && !t.completed_at).length)
 
-const events = computed(() =>
-  visible.value
+const events = computed(() => [
+  ...datedMilestones(board.value.milestones, ui.view(projectId.value).filters.milestone).map((m) => {
+    const state = milestoneState(m)
+    return {
+      id: `milestone:${m.id}`,
+      title: `◆ Milestone: ${m.name}`,
+      start: m.target_date,
+      allDay: true,
+      // A target date is changed on the milestone itself, never by a stray drag.
+      editable: false,
+      rank: 0,
+      classNames: ['is-milestone', state === 'late' ? 'is-overdue' : '', state === 'completed' ? 'is-done' : ''],
+    }
+  }),
+  ...visible.value
     .filter((t) => t.due_date)
     .map((t) => {
       const state = dueState(t)
@@ -27,10 +41,11 @@ const events = computed(() =>
         title: `${state === 'overdue' ? '! ' : ''}${taskKey(board.value.project.key, t.number)} ${t.title}`,
         start: t.due_date!,
         allDay: true,
+        rank: 1,
         classNames: [state === 'overdue' ? 'is-overdue' : '', state === 'completed' ? 'is-done' : ''],
       }
     }),
-)
+])
 
 const options = computed<CalendarOptions>(() => ({
   plugins: [dayGridPlugin, interactionPlugin, listPlugin],
@@ -48,11 +63,15 @@ const options = computed<CalendarOptions>(() => ({
   eventDurationEditable: false,
   longPressDelay: 250,
   events: events.value,
+  // Milestones head their day, so "+ more" never hides one behind tasks.
+  eventOrder: 'rank,start,-duration,allDay,title',
   dateClick: (info) => {
     if (board.value.can_edit) ui.composer = { dueDate: info.dateStr }
   },
   eventClick: (info) => {
-    void panel.open(info.event.id)
+    const [kind, id] = info.event.id.split(':')
+    if (kind === 'milestone') void navigateTo({ path: `/p/${projectId.value}/milestones`, query: { m: id } })
+    else void panel.open(info.event.id)
   },
   eventDrop: (info) => {
     const task = board.value.tasks.find((t) => t.id === info.event.id)

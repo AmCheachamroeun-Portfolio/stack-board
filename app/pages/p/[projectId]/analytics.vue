@@ -114,7 +114,12 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           ></BarList>
         </section>
         <section :class="card">
-          <h2 class="mb-3 font-semibold">Open work per person</h2>
+          <div class="mb-3 flex items-center gap-2">
+            <h2 class="font-semibold">Open work per person</h2>
+            <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline"
+              >Plan capacity</NuxtLink
+            >
+          </div>
           <BarList v-if="workload.length" label="Open tasks per assignee" :rows="workload" />
           <p v-else class="text-xs text-subtle">No open task has an assignee.</p>
         </section>

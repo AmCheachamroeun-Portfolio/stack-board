@@ -13,15 +13,14 @@ Run commands from the project folder.
 - [ ] `pnpm dev` and click through the app. It works before the new migrations too, with the features that need them
       hidden or unavailable. If `.env` points at your hosted project, what you change there is real data
 
-## 2. Apply the new database migrations
+## 2. Apply the three new database migrations
 
-This changes your hosted database. Follow [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database) exactly.
+This changes your hosted database. Follow [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database) exactly. Waiting,
+in this order: `20261204130000_milestones`, `20261204131000_project_health`, `20261204132000_capacity`.
 
 - [ ] Back up first, and keep the backup outside the project folder
-- [ ] `pnpm exec supabase migration list --remote` — the five `20261204…` files are pending, and the four
-      `20261203120…` files too if you have not applied them yet
-- [ ] If the `20261203120…` files are pending, run the read-only preview queries
-- [ ] `pnpm exec supabase db push --remote --dry-run` — it must list exactly the pending files
+- [ ] `pnpm exec supabase migration list --remote` — exactly those three are pending
+- [ ] `pnpm exec supabase db push --remote --dry-run` — it must list exactly those three
 - [ ] `pnpm exec supabase db push --remote`
 - [ ] Run the checks after applying
 
@@ -89,6 +88,8 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] Save a task as a template, then create a task from it
 - [ ] Follow a task with the second account, change its due date with the first: one notice arrives
 - [ ] In Chrome, open a menu over the board: what is behind it is blurred
+- [ ] Create a milestone, add tasks to it and see it on the timeline; set a project status on **Overview**
+- [ ] Open **Workload**, change one person's hours, add days off, and check that a Viewer sees no settings button
 - [ ] Check on a phone and in Safari
 - [ ] Measure speed again ([PERFORMANCE.md](PERFORMANCE.md#cloud-request-times))
 

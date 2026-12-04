@@ -1,8 +1,17 @@
 <script setup lang="ts">
-import { CalendarRange, CircleAlert, ListTodo } from '@lucide/vue'
+import { CalendarRange, CircleAlert, ListTodo, Milestone as MilestoneIcon } from '@lucide/vue'
 import { useEventListener, useLocalStorage } from '@vueuse/core'
 import type { TaskCard } from '#shared/types/models'
 import { dueState, toDateKey } from '#shared/utils/dates'
+import {
+  clusterMarkers,
+  datedMilestones,
+  MILESTONE_STATES,
+  milestoneProgress,
+  milestoneState,
+  NO_TASKS,
+  progressText,
+} from '#shared/utils/milestones'
 import { countFilters, groupTasks, taskKey } from '#shared/utils/tasks'
 import {
   connector,
@@ -23,6 +32,8 @@ import { useProjectContext } from '~/features/projects/context'
 import { useDependencies } from '~/features/tasks/board'
 
 const GROUP_HEIGHT = 28
+/** Markers closer than this, in pixels, are drawn as one. */
+const MARKER_GAP = 18
 const ROW_HEIGHT = 36
 const ZOOMS: [Zoom, string][] = [
   ['day', 'Day'],
@@ -43,9 +54,17 @@ const today = toDay(toDateKey(new Date()))
 const scheduled = computed(() => visible.value.filter((t) => spanOf(t)))
 const unscheduled = computed(() => visible.value.filter((t) => !spanOf(t) && !t.completed_at))
 const overdue = computed(() => scheduled.value.filter((t) => dueState(t) === 'overdue').length)
+const milestones = computed(() => datedMilestones(board.value.milestones, view.value.filters.milestone))
 const range = computed(() =>
   timelineRange(
-    scheduled.value.map((t) => spanOf(t)!),
+    [
+      ...scheduled.value.map((t) => spanOf(t)!),
+      ...milestones.value.map((m) => ({
+        start: toDay(m.target_date),
+        end: toDay(m.target_date),
+        kind: 'due' as const,
+      })),
+    ],
     today,
     zoom.value,
   ),
@@ -53,6 +72,35 @@ const range = computed(() =>
 const days = computed(() => range.value.to - range.value.from + 1)
 const header = computed(() => timelineHeader(range.value.from, range.value.to, zoom.value))
 const x = (day: number) => (day - range.value.from) * width.value
+
+const progress = computed(() => milestoneProgress(board.value.tasks))
+const markers = computed(() => {
+  const inside = milestones.value.filter((m) => {
+    const day = toDay(m.target_date)
+    return day >= range.value.from && day <= range.value.to
+  })
+  const clusters = clusterMarkers(inside, (m) => x(toDay(m.target_date)) + width.value / 2, MARKER_GAP)
+  return clusters.map((cluster, index) => {
+    const first = cluster.items[0]!
+    const states = cluster.items.map((m) => milestoneState(m))
+    const room = (clusters[index + 1]?.at ?? days.value * width.value) - cluster.at - 22
+    return {
+      id: first.id,
+      at: cluster.at,
+      // A group takes the most urgent of its states.
+      state: states.includes('late') ? 'late' : states.every((s) => s === 'completed') ? 'completed' : 'open',
+      text: cluster.items.length > 1 ? `${cluster.items.length} milestones` : first.name,
+      room: room >= 36 ? Math.min(room, 160) : 0,
+      label: cluster.items
+        .map(
+          (m) =>
+            `Milestone ${m.name}, target ${shortDate(toDay(m.target_date))}, ${MILESTONE_STATES[milestoneState(m)].toLowerCase()}, ${progressText(progress.value.get(m.id) ?? NO_TASKS).toLowerCase()}`,
+        )
+        .join('; '),
+    }
+  })
+})
+const showMilestone = (id: string) => navigateTo({ path: `/p/${projectId.value}/milestones`, query: { m: id } })
 
 type Row =
   | { kind: 'group'; key: string; top: number; label: string; count: number }
@@ -256,7 +304,9 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
           {{ label }}
         </button>
       </div>
-      <UiButton variant="ghost" size="sm" :disabled="!scheduled.length" @click="showToday">Today</UiButton>
+      <UiButton variant="ghost" size="sm" :disabled="!scheduled.length && !milestones.length" @click="showToday"
+        >Today</UiButton
+      >
       <p class="ml-auto flex items-center gap-3 text-subtle">
         <span v-if="overdue" class="flex items-center gap-1 font-semibold text-destructive"
           ><CircleAlert class="size-3.5" aria-hidden="true" />{{ overdue }} overdue</span
@@ -272,7 +322,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
     </p>
 
     <EmptyState
-      v-if="!visible.length"
+      v-if="!visible.length && (filtered || !milestones.length)"
       :icon="ListTodo"
       :title="filtered ? 'No tasks match these filters' : 'No tasks yet'"
       :description="
@@ -282,7 +332,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
       <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">New task</UiButton>
     </EmptyState>
     <EmptyState
-      v-else-if="!scheduled.length"
+      v-else-if="!scheduled.length && !milestones.length"
       :icon="CalendarRange"
       title="Nothing is scheduled yet"
       description="Give a task a start date or a due date and it appears here."
@@ -328,6 +378,33 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
           </div>
         </div>
 
+        <div v-if="markers.length" class="sticky top-12 z-20 flex h-7 border-b bg-surface" data-milestones>
+          <div
+            class="sticky left-0 z-10 flex w-(--names) shrink-0 items-center gap-1.5 border-r bg-surface px-3 text-[0.6875rem] font-semibold text-subtle"
+          >
+            <MilestoneIcon class="size-3.5" aria-hidden="true" />Milestones
+          </div>
+          <div class="relative shrink-0" :style="{ width: `${days * width}px` }">
+            <button
+              v-for="marker in markers"
+              :key="marker.id"
+              type="button"
+              class="milestone-marker absolute top-1 flex h-5 items-center gap-1.5 rounded-sm pr-1 text-[0.6875rem] font-medium hover:underline"
+              :class="`is-${marker.state}`"
+              :style="{ left: `${marker.at - 6}px` }"
+              :aria-label="marker.label"
+              :title="marker.label"
+              data-milestone
+              @click="showMilestone(marker.id)"
+            >
+              <span class="diamond mx-px size-2.5 shrink-0 rotate-45 rounded-[2px]" aria-hidden="true" />
+              <span v-if="marker.room" class="truncate" :style="{ maxWidth: `${marker.room}px` }">{{
+                marker.text
+              }}</span>
+            </button>
+          </div>
+        </div>
+
         <div class="relative" :style="{ height: `${rows.height}px` }">
           <div
             class="pointer-events-none absolute inset-y-0 left-(--names)"
@@ -342,6 +419,13 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
                 :style="{ left: `${x(segment.from)}px` }"
               />
             </template>
+            <span
+              v-for="marker in markers"
+              :key="marker.id"
+              class="absolute inset-y-0 -translate-x-1/2 border-l border-dashed border-border-strong"
+              :style="{ left: `${marker.at}px` }"
+              data-milestone-line
+            />
             <span
               class="absolute inset-y-0 z-1 w-0.5 -translate-x-1/2 bg-primary/70"
               data-today
@@ -482,6 +566,18 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
 .timeline-bar.is-overdue {
   box-shadow: inset 0 0 0 1.5px var(--destructive);
   border-color: var(--destructive);
+}
+.milestone-marker .diamond {
+  background: var(--foreground);
+}
+.milestone-marker.is-completed .diamond {
+  background: var(--primary);
+}
+.milestone-marker.is-late .diamond {
+  background: var(--destructive);
+}
+.milestone-marker:focus-visible {
+  outline: 2px solid var(--ring);
 }
 .timeline-bar:focus-visible {
   outline: 2px solid var(--ring);

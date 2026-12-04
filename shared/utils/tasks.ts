@@ -27,6 +27,8 @@ export interface TaskFilters {
   types: string[]
   labels: string[]
   sprint: string | null
+  /** A milestone id, or 'none' for tasks under no milestone. */
+  milestone: string | null
   hideCompleted: boolean
 }
 
@@ -37,6 +39,7 @@ export const emptyFilters = (): TaskFilters => ({
   types: [],
   labels: [],
   sprint: null,
+  milestone: null,
   hideCompleted: false,
 })
 
@@ -46,6 +49,7 @@ export const countFilters = (f: TaskFilters) =>
   f.types.length +
   f.labels.length +
   (f.sprint ? 1 : 0) +
+  (f.milestone ? 1 : 0) +
   (f.hideCompleted ? 1 : 0)
 
 export function filterTasks(tasks: TaskCard[], filters: TaskFilters, projectKey: string) {
@@ -63,6 +67,8 @@ export function filterTasks(tasks: TaskCard[], filters: TaskFilters, projectKey:
       (!filters.types.length || filters.types.includes(task.type)) &&
       (!filters.labels.length || filters.labels.some((id) => task.label_ids.includes(id))) &&
       (!filters.sprint || (filters.sprint === 'backlog' ? !task.sprint_id : task.sprint_id === filters.sprint)) &&
+      (!filters.milestone ||
+        (filters.milestone === 'none' ? !task.milestone_id : task.milestone_id === filters.milestone)) &&
       (!filters.hideCompleted || !task.completed_at),
   )
 }
@@ -113,6 +119,10 @@ export function groupTasks(tasks: TaskCard[], key: GroupKey, board: Pick<Board, 
 }
 
 /** Done and total subtasks for every task that has any, in one pass over the board. */
+/** Share of a set that is done. Null for an empty set; 100 only ever means every one of them. */
+export const doneShare = (done: number, total: number) =>
+  total ? Math.min(percent(done, total), done < total ? 99 : 100) : null
+
 export function subtaskProgress(tasks: TaskCard[]) {
   const progress = new Map<string, { done: number; total: number }>()
   for (const task of tasks) {

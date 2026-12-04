@@ -66,6 +66,7 @@ const HEADERS = [
   'Story points',
   'Sprint',
   'Completed at',
+  'Milestone',
 ]
 
 export function exportTasks(board: Board) {
@@ -73,6 +74,7 @@ export function exportTasks(board: Board) {
   const columns = names(board.columns)
   const labels = names(board.labels)
   const sprints = names(board.sprints)
+  const milestones = names(board.milestones ?? [])
   const people = new Map(board.members.map((m) => [m.user_id, m.full_name]))
   return toCsv([
     HEADERS,
@@ -96,6 +98,7 @@ export function exportTasks(board: Board) {
       t.story_points,
       t.sprint_id ? sprints.get(t.sprint_id) : '',
       t.completed_at,
+      t.milestone_id ? milestones.get(t.milestone_id) : '',
     ]),
   ])
 }
