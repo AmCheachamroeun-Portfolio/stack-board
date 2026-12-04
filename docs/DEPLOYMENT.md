@@ -61,16 +61,27 @@ Preview deployments should use a separate Supabase project, not production.
 
 ## Updating the hosted database
 
-Four migrations are new. They add things and repair accounts; they delete and rewrite no existing rows.
+Seven migrations are known to be applied. Nine files come after them: four from 3 December, which may or may not have
+been applied since, and five from 4 December. `db push` applies whatever is still waiting, in order. None of them
+deletes or rewrites existing rows.
 
-| File                                | What it does                                                        | If something is wrong                  |
-| ----------------------------------- | ------------------------------------------------------------------- | -------------------------------------- |
-| `20261203120000_read_performance`   | Faster read policies and functions, three indexes, `get_task_cards` | Rollback restores the originals        |
-| `20261203120100_account_recovery`   | Repair function; fills in missing profiles, preferences, workspaces | Rollback removes functions, keeps rows |
-| `20261203120200_security_hardening` | Limits picture paths to the owner's folder                          | Rollback restores the original         |
-| `20261203120300_features`           | Saved views, repeating tasks, templates, CSV import                 | Rollback deletes saved views and rules |
+| File                                       | What it does                                                        | If something is wrong                      |
+| ------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------ |
+| `20261203120000_read_performance`          | Faster read policies and functions, three indexes, `get_task_cards` | Rollback restores the originals            |
+| `20261203120100_account_recovery`          | Repair function; fills in missing profiles, preferences, workspaces | Rollback removes functions, keeps rows     |
+| `20261203120200_security_hardening`        | Limits picture paths to the owner's folder                          | Rollback restores the original             |
+| `20261203120300_features`                  | Saved views, repeating tasks, templates, CSV import                 | Rollback deletes saved views and rules     |
+| `20261204090000_development_links`         | Two tables for GitHub links; board and task reads include them      | Rollback deletes the links                 |
+| `20261204100000_time_tracking`             | Time entries and timer functions                                    | Rollback deletes all tracked time          |
+| `20261204110000_task_templates`            | Task template table and two functions                               | Rollback deletes templates, not tasks      |
+| `20261204120000_watcher_notification_type` | Adds the `task_updated` notification kind                           | No rollback; an unused value is harmless   |
+| `20261204121000_task_watchers`             | Follower table; two settings columns; who gets notified             | Rollback deletes follows and those notices |
 
 They were tested on PostgreSQL 16 with a Supabase shim, not on real Supabase (which runs PostgreSQL 17 here).
+
+**One change in behaviour** once `20261204121000` is applied: assignees, the reporter and followers get a notice when a
+task's due date or priority changes, or it is archived or restored. New tasks are followed by whoever creates them.
+Each person can switch both off under **Settings → Account**. Existing tasks gain no followers.
 
 ### 1. Back up
 
@@ -83,6 +94,8 @@ These commands need Docker; without it, use `pg_dump` with the connection string
 **outside** the project folder: they contain personal data.
 
 ### 2. Preview (read-only, in the Supabase SQL editor)
+
+These are for the 3 December files; skip them if those are already applied. The 4 December files only add things.
 
 ```sql
 -- Accounts the recovery migration will complete.
@@ -102,22 +115,25 @@ select count(*) from public.workspaces
 ### 3. Apply
 
 ```bash
-pnpm exec supabase migration list --remote        # seven applied, four pending
-pnpm exec supabase db push --remote --dry-run     # exactly the four files above
+pnpm exec supabase migration list --remote        # see which files are pending: nine, or five
+pnpm exec supabase db push --remote --dry-run     # must list exactly those pending files
 pnpm exec supabase db push --remote
-pnpm exec supabase migration list --remote        # all eleven applied
+pnpm exec supabase migration list --remote        # all sixteen applied
 ```
 
 ### 4. Check
 
-- The first preview query now returns `0`.
+- The first preview query returns `0`.
 - Sign in; open Home and a board; create and move a task.
 - Project actions offers import and export; the toolbar offers saved views; a task shows **Repeats**.
+- A task shows **Development**, **Time** and **Followers**; project settings shows **Task templates**.
 
 ### 5. Deploy the code
 
-Apply the migrations first, then deploy. The new code also copes with the old database (it reloads whole boards and
-says new features need a database update), and the old code works with the new database.
+Apply the migrations first, then deploy. The new code also copes with the old database: it reloads whole boards, and
+sections that need a missing table stay hidden or say a database update is needed. One exception: the task menu still
+offers **Save as template…**, which would show an error until the templates migration is applied. The old code works
+with the new database, except that the new kind of notice has an empty headline until you deploy.
 
 ### Rolling back
 
@@ -125,8 +141,10 @@ Scripts are in `supabase/rollback/`. They are **not** migrations and nothing run
 forward with a new migration. If you must: back up, run the script in the SQL editor, newest migration first, then
 record it with `pnpm exec supabase migration repair --status reverted <version> --remote`.
 
-On a local copy, running all four returned the schema to that of the original seven migrations, the original 51
-permission tests passed, and the four migrations applied again.
+On a local copy, running the four 3 December scripts returned the schema to that of the original seven migrations, the
+original 51 permission tests passed, and the migrations applied again. Running the four 4 December scripts returned the
+schema to that of the eleven earlier migrations, apart from the added notification kind; the tests for those eleven
+passed, the migrations applied again and all 240 tests passed.
 
 ## Releasing later changes
 

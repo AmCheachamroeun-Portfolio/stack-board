@@ -2,12 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Invitation, Member } from '#shared/types/models'
 import { resolveContext, type RawContext } from '#shared/utils/account'
 import type { Role } from '#shared/constants'
+import { queryKeys } from '~/features/queryKeys'
 
 export function useAppContext() {
   const db = useDb()
   const userId = useUserId()
   return useQuery({
-    queryKey: ['context', userId],
+    queryKey: queryKeys.context.of(userId),
     queryFn: () =>
       resolveContext(
         async () => (await unwrap(db.rpc('get_context'))) as unknown as RawContext,
@@ -47,7 +48,7 @@ export function useSwitchWorkspace() {
 export function useMembers(workspaceId: Ref<string | null>) {
   const db = useDb()
   return useQuery({
-    queryKey: ['members', workspaceId],
+    queryKey: queryKeys.members.of(workspaceId),
     queryFn: async () =>
       (await unwrap(db.rpc('get_members', { p_workspace: workspaceId.value! }))) as unknown as Member[],
     enabled: () => !!workspaceId.value,
@@ -57,7 +58,7 @@ export function useMembers(workspaceId: Ref<string | null>) {
 export function useInvitations(workspaceId: Ref<string | null>, enabled: Ref<boolean>) {
   const db = useDb()
   return useQuery({
-    queryKey: ['invitations', workspaceId],
+    queryKey: queryKeys.invitations.of(workspaceId),
     queryFn: async () =>
       (await unwrap(
         db
@@ -86,7 +87,7 @@ export interface MyInvitation {
 export function useMyInvitations() {
   const db = useDb()
   return useQuery({
-    queryKey: ['my-invitations'],
+    queryKey: queryKeys.myInvitations.of(),
     queryFn: async () => (await unwrap(db.rpc('my_invitations'))) as unknown as MyInvitation[],
   })
 }
@@ -109,7 +110,11 @@ export function useWorkspaceActions() {
   const db = useDb()
   const client = useQueryClient()
   const refresh = () =>
-    Promise.all(['context', 'members', 'invitations'].map((key) => client.invalidateQueries({ queryKey: [key] })))
+    Promise.all(
+      [queryKeys.context.all, queryKeys.members.all, queryKeys.invitations.all].map((queryKey) =>
+        client.invalidateQueries({ queryKey }),
+      ),
+    )
   const action = <V>(mutationFn: (vars: V) => Promise<unknown>) => useMutation({ mutationFn, onSuccess: refresh })
 
   return {

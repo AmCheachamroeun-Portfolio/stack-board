@@ -6,6 +6,7 @@ import { deleteAccountSchema, passwordSchema } from '#shared/schemas'
 import type { Database } from '#shared/types/database.types'
 import type { ThemeChoice } from '~/composables/useTheme'
 import { useWorkspace } from '~/features/workspaces/queries'
+import { queryKeys } from '~/features/queryKeys'
 
 useHead({ title: 'Account settings' })
 const route = useRoute()
@@ -25,7 +26,11 @@ const leaving = useLeaving()
 const tabs = ['profile', 'preferences', 'notifications', 'security'] as const
 const tab = computed(() => tabs.find((t) => t === route.query.tab) ?? 'profile')
 const refresh = () =>
-  Promise.all(['context', 'members', 'board'].map((k) => client.invalidateQueries({ queryKey: [k] })))
+  Promise.all(
+    [queryKeys.context.all, queryKeys.members.all, queryKeys.board.all].map((queryKey) =>
+      client.invalidateQueries({ queryKey }),
+    ),
+  )
 
 const name = ref('')
 watch(
@@ -64,18 +69,24 @@ const notify = computed(() => context.data.value?.notification_preferences)
 const saveNotify = useMutation({
   mutationFn: (patch: NotificationPatch) =>
     affected(db.from('notification_preferences').update(patch).eq('user_id', userId.value!).select('user_id')),
-  onSettled: () => client.invalidateQueries({ queryKey: ['context'] }),
+  onSettled: () => client.invalidateQueries({ queryKey: queryKeys.context.all }),
 })
 const kinds = [
   ['task_assigned', 'Assigned to me', 'Someone assigns you a task.'],
   ['task_mentioned', 'Mentions', 'Someone @mentions you in a comment.'],
-  ['comment_added', 'Comments', 'New comments on tasks you report or are assigned to.'],
-  ['status_changed', 'Status changes', 'Your tasks move between columns.'],
+  ['comment_added', 'Comments', 'New comments on tasks you report, are assigned to or follow.'],
+  ['status_changed', 'Status changes', 'Those tasks move between columns, including to done.'],
+  [
+    'watched_updates',
+    'Followed tasks',
+    'Hear about tasks you follow, and about new due dates, new priorities and archiving on all your tasks.',
+  ],
+  ['auto_follow', 'Follow tasks I create', 'New tasks you create are followed for you.'],
   ['deadlines', 'Deadlines', 'Tasks due tomorrow or overdue (checked daily).'],
   ['sprint_updates', 'Sprints', 'A sprint with your work starts or completes.'],
 ] as const
 const capabilities = useQuery({
-  queryKey: ['capabilities'],
+  queryKey: queryKeys.capabilities.of(),
   queryFn: () => $fetch<{ email: boolean; accountDeletion: boolean }>('/api/capabilities'),
   staleTime: Infinity,
   retry: false,
@@ -268,7 +279,8 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
         </section>
 
         <section v-else-if="tab === 'notifications' && notify" :class="card">
-          <div v-for="[key, label, hint] in kinds" :key="key" :class="row">
+          <!-- A setting the database does not have yet is left out rather than shown as off. -->
+          <div v-for="[key, label, hint] in kinds.filter(([k]) => notify![k] !== undefined)" :key="key" :class="row">
             <div>
               <p class="font-medium">{{ label }}</p>
               <p class="text-xs text-muted">{{ hint }}</p>

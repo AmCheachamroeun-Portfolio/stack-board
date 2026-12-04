@@ -1,10 +1,8 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query'
 import type { Board, TaskCard, TaskDetail } from '#shared/types/models'
 import { createPendingWrites } from '#shared/utils/pendingWrites'
+import { queryKeys } from '~/features/queryKeys'
 
-export const boardKey = (projectId: string) => ['board', projectId] as const
-export const taskDetailKey = (taskId: string) => ['task', taskId] as const
-export const dependenciesKey = (projectId: string) => ['dependencies', projectId] as const
 /** Task edits made in this tab that the server has not answered yet. */
 export const pendingWrites = createPendingWrites()
 
@@ -12,7 +10,7 @@ export const pendingWrites = createPendingWrites()
 export function useBoard(projectId: Ref<string>) {
   const db = useDb()
   return useQuery({
-    queryKey: ['board', projectId],
+    queryKey: queryKeys.board.of(projectId),
     queryFn: async () => {
       const board = (await unwrap(db.rpc('get_board', { p_project: projectId.value }))) as unknown as Board | null
       if (!board) throw Object.assign(new Error('missing'), { code: 'PGRST116' })
@@ -27,7 +25,7 @@ export function useBoard(projectId: Ref<string>) {
 export function useTaskDetail(taskId: Ref<string | null>) {
   const db = useDb()
   return useQuery({
-    queryKey: ['task', taskId],
+    queryKey: queryKeys.task.of(taskId),
     queryFn: async () => {
       const task = (await unwrap(db.rpc('get_task', { p_task: taskId.value! }))) as unknown as TaskDetail | null
       if (!task) throw Object.assign(new Error('missing'), { code: 'PGRST116' })
@@ -42,7 +40,7 @@ export function useTaskDetail(taskId: Ref<string | null>) {
 export function useDependencies(projectId: Ref<string>) {
   const db = useDb()
   return useQuery({
-    queryKey: ['dependencies', projectId],
+    queryKey: queryKeys.dependencies.of(projectId),
     queryFn: () =>
       unwrap(
         db.from('task_dependencies').select('blocking_task_id, blocked_task_id').eq('project_id', projectId.value),
@@ -53,7 +51,7 @@ export function useDependencies(projectId: Ref<string>) {
 
 export function patchTasks(client: QueryClient, projectId: string, ids: string[], patch: (task: TaskCard) => TaskCard) {
   client.setQueryData<Board>(
-    boardKey(projectId),
+    queryKeys.board.of(projectId),
     (board) => board && { ...board, tasks: board.tasks.map((task) => (ids.includes(task.id) ? patch(task) : task)) },
   )
 }
@@ -65,8 +63,8 @@ export function useBoardCache() {
     client,
     invalidate: (projectId: string, taskId?: string) =>
       Promise.all([
-        client.invalidateQueries({ queryKey: boardKey(projectId) }),
-        client.invalidateQueries({ queryKey: taskId ? taskDetailKey(taskId) : ['task'] }),
+        client.invalidateQueries({ queryKey: queryKeys.board.of(projectId) }),
+        client.invalidateQueries({ queryKey: taskId ? queryKeys.task.of(taskId) : queryKeys.task.all }),
       ]),
   }
 }

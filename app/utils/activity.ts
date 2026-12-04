@@ -16,6 +16,8 @@ export function activityText(action: string, input: unknown) {
     'comment.added': `commented${task ? ` on ${task}` : ''}`,
     'attachment.added': `attached ${value('file')}`,
     'attachment.removed': `removed ${value('file')}`,
+    'link.added': `linked ${value('link')}${task ? ` to ${task}` : ''}`,
+    'link.removed': `unlinked ${value('link')}${task ? ` from ${task}` : ''}`,
     'sprint.started': `started ${value('sprint')}`,
     'sprint.completed': `completed ${value('sprint')}`,
   }

@@ -8,6 +8,7 @@ import { useProjectActions, useProjects } from '~/features/projects/queries'
 import { useBoard } from '~/features/tasks/board'
 import { useTaskMutations } from '~/features/tasks/mutations'
 import { useSwitchWorkspace, useWorkspace } from '~/features/workspaces/queries'
+import { Github } from '~/utils/brandIcons'
 import type { MenuItem } from '~/utils/menu'
 
 definePageMeta({ key: (route) => String(route.params.projectId) })
@@ -68,9 +69,21 @@ function downloadCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
+const repositories = computed(() =>
+  (board.value?.repositories ?? []).map((r) => ({ label: `${r.repo_owner}/${r.repo_name}`, href: r.url })),
+)
+const repositoryMenu = computed<MenuItem[]>(() =>
+  repositories.value.map((r) => ({
+    label: r.label,
+    icon: Github,
+    onSelect: () => void window.open(r.href, '_blank', 'noopener,noreferrer'),
+  })),
+)
+
 const onlineIds = computed(() => online.value.filter((id) => id !== userId.value))
 const menu = computed<MenuItem[]>(() => [
   { label: 'Project settings', icon: Settings, onSelect: () => void navigateTo(`/p/${projectId.value}/settings`) },
+  ...repositoryMenu.value,
   {
     label: favorite.value ? 'Remove from favorites' : 'Add to favorites',
     icon: Star,
@@ -157,6 +170,19 @@ const menu = computed<MenuItem[]>(() => [
                 ><UserPlus />Share</NuxtLink
               ></UiButton
             >
+            <UiButton v-if="repositories.length === 1" as-child variant="ghost" size="icon" class="max-sm:hidden"
+              ><a
+                :href="repositories[0]!.href"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="`Open ${repositories[0]!.label} on GitHub`"
+                :title="repositories[0]!.label"
+                ><Github /></a
+            ></UiButton>
+            <ActionMenu v-else-if="repositories.length" :items="repositoryMenu" align="end"
+              ><UiButton variant="ghost" size="icon" class="max-sm:hidden" aria-label="GitHub repositories"
+                ><Github /></UiButton
+            ></ActionMenu>
             <ActionMenu :items="menu" align="end"
               ><UiButton variant="ghost" size="icon" aria-label="Project actions"><Ellipsis /></UiButton
             ></ActionMenu>
@@ -180,6 +206,7 @@ const menu = computed<MenuItem[]>(() => [
     </div>
     <LazyTaskPanel v-if="board && taskId" :key="taskId" :task-id="taskId" />
     <LazyTaskComposer v-if="board && composerUsed" />
+    <LazySaveTemplateDialog v-if="board && ui.templateSource" />
     <LazyCsvImportDialog v-if="board && importUsed" v-model:open="importing" />
   </div>
 </template>

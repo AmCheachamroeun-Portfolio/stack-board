@@ -22,6 +22,8 @@ export const useUiStore = defineStore('ui', () => {
   const newWorkspace = ref(false)
   /** Set to open the quick task composer; column preselects a destination. */
   const composer = ref<{ columnId?: string; dueDate?: string } | null>(null)
+  /** The task being saved as a template, while that dialog is open. */
+  const templateSource = ref<{ taskId: string; title: string } | null>(null)
 
   function view(projectId: string) {
     views.value[projectId] ??= { filters: emptyFilters(), sort: 'manual', group: 'none' }
@@ -42,6 +44,7 @@ export const useUiStore = defineStore('ui', () => {
     newProject,
     newWorkspace,
     composer,
+    templateSource,
     view,
     toggleColumn,
   }

@@ -20,6 +20,23 @@ Also: a task can be deleted by its creator or a project manager; comments are ed
 by the author or a project manager; files are removed by the uploader or a project manager. Nobody can change their own
 role. Task work in archived projects and workspaces is read-only.
 
+### Newer tables
+
+| Data                                | Who can read it                | Who can change it                                              |
+| ----------------------------------- | ------------------------------ | -------------------------------------------------------------- |
+| Development links                   | Anyone who can see the project | Editors of the project                                         |
+| Project repositories                | Anyone who can see the project | Project managers                                               |
+| Time entries, including their notes | Anyone who can see the project | Only the author edits; the author or a project manager deletes |
+| Project task templates              | Anyone who can see the project | Editors of the project                                         |
+| Workspace task templates            | Workspace members              | Owners and admins                                              |
+| Follows                             | Anyone who can see the project | Only yourself; viewers may follow                              |
+
+- Only `github.com` addresses are accepted. The database rebuilds the address and reads its kind and repository itself;
+  links open in a new tab without access to the page they came from. Nothing is fetched from GitHub.
+- Timers start and stop only through functions that use the server's clock. A timer stops when its owner loses access.
+- Using a template from somewhere it is not offered gives the same refusal as one that does not exist.
+- Notices go only to people who can still see the project.
+
 ## Layers
 
 1. **Grants.** All privileges are revoked, then granted table by table and, for updates and inserts, column by column.
@@ -80,7 +97,7 @@ linked to your name.
 
 ## Dependencies
 
-On 3 December 2026 `pnpm audit` listed 21 advisories (18 high, 3 moderate, none critical), all in `tar` and `minimatch`
+`pnpm audit` on 4 December 2026: no known vulnerabilities; no dependency was added. On 3 December 2026 `pnpm audit` listed 21 advisories (18 high, 3 moderate, none critical), all in `tar` and `minimatch`
 inside the build tooling; neither package is in the built server. Two overrides in `package.json`, each limited to the
 package that pulls the old version in, cleared them (`pnpm audit`: no known vulnerabilities):
 

@@ -11,16 +11,17 @@ Run commands from the project folder.
 - [ ] `git status` and `git diff` — nothing has been committed or pushed for you
 - [ ] `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
 - [ ] `pnpm dev` and click through the app. It works before the new migrations too, with the features that need them
-      unavailable. The Timeline needs no migration
+      hidden or unavailable. If `.env` points at your hosted project, what you change there is real data
 
-## 2. Apply the four new database migrations
+## 2. Apply the new database migrations
 
 This changes your hosted database. Follow [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database) exactly.
 
-- [ ] Back up first
-- [ ] Run the read-only preview queries
-- [ ] `pnpm exec supabase migration list --remote`
-- [ ] `pnpm exec supabase db push --remote --dry-run` — expect exactly the four `20261203120…` files
+- [ ] Back up first, and keep the backup outside the project folder
+- [ ] `pnpm exec supabase migration list --remote` — the five `20261204…` files are pending, and the four
+      `20261203120…` files too if you have not applied them yet
+- [ ] If the `20261203120…` files are pending, run the read-only preview queries
+- [ ] `pnpm exec supabase db push --remote --dry-run` — it must list exactly the pending files
 - [ ] `pnpm exec supabase db push --remote`
 - [ ] Run the checks after applying
 
@@ -82,6 +83,12 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] Create a project from a template, import a CSV, save a view, complete a repeating task
 - [ ] Browser console shows no "Content Security Policy" errors on any screen
 - [ ] On the Timeline, drag a bar and one of its ends, reload, and check the dates held
+- [ ] Paste a GitHub pull request link on a task; add a repository in project settings
+- [ ] Start a timer, check it shows in a second tab, stop it, add a manual entry, open **My time** and the project's
+      analytics
+- [ ] Save a task as a template, then create a task from it
+- [ ] Follow a task with the second account, change its due date with the first: one notice arrives
+- [ ] In Chrome, open a menu over the board: what is behind it is blurred
 - [ ] Check on a phone and in Safari
 - [ ] Measure speed again ([PERFORMANCE.md](PERFORMANCE.md#cloud-request-times))
 

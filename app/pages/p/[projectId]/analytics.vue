@@ -7,6 +7,7 @@ import type { Analytics, BurndownPoint } from '#shared/types/models'
 import { burndownSeries } from '#shared/utils/burndown'
 import { percent } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
+import { queryKeys } from '~/features/queryKeys'
 
 const { projectId, board } = useProjectContext()
 const db = useDb()
@@ -18,7 +19,7 @@ const stamp = computed(() =>
   ),
 )
 const query = useQuery({
-  queryKey: ['analytics', projectId, stamp],
+  queryKey: queryKeys.analytics.of(projectId, stamp),
   queryFn: async () => (await unwrap(db.rpc('get_analytics', { p_project: projectId.value }))) as unknown as Analytics,
   placeholderData: (previous) => previous,
 })
@@ -37,7 +38,10 @@ const sprint = computed(
     sprintChoices.value[0],
 )
 const history = useQuery({
-  queryKey: ['burndown', computed(() => sprint.value?.id), stamp],
+  queryKey: queryKeys.burndown.of(
+    computed(() => sprint.value?.id),
+    stamp,
+  ),
   queryFn: async () =>
     (await unwrap(db.rpc('get_burndown', { p_sprint: sprint.value!.id }))) as unknown as BurndownPoint[],
   enabled: () => !!sprint.value,
@@ -127,6 +131,7 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           />
         </section>
       </div>
+      <ProjectTime :class="card" />
       <section v-if="board.project.sprints_enabled" :class="card">
         <div class="mb-2 flex flex-wrap items-center gap-3">
           <h2 class="font-semibold">Sprint burndown</h2>

@@ -11,8 +11,9 @@ Technically: a Nuxt 4 single-page app backed by Supabase (PostgreSQL, Auth, Stor
 server routes for the jobs that must not run in a browser.
 
 > **Verification status.** Unit, server, database and browser tests pass locally, but the database tests ran on plain
-> PostgreSQL and the browser tests against a temporary stand-in for Supabase. The latest changes need four new
-> migrations applied and have not been verified on real Supabase. See [docs/VERIFICATION.md](docs/VERIFICATION.md).
+> PostgreSQL and the browser tests against a temporary stand-in for Supabase. GitHub links, time tracking, task
+> templates and followers need five new migrations, and nothing has been verified on real Supabase. See
+> [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ## Features
 
@@ -25,8 +26,10 @@ server routes for the jobs that must not run in a browser.
 | Tasks          | Side panel with its own link, rich-text description, assignees, labels, priority, dates, estimates, subtasks, checklists, dependencies, attachments and activity  |
 | Views          | Board, List, Table (sorting, column choice, bulk edits), Calendar, Timeline and My Tasks                                                                          |
 | Agile          | Backlog, sprints, story points, epics and a burndown chart built from recorded history                                                                            |
-| Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, notification inbox, optional email                                                           |
-| Reuse          | Project templates, saved views, repeating tasks, CSV import and export, restore archived tasks                                                                    |
+| Time           | One running timer per person, manual entries, a **My time** page, tracked time against estimates and per project                                                  |
+| Development    | Paste links to GitHub issues, pull requests, commits, branches and releases onto tasks; list a project's repositories                                             |
+| Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, following tasks, notification inbox, optional email                                          |
+| Reuse          | Project templates, task templates, saved views, repeating tasks, CSV import and export, restore archived tasks                                                    |
 | Everyday tools | Command palette (`⌘K` / `Ctrl+K`), search, dashboards and analytics from real data, light and dark themes, comfortable and compact density, phone-friendly layout |
 
 ### Keyboard shortcuts
@@ -152,6 +155,11 @@ Hosted databases are targeted only with `--remote`, for example `pnpm exec supab
 ## Known limitations
 
 - Not yet verified on a real Supabase stack with the new migrations, or on the live site.
+- GitHub links are addresses you paste. Nothing is read from GitHub, so a link does not show whether a pull request was
+  merged.
+- Time can be edited only by the person who logged it; project managers can delete it. There is no approval or billing.
+- No milestones, custom fields, reminders, approvals, automation or installable app yet. See the
+  [roadmap](<docs/knowledge-base/Roadmap/Improvement Roadmap.md>).
 - The interface is English only. A Khmer-capable font fallback exists, but there is no translation layer.
 - No offline mode and no error-tracking service.
 - A board loads all of a project's unarchived tasks at once. This suits hundreds to a few thousand tasks per project.

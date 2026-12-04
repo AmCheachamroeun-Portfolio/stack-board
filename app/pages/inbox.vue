@@ -10,6 +10,7 @@ import {
   MailPlus,
   MessageSquare,
   MoveRight,
+  PencilLine,
   UserCheck,
 } from '@lucide/vue'
 import { formatDistanceToNowStrict, parseISO } from 'date-fns'
@@ -43,6 +44,7 @@ const icons: Record<NotificationType, typeof Bell> = {
   deadline_upcoming: CalendarClock,
   task_overdue: CalendarClock,
   sprint_update: Flag,
+  task_updated: PencilLine,
 }
 
 function open(item: Notification) {

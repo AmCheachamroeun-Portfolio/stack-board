@@ -302,5 +302,9 @@ const row = 'grid grid-cols-[6.5rem_1fr] items-center gap-2 min-h-8'
         ><span v-else class="text-subtle">Unknown</span>
       </dd>
     </div>
+    <div v-if="task.followers" :class="row">
+      <dt class="text-muted">Followers</dt>
+      <dd class="px-1.5"><TaskFollowers :task="task" /></dd>
+    </div>
   </dl>
 </template>

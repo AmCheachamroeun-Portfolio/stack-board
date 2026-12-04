@@ -40,6 +40,10 @@ H6: the first fix was reported as verified, but it had only been tested on the b
 M6 (3 December, second pass): notifications sent while the live connection was down did not appear until the tab was
 refocused or another event arrived. **Fixed**: the inbox and unread count are re-read when the connection returns.
 
+M7 (4 December): in built versions the glass panels had no blur outside Safari, because the build tool dropped the
+standard `backdrop-filter` line when it came before the Safari one. **Fixed** by ordering the lines; a browser test
+guards it.
+
 ## Low
 
 | #   | Finding                                                                                                                           | Status                                       |
@@ -70,7 +74,7 @@ This is a review by the developer's assistant, not a penetration test.
 - Large files that would be worth splitting when next changed: `settings/account.vue`, `p/[projectId]/backlog.vue`,
   `features/tasks/mutations.ts`, `KanbanBoard.vue`, `TaskTable.vue` (each about 300–350 lines), and
   `p/[projectId]/timeline.vue` (about 490).
-- Query keys are written inline; a small key helper would reduce the chance of a typo.
+- Query keys are now built in one file, `app/features/queryKeys.ts` (4 December).
 - Newer major versions exist for FullCalendar, TanStack Table, TypeScript, Vitest and `@types/node`. Not upgraded.
 
 ## Performance bottlenecks remaining

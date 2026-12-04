@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { boardKey } from './board'
+import { queryKeys } from '~/features/queryKeys'
 
 export const ARCHIVE_LIMIT = 100
 
@@ -9,7 +9,7 @@ export function useArchivedTasks(projectId: Ref<string>) {
   const client = useQueryClient()
   const { announce } = useProjectChannel()
   const query = useQuery({
-    queryKey: ['archived', projectId],
+    queryKey: queryKeys.archived.of(projectId),
     queryFn: () =>
       unwrap(
         db
@@ -27,8 +27,8 @@ export function useArchivedTasks(projectId: Ref<string>) {
     onSuccess: (_data, id) => announce(projectId.value, [id]),
     onSettled: () =>
       Promise.all(
-        [['archived', projectId.value], boardKey(projectId.value), ['task']].map((queryKey) =>
-          client.invalidateQueries({ queryKey }),
+        [queryKeys.archived.of(projectId.value), queryKeys.board.of(projectId.value), queryKeys.task.all].map(
+          (queryKey) => client.invalidateQueries({ queryKey }),
         ),
       ),
   })

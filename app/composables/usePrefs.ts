@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { Database } from '#shared/types/database.types'
 import type { AppContext } from '#shared/types/models'
 import type { DateStyle } from '#shared/utils/dates'
+import { queryKeys } from '~/features/queryKeys'
 
 export function usePrefs() {
   const { data } = useAppContext()
@@ -22,10 +23,10 @@ export function useSavePrefs() {
     mutationFn: (patch: Database['public']['Tables']['user_preferences']['Update']) =>
       affected(db.from('user_preferences').update(patch).eq('user_id', userId.value!).select('user_id')),
     onMutate: (patch) => {
-      client.setQueriesData<AppContext>({ queryKey: ['context'] }, (c) =>
+      client.setQueriesData<AppContext>({ queryKey: queryKeys.context.all }, (c) =>
         c && c.preferences ? { ...c, preferences: { ...c.preferences, ...patch } as AppContext['preferences'] } : c,
       )
     },
-    onSettled: () => client.invalidateQueries({ queryKey: ['context'] }),
+    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.context.all }),
   })
 }

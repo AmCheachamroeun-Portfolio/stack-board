@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Notification } from '#shared/types/models'
 import type { NotificationType } from '#shared/constants'
+import { queryKeys } from '~/features/queryKeys'
 
 const PAGE = 30
 export type InboxFilter = 'all' | 'unread' | 'mentions' | 'assigned'
@@ -8,7 +9,7 @@ export type InboxFilter = 'all' | 'unread' | 'mentions' | 'assigned'
 export function useNotifications(filter: Ref<InboxFilter>) {
   const db = useDb()
   return useInfiniteQuery({
-    queryKey: ['notifications', filter],
+    queryKey: queryKeys.notifications.of(filter),
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       let query = db
@@ -32,7 +33,7 @@ export function useNotifications(filter: Ref<InboxFilter>) {
 export function useUnreadCount() {
   const db = useDb()
   return useQuery({
-    queryKey: ['unread'],
+    queryKey: queryKeys.unread.of(),
     queryFn: async () => {
       const { count, error } = await db
         .from('notifications')
@@ -54,8 +55,8 @@ export function useMarkRead() {
     },
     onSettled: () =>
       Promise.all([
-        client.invalidateQueries({ queryKey: ['notifications'] }),
-        client.invalidateQueries({ queryKey: ['unread'] }),
+        client.invalidateQueries({ queryKey: queryKeys.notifications.all }),
+        client.invalidateQueries({ queryKey: queryKeys.unread.all }),
       ]),
   })
 }
@@ -74,8 +75,8 @@ export function useNotificationStream() {
         stop = undefined
         if (!id) return
         const refresh = () => {
-          for (const key of ['notifications', 'unread', 'my-invitations'])
-            void client.invalidateQueries({ queryKey: [key] })
+          for (const family of [queryKeys.notifications, queryKeys.unread, queryKeys.myInvitations])
+            void client.invalidateQueries({ queryKey: family.all })
         }
         let dropped = false
         const channel = db

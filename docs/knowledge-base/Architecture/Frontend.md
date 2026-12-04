@@ -18,6 +18,8 @@ Nuxt 4 single-page app (`ssr: false`), Vue 3, strict TypeScript, Tailwind CSS 4,
 | Account recovery          | `shared/utils/account.ts`                                 |
 | Readable error messages   | `app/utils/errors.ts`                                     |
 | Dragging                  | `app/components/board/KanbanBoard.vue`                    |
+| Cache keys                | `app/features/queryKeys.ts`                               |
+| Timers and time reports   | `app/features/time/queries.ts`                            |
 
 ## Loading
 

@@ -2,12 +2,12 @@
 
 ## Layers
 
-| Layer    | Tool                    | What it checks                                                                                                                                                                                                    | Command                 |
-| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, draggable list items, timeline dates, CSV, saved views, burndown                                      | `pnpm test`             |
-| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                                                              | `pnpm test:integration` |
-| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import                                                                                    | `pnpm test:db`          |
-| Browser  | Playwright              | Sign-in, invitations, live updates and reconnection, permissions, editing, dragging (also touch, filtered, sorted, limited), failed and concurrent moves, timeline, sprints, calendar, settings, account deletion | `pnpm test:e2e`         |
+| Layer    | Tool                    | What it checks                                                                                                                                                                                                                                                                      | Command                 |
+| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| Unit     | Vitest                  | Ordering, permissions, dates, filtering, validation, safety helpers, recovery, card refresh, pending edits, draggable list items, timeline dates, CSV, saved views, burndown, query keys, GitHub addresses, durations, templates, notice wording                                    | `pnpm test`             |
+| Server   | Vitest, Nuxt Test Utils | Route authentication, same-origin rule, cron secret, headers, no secrets in the page                                                                                                                                                                                                | `pnpm test:integration` |
+| Database | pgTAP                   | Workspace isolation, roles, invitations, ownership, files, integrity, account repair, card refresh, repeats, templates, import, development links, time tracking, task templates, followers                                                                                         | `pnpm test:db`          |
+| Browser  | Playwright              | Sign-in, invitations, live updates and reconnection, permissions, editing, dragging (also touch, filtered, sorted, limited), failed and concurrent moves, timeline, sprints, calendar, settings, account deletion, development links, timers, task templates, following, panel blur | `pnpm test:e2e`         |
 
 ## Running the browser tests
 

@@ -1,26 +1,40 @@
 # Verification report
 
-Last run: 3 December 2026 (second pass, starting from commit `736fd91`), in a Linux cloud workspace.
+Last run: 4 December 2026 (feature round, starting from commit `9acc3df`), in a Linux cloud workspace. Nothing from
+this round is committed, deployed or applied to a hosted database.
 
 ## Results
 
-| Check                          | Result                               | Environment                                                                                                                                  |
-| ------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| ESLint, Prettier               | Passed                               |                                                                                                                                              |
-| Type check                     | Passed                               |                                                                                                                                              |
-| Unit tests                     | 113 of 113                           |                                                                                                                                              |
-| Server route tests             | 8 of 8                               | Built server with a placeholder Supabase address                                                                                             |
-| Database tests                 | 117 of 117                           | **Plain PostgreSQL 16 with a Supabase shim**                                                                                                 |
-| Browser tests                  | 55 of 55                             | Production build, Chrome, against a **temporary stand-in for Supabase**                                                                      |
-| Board and timeline, dev server | 22 of 22                             | `pnpm test:e2e:dev`, same stand-in                                                                                                           |
-| Production build               | Passed                               | No bundle size warning; see [PERFORMANCE.md](PERFORMANCE.md)                                                                                 |
-| Content Security Policy        | No violations                        | Main screens of the production build, locally                                                                                                |
-| Account repair                 | Passed                               | Deleted a test account's profile and preferences, then all its memberships, in the local database; reloading rebuilt them without duplicates |
-| Rollback scripts               | Passed                               | Schema returned to that of the first seven migrations; 51 original tests passed; the four applied again                                      |
-| Performance measurements       | See [PERFORMANCE.md](PERFORMANCE.md) | Local only                                                                                                                                   |
-| `pnpm audit`                   | No known vulnerabilities             | After two scoped overrides; see [SECURITY.md](SECURITY.md#dependencies)                                                                      |
+| Check                          | Result                                                                     | Environment                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| ESLint, Prettier               | Passed                                                                     |                                                                                                      |
+| Type check                     | Passed                                                                     |                                                                                                      |
+| Unit tests                     | 168 of 168 (113 before this round)                                         |                                                                                                      |
+| Server route tests             | 8 of 8                                                                     | Built server with a placeholder Supabase address                                                     |
+| Database tests                 | 240 of 240 (117 before)                                                    | **Plain PostgreSQL 16 with a Supabase shim**                                                         |
+| Browser tests                  | 64 of 64 (55 before)                                                       | Production build, Chrome, against a **temporary stand-in for Supabase**                              |
+| Board and timeline, dev server | 22 of 22                                                                   | `pnpm test:e2e:dev`, same stand-in                                                                   |
+| Production build               | Passed                                                                     | One deprecation warning (`css.devSourcemap`); no bundle size warning; largest JavaScript file 427 kB |
+| `pnpm audit`                   | No known vulnerabilities                                                   |                                                                                                      |
+| Rollback scripts, 4 December   | Passed                                                                     | See [DEPLOYMENT.md](DEPLOYMENT.md#rolling-back)                                                      |
+| Database read times            | See [PERFORMANCE.md](PERFORMANCE.md#reads-after-the-4-december-migrations) | Local only                                                                                           |
+| Visual check                   | Time, templates and followers screens                                      | Screenshots by eye: no page overflow, no console errors                                              |
 
-Database tests by file: security 51, account recovery 19, card refresh 10, hardening 7, features 30.
+Database tests by file: security 51, account recovery 19, card refresh 10, hardening 7, features 30, development links
+31, time tracking 34, task templates 34, followers 24.
+
+No dependencies and no environment variables were added.
+
+## 4 December: what was added to the tests
+
+- Unit: GitHub address parsing, durations and week totals, template lines and descriptions, query keys, followed-task
+  notice wording.
+- Database: who can read and write each new table, one running timer per person, departures, template scope and limits,
+  who is notified once and who is not.
+- Browser (nine new): development links and viewer access (2), timers across reloads and tabs, manual entries and viewer
+  access (3), saving and using templates (2), a viewer following a task (1), blur behind floating panels (1).
+
+Account repair, the Content Security Policy check and the performance measurements of 3 December were not repeated.
 
 ## Second pass: what changed in the tests
 
@@ -58,13 +72,15 @@ events. It is not part of this repository.
 **Not verified:**
 
 - Anything on your hosted Supabase project or the live site: neither was accessed
-- The four new migrations on PostgreSQL 17 or real Supabase
+- Any of the nine migrations after the first seven on PostgreSQL 17 or real Supabase
 - Real Supabase Auth (confirmation and reset emails, real session expiry), data API, Storage and Realtime
 - Live database change events from real Supabase; only the stand-in's imitation was exercised
 - `pnpm test:db` and `pnpm db:types` through the Supabase CLI; database types were updated by hand
 - The GitHub Actions workflow, which has never run
 - Google sign-in with this version, GitHub sign-in, Resend delivery, the scheduled jobs, Vercel
 - The timeline on a project with hundreds of dated tasks
+- Time reports, templates and follower notices with large amounts of data
+- The new migrations against a copy of your real data
 - Safari, Firefox and physical touch devices (touch was exercised only as emulated input in Chrome)
 - A formal accessibility audit, a penetration test and load testing
 

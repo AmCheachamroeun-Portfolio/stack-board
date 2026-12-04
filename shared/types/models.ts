@@ -92,7 +92,13 @@ export interface Board {
   labels: Label[]
   sprints: Sprint[]
   members: Member[]
+  /** Absent until the database has the development-links migration. */
+  repositories?: Repository[]
 }
+
+export type Repository = Pick<Row<'project_repositories'>, 'id' | 'url' | 'repo_owner' | 'repo_name'>
+export type DevelopmentLink = Row<'development_links'>
+export type TaskTemplate = Row<'task_templates'>
 
 export interface TaskDetail extends TaskCard {
   description: Json | null
@@ -103,6 +109,10 @@ export interface TaskDetail extends TaskCard {
   attachments: Attachment[]
   dependencies: { blocking_task_id: string; blocked_task_id: string }[]
   activity: Activity[]
+  /** Absent until the database has the development-links migration. */
+  development_links?: DevelopmentLink[]
+  /** Who follows the task. Absent until the database has the followers migration. */
+  followers?: string[]
   /** Absent until the database has the repeating-tasks migration. */
   recurrence?: { frequency: Frequency; timezone: string; next_task_id: string | null; spent: boolean } | null
 }

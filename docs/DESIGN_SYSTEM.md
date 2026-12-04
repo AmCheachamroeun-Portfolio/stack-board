@@ -38,6 +38,8 @@ colour-vision differences.
 | `glass-float` | Menus, palette, floating panels    | Nearly opaque         |
 | solid surface | Cards, forms, tables, task content | Always opaque         |
 
+In CSS, write `-webkit-backdrop-filter` before `backdrop-filter`: in the other order the build keeps only Safari's.
+
 Both glass classes fall back to solid colours when blur is unsupported or the person asks for reduced transparency. The
 background has a faint warm and viridian light so the glass has something to show.
 

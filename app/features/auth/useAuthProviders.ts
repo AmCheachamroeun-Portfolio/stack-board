@@ -1,5 +1,6 @@
 import { safeRedirect } from '#shared/utils/redirect'
 import { useQuery } from '@tanstack/vue-query'
+import { queryKeys } from '~/features/queryKeys'
 
 export type OAuthProvider = 'google' | 'github'
 
@@ -7,7 +8,7 @@ export type OAuthProvider = 'google' | 'github'
 export function useAuthProviders() {
   const supabase = useRuntimeConfig().public.supabase
   return useQuery({
-    queryKey: ['auth-providers'],
+    queryKey: queryKeys.authProviders.of(),
     queryFn: async () => {
       const settings = await $fetch<{ external?: Partial<Record<OAuthProvider, boolean>> }>(
         `${supabase.url}/auth/v1/settings`,

@@ -203,16 +203,18 @@
 }
 
 /* ── Materials ──────────────────────────────────────────────────────────── */
+/* Keep the -webkit- form first: written after the standard property, the production minifier drops the
+   standard one and only Safari gets any blur. */
 @utility glass {
   background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 @utility glass-float {
   background: color-mix(in srgb, var(--elevated) 95%, transparent);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
   box-shadow:
     var(--shadow-float),
     inset 0 1px 0 var(--glass-highlight);
@@ -228,13 +230,13 @@
 @media (prefers-reduced-transparency: reduce) {
   .glass {
     background: var(--glass-solid);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .glass-float {
     background: var(--elevated);
-    backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 

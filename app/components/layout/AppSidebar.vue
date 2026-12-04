@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronsUpDown,
   CircleCheckBig,
+  Clock,
   Folder,
   House,
   LogOut,
@@ -173,6 +174,14 @@ function openSearch() {
         ><CircleCheckBig /><span :class="collapsed && 'sr-only'">My Tasks</span></NuxtLink
       >
       <NuxtLink
+        to="/time"
+        data-nav
+        :class="[item, collapsed && 'justify-center']"
+        :aria-current="current('/time')"
+        :title="collapsed ? 'Time' : undefined"
+        ><Clock /><span :class="collapsed && 'sr-only'">Time</span></NuxtLink
+      >
+      <NuxtLink
         to="/inbox"
         data-nav
         :class="[item, 'relative', collapsed && 'justify-center']"
@@ -262,6 +271,7 @@ function openSearch() {
     </nav>
 
     <div class="flex flex-col gap-px border-t border-(--glass-border) p-2">
+      <TimerIndicator :variant="collapsed ? 'stacked' : 'row'" class="mb-1" />
       <NuxtLink
         to="/settings/workspace"
         :class="[item, collapsed && 'justify-center']"

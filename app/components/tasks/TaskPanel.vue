@@ -149,7 +149,7 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
     <div v-else-if="!task" class="flex flex-col gap-3 p-4" role="status" aria-label="Loading task">
       <UiSkeleton class="h-7 w-3/4" /><UiSkeleton class="h-40" /><UiSkeleton class="h-24" />
     </div>
-    <div v-else class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+    <div v-else class="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
       <textarea
         id="task-title"
         v-model="title"
@@ -162,6 +162,7 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
         @keydown.enter.prevent="($event.target as HTMLTextAreaElement).blur()"
       />
       <TaskProperties :task="task" />
+      <TaskTime :task="task" />
       <section aria-labelledby="description-heading">
         <h3 id="description-heading" class="mb-1 text-xs font-semibold">Description</h3>
         <LazyRichEditor
@@ -186,6 +187,7 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
       </section>
       <TaskRelations :task="task" />
       <TaskChecklist :task="task" />
+      <TaskDevelopment :task="task" />
       <TaskAttachments :task="task" />
       <TaskComments :task="task" @dirty="commentDirty = $event" />
       <p class="text-[0.6875rem] text-subtle">

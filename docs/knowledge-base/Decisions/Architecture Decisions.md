@@ -12,5 +12,10 @@
 | Content checks of uploads in the browser  | Files go straight to storage                             | Not a defence against a hostile client     |
 | Draggable list items are plain elements   | The drag library moves them; Vue must own the same node  | One wrapper element per card               |
 | No Redis, queues or other paid services   | Stay within free plans                                   | Server rate limits are per instance        |
+| GitHub links are pasted, not synced       | No GitHub App, token or webhook to secure                | A link never shows its status              |
+| A timer is one row with a start time      | No writes or polling while it runs                       | Other devices catch up on focus            |
+| Task templates use typed columns          | A stored template can always be applied                  | New task fields must be added to it        |
+| Followers join the existing notices       | One notice per person, whatever the reason               | Busy followers rely on the settings        |
+| All cache keys in one file                | A mistyped key is a type error, not stale data           | One more file to edit per new query        |
 
 Related: [[Architecture/System|System]]

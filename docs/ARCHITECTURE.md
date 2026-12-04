@@ -28,7 +28,7 @@ tests/          unit, integration and browser tests
 ```
 
 Components in `app/components` are auto-imported. Modules in `app/features` are imported explicitly, so it is visible
-where data comes from.
+where data comes from. Every cache key is built in `app/features/queryKeys.ts`.
 
 ## Where state lives
 
@@ -69,6 +69,27 @@ In plain words: the timeline draws the tasks the board already loaded as bars on
   same optimistic change and rollback as the rest of the app. A start date can never pass the due date.
 - Database permissions decide who may change dates; hiding the handles from viewers is only a convenience.
 - Filters, sorting and grouping are the ones the other views use. With manual sorting, rows go from the earliest date.
+
+## Time tracking
+
+In plain words: starting a timer saves one start time; the counting happens on your screen.
+
+- `start_timer` and `stop_timer` use the database's clock. A unique index allows one running timer per person, so two
+  tabs or devices cannot both run one.
+- The browser measures how far its own clock is from the server's and ticks locally. Nothing is sent while it counts.
+- Other tabs of the same browser are told through a `BroadcastChannel`; other devices re-read when their window gets
+  focus again. There is no polling.
+- A timer stops by itself when its owner is removed from the project or workspace, or deletes the account.
+
+## Development links, templates and followers
+
+- A pasted GitHub address is parsed twice by the same rules: in the browser (`shared/utils/github.ts`) to give quick
+  feedback, and in the database, which has the final say.
+- A task template is applied by one database function, so the task, its labels, checklist and subtasks are created
+  together or not at all. Labels are matched by name in the target project.
+- Notices about a task go to its assignees, reporter and followers, each once. Changes within an hour stay one unread
+  entry.
+- Against a database without these migrations, the new sections stay hidden.
 
 ## Sign-in
 

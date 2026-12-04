@@ -4,8 +4,9 @@ import type { Database, Json } from '#shared/types/database.types'
 import type { Board, Frequency, TaskCard } from '#shared/types/models'
 import { positionBefore } from '#shared/utils/ordering'
 import type { BoardChange } from '#shared/utils/boardSync'
-import { boardKey, patchTasks, pendingWrites, taskDetailKey } from './board'
-import { useBoardSync, writeKey } from './sync'
+import { patchTasks, pendingWrites } from './board'
+import { useBoardSync } from './sync'
+import { queryKeys, writeKey } from '~/features/queryKeys'
 
 type TaskPatch = Database['public']['Tables']['tasks']['Update']
 
@@ -28,6 +29,8 @@ export interface NewTask {
   sprintId?: string
   parentId?: string
   assignees?: string[]
+  /** Starts the task from a template; the fields above override what the template says. */
+  templateId?: string
 }
 
 export function useTaskMutations(projectId: Ref<string>) {
@@ -51,12 +54,12 @@ export function useTaskMutations(projectId: Ref<string>) {
   async function optimistic(ids: string[], patch: (task: TaskCard) => TaskCard) {
     const project = projectId.value
     sync.touch()
-    await client.cancelQueries({ queryKey: boardKey(project) })
-    const board = client.getQueryData<Board>(boardKey(project))
+    await client.cancelQueries({ queryKey: queryKeys.board.of(project) })
+    const board = client.getQueryData<Board>(queryKeys.board.of(project))
     const finish = pendingWrites.begin(board?.tasks.filter((t) => ids.includes(t.id)) ?? [], patch)
     patchTasks(client, project, ids, patch)
     ids.forEach((id) =>
-      client.setQueryData<TaskCard>(taskDetailKey(id), (detail) => detail && { ...detail, ...patch(detail) }),
+      client.setQueryData<TaskCard>(queryKeys.task.of(id), (detail) => detail && { ...detail, ...patch(detail) }),
     )
     return (saved: boolean) => {
       const shown = finish(saved)
@@ -65,8 +68,8 @@ export function useTaskMutations(projectId: Ref<string>) {
       patchTasks(client, project, ids, (task) => shown.get(task.id) ?? task)
       ids.forEach((id) => {
         const card = shown.get(id)
-        client.setQueryData<TaskCard>(taskDetailKey(id), (detail) => detail && card && { ...detail, ...card })
-        void client.invalidateQueries({ queryKey: taskDetailKey(id) })
+        client.setQueryData<TaskCard>(queryKeys.task.of(id), (detail) => detail && card && { ...detail, ...card })
+        void client.invalidateQueries({ queryKey: queryKeys.task.of(id) })
       })
     }
   }
@@ -76,20 +79,32 @@ export function useTaskMutations(projectId: Ref<string>) {
     scope,
     mutationFn: (v: NewTask) =>
       unwrap(
-        db.rpc('create_task', {
-          p_project: projectId.value,
-          p_title: v.title,
-          p_column: v.columnId,
-          p_priority: v.priority,
-          p_type: v.type,
-          p_due_date: v.dueDate,
-          p_sprint: v.sprintId,
-          p_parent: v.parentId,
-          p_assignees: v.assignees,
-        }),
+        v.templateId
+          ? db.rpc('create_task_from_template', {
+              p_template: v.templateId,
+              p_project: projectId.value,
+              p_title: v.title,
+              p_column: v.columnId,
+              p_priority: v.priority,
+              p_type: v.type,
+              p_due_date: v.dueDate,
+              p_assignees: v.assignees,
+            })
+          : db.rpc('create_task', {
+              p_project: projectId.value,
+              p_title: v.title,
+              p_column: v.columnId,
+              p_priority: v.priority,
+              p_type: v.type,
+              p_due_date: v.dueDate,
+              p_sprint: v.sprintId,
+              p_parent: v.parentId,
+              p_assignees: v.assignees,
+            }),
       ),
-    onSuccess: (task) => announce(projectId.value, [task.id]),
-    onSettled: (task) => settle(task ? { ids: [task.id] } : { full: true }),
+    // A template can also add subtasks and labels, so the whole board is read again.
+    onSuccess: (task, v) => announce(projectId.value, v.templateId ? undefined : [task.id]),
+    onSettled: (task, _e, v) => settle(task && !v.templateId ? { ids: [task.id] } : { full: true }),
   })
 
   const update = useMutation({
@@ -148,7 +163,7 @@ export function useTaskMutations(projectId: Ref<string>) {
     mutationFn: (v: { id: string; columnId: string; beforeId: string | null }) =>
       unwrap(db.rpc('move_task', { p_task: v.id, p_column: v.columnId, p_before: v.beforeId ?? undefined })),
     onMutate: async (v) => {
-      const board = client.getQueryData<Board>(boardKey(projectId.value))
+      const board = client.getQueryData<Board>(queryKeys.board.of(projectId.value))
       const siblings = board?.tasks.filter((t) => t.column_id === v.columnId) ?? []
       const done = board?.columns.find((c) => c.id === v.columnId)?.category === 'completed'
       const position = positionBefore(siblings, v.id, v.beforeId)
@@ -212,7 +227,7 @@ export function useTaskMutations(projectId: Ref<string>) {
     scope,
     mutationFn: (id: string) => affected(db.from('tasks').delete().eq('id', id).select('id')),
     onSuccess: (_d, id) => {
-      client.removeQueries({ queryKey: taskDetailKey(id) })
+      client.removeQueries({ queryKey: queryKeys.task.of(id) })
       // Delete events cannot be filtered per project, so peers are told over the private channel.
       announce(projectId.value)
     },

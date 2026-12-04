@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { useWorkspace } from '~/features/workspaces/queries'
 import { useNotificationStream } from '~/features/notifications/queries'
+import { useTimeSync } from '~/features/time/queries'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 
 const ui = useUiStore()
 const route = useRoute()
 const { context } = useWorkspace()
 useNotificationStream()
+useTimeSync()
 useShortcuts()
 // Overlays are downloaded the first time they are wanted, then stay mounted so they can animate out.
 const paletteUsed = useOnceTrue(() => ui.palette)

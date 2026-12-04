@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Json } from '#shared/types/database.types'
 import { readView, type ViewSettings } from '#shared/utils/views'
+import { queryKeys } from '~/features/queryKeys'
 
 /** A person's saved filter, sort and grouping presets. Fetched only once they open the menu. */
 export function useSavedViews(projectId: Ref<string>, wanted: Ref<boolean>) {
   const db = useDb()
   const client = useQueryClient()
-  const key = () => ['views', projectId.value]
+  const key = () => queryKeys.views.of(projectId.value)
   const refresh = () => client.invalidateQueries({ queryKey: key() })
   return {
     query: useQuery({
-      queryKey: ['views', projectId],
+      queryKey: queryKeys.views.of(projectId),
       queryFn: async () =>
         (
           await unwrap(

@@ -241,6 +241,10 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
         </ul>
       </section>
 
+      <TaskTemplates :class="card" />
+
+      <ProjectRepositories :class="card" />
+
       <section :class="card" class="flex flex-wrap items-center gap-2">
         <h2 class="mr-auto font-semibold">Project actions</h2>
         <UiButton v-if="board.can_edit" @click="startCopy"><Copy />Duplicate</UiButton>

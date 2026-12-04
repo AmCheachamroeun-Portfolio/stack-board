@@ -20,22 +20,27 @@ A few server routes handle jobs that need a secret.
 External services: Supabase (database, auth, storage, realtime), Vercel (hosting and daily cron), Google sign-in,
 optional GitHub sign-in, optional Resend email.
 
-## Dependency graph (3 December 2026)
+## Dependency graph (4 December 2026)
 
-Generated with Graphify 0.9.125, code only, on a copy without environment files: 214 files, 1,752 nodes,
-2,748 links. Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not committed to Git.
+Generated with Graphify 0.9.125, code only, on a copy without environment files: 257 files, 2,072 nodes, 3,368 links
+(3 December: 214, 1,752, 2,748). Local output is in `graphify-out/` (`graph.html` opens in a browser). It is not
+committed to Git.
 
-- **No import cycles**, also confirmed by a second check that understands Nuxt auto-imports.
-- Most connected in the whole graph: the `tasks`, `projects`, `profiles`, `workspace_members` and `workspaces`
-  tables, the icon library and the query library.
-- Most imported app files: `UiButton.vue`, `shared/types/models.ts`, `useDb.ts`, `shared/constants`,
-  `UiInput.vue`, `features/projects/context.ts`, `shared/utils/tasks.ts`.
+- **No import cycles**, by a second check that understands Nuxt auto-imports (172 app files, 875 imports).
+- Most connected in the whole graph: the `tasks`, `projects`, `profiles` and `workspace_members` tables, the icon
+  library and the query library.
+- Most imported app files: `UiButton.vue`, `shared/types/models.ts`, `useDb.ts`, `features/projects/context.ts`,
+  `shared/constants`, `UiInput.vue`, `shared/utils/tasks.ts`.
+- New since 3 December: `features/queryKeys.ts` (every cache key), `features/time/`, and in `features/tasks/` the
+  `development.ts`, `templates.ts` and `followers.ts` modules.
 - Coupling to watch: board screens depend on the project context; changes there reach every view.
 - Timeline: `pages/p/[projectId]/timeline.vue` depends on the project context, `features/tasks/board.ts`
   (dependency pairs) and `shared/utils/timeline.ts`; `features/tasks/sync.ts` refreshes the pairs. At about 490 lines
   it is the largest screen file: split the chart from the dragging before adding to it.
-- Unused: `UiPopover.vue`, `UiTooltip.vue`.
-- Largest files: see [AUDIT](../../AUDIT.md#technical-debt).
+- Unused: `UiPopover.vue`, `UiTooltip.vue`. The second check also lists `stores/ui.ts`, wrongly: it does not follow
+  auto-imported stores.
+- Largest files: `database.types.ts` (types), `timeline.vue`, `features/tasks/mutations.ts`, `KanbanBoard.vue`,
+  `settings/account.vue`.
 - Limit: the graph tool finds no symbols in many template-only `.vue` files and does not follow Nuxt's automatically
   imported components, so the second check covers imports.
 

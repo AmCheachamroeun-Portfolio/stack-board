@@ -1,10 +1,11 @@
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useDebounceFn } from '@vueuse/core'
-import { boardKey, patchTasks, pendingWrites, taskDetailKey } from '~/features/tasks/board'
-import { useBoardSync, writeKey } from '~/features/tasks/sync'
+import { patchTasks, pendingWrites } from '~/features/tasks/board'
+import { useBoardSync } from '~/features/tasks/sync'
 import type { Board, TaskDetail } from '#shared/types/models'
 import { childChange, readTaskEvent, type BoardChange } from '#shared/utils/boardSync'
+import { queryKeys, writeKey } from '~/features/queryKeys'
 
 let active: { projectId: string; channel: RealtimeChannel } | null = null
 
@@ -42,7 +43,7 @@ export function useProjectRealtime(projectId: Ref<string>) {
   }
 
   function onTask(payload: { eventType: string; new: Record<string, unknown> }) {
-    const key = boardKey(projectId.value)
+    const key = queryKeys.board.of(projectId.value)
     const event = readTaskEvent(client.getQueryData<Board>(key), payload.eventType, payload.new, pendingWrites)
     if (event.kind === 'ignore') return
     if (event.kind === 'fetch') return refresh(event.id ? { ids: [event.id] } : { full: true })
@@ -52,8 +53,8 @@ export function useProjectRealtime(projectId: Ref<string>) {
     // write is running, the task panel is refreshed with that write instead of underneath it.
     if (event.completionChanged || client.isMutating({ mutationKey: writeKey(projectId.value) }))
       refresh({ ids: [card.id] })
-    else if ((client.getQueryData<TaskDetail>(taskDetailKey(card.id))?.version ?? 0) < card.version)
-      void client.invalidateQueries({ queryKey: taskDetailKey(card.id) })
+    else if ((client.getQueryData<TaskDetail>(queryKeys.task.of(card.id))?.version ?? 0) < card.version)
+      void client.invalidateQueries({ queryKey: queryKeys.task.of(card.id) })
   }
 
   async function connect(id: string) {

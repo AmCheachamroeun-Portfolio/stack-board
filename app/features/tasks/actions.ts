@@ -6,6 +6,7 @@ import {
   Copy,
   ExternalLink,
   Flag,
+  LayoutTemplate,
   Link2,
   MoveRight,
   Trash2,
@@ -23,6 +24,7 @@ import type { MenuItem } from '~/utils/menu'
 export function useTaskActions() {
   const { board, tasks } = useProjectContext()
   const panel = useTaskPanel()
+  const ui = useUiStore()
   const { confirm } = useConfirm()
 
   const columnIds = (columnId: string) =>
@@ -147,6 +149,13 @@ export function useTaskActions() {
       },
       { separator: true },
       { label: 'Duplicate', icon: Copy, onSelect: () => tasks.duplicate.mutate(task.id) },
+      {
+        label: 'Save as template…',
+        icon: LayoutTemplate,
+        onSelect: () => {
+          ui.templateSource = { taskId: task.id, title: task.title }
+        },
+      },
       { label: 'Archive', icon: Archive, onSelect: () => archive(task) },
       ...(board.value.can_manage || task.reporter_id === tasks.userId.value
         ? [{ label: 'Delete', icon: Trash2, danger: true, onSelect: () => void remove(task) }]

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-defineProps<{ rows: { id: string; label: string; value: number; detail?: string }[]; label: string }>()
+defineProps<{
+  /** `text` replaces the printed number when the bar length alone is not how people read the value. */
+  rows: { id: string; label: string; value: number; text?: string; detail?: string }[]
+  label: string
+}>()
 </script>
 
 <template>
@@ -9,7 +13,7 @@ defineProps<{ rows: { id: string; label: string; value: number; detail?: string 
       v-for="row in rows"
       :key="row.id"
       class="grid grid-cols-[minmax(6rem,9rem)_1fr_auto] items-center gap-3 text-xs"
-      :title="`${row.label}: ${row.value}${row.detail ? ` · ${row.detail}` : ''}`"
+      :title="`${row.label}: ${row.text ?? row.value}${row.detail ? ` · ${row.detail}` : ''}`"
     >
       <span class="flex min-w-0 items-center gap-1.5"
         ><slot name="icon" :row="row" /><span class="truncate">{{ row.label }}</span></span
@@ -20,7 +24,7 @@ defineProps<{ rows: { id: string; label: string; value: number; detail?: string 
           :style="{ width: `${(row.value / Math.max(...rows.map((r) => r.value), 1)) * 100}%` }"
       /></span>
       <span class="min-w-8 text-right tabular-nums"
-        >{{ row.value }}<span v-if="row.detail" class="text-subtle"> · {{ row.detail }}</span></span
+        >{{ row.text ?? row.value }}<span v-if="row.detail" class="text-subtle"> · {{ row.detail }}</span></span
       >
     </li>
   </ul>

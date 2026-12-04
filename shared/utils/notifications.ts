@@ -8,6 +8,7 @@ export function describeNotification(item: Pick<Notification, 'type' | 'data'>) 
   const data = (item.data ?? {}) as Data
   const who = data.actor || 'Someone'
   const task = data.number ? `${data.key}-${String(data.number).padStart(3, '0')}` : 'a task'
+  const change = String(data.change ?? 'details')
   const text: Record<NotificationType, string> = {
     task_assigned: `${who} assigned ${task} to you`,
     task_mentioned: `${who} mentioned you on ${task}`,
@@ -17,6 +18,10 @@ export function describeNotification(item: Pick<Notification, 'type' | 'data'>) 
     deadline_upcoming: `${task} is due soon`,
     task_overdue: `${task} is overdue`,
     sprint_update: `${data.sprint ?? 'A sprint'} was ${data.event ?? 'updated'}`,
+    task_updated:
+      change === 'archived' || change === 'restored'
+        ? `${who} ${change} ${task}`
+        : `${who} changed the ${change} of ${task}`,
   }
   return { headline: text[item.type], detail: String(data.title ?? data.project ?? '') }
 }

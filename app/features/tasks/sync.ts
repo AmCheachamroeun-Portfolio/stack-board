@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/vue-query'
 import type { Board } from '#shared/types/models'
 import { mergeCards, type BoardChange, type CardRefresh } from '#shared/utils/boardSync'
-import { boardKey, dependenciesKey, taskDetailKey } from './board'
+import { queryKeys, writeKey } from '~/features/queryKeys'
 
 interface Pending {
   ids: Set<string>
@@ -16,8 +16,6 @@ const queues = new Map<string, Pending>()
 let unsupported = false
 /** Beyond this many changed cards one board request is cheaper than the targeted one. */
 const FULL_AT = 40
-
-export const writeKey = (projectId: string) => ['task-write', projectId]
 
 /**
  * Collects what has changed on a board, from local writes and from other people, and fetches only that.
@@ -57,9 +55,12 @@ export function useBoardSync(projectId: Ref<string>) {
     pending.columns.clear()
     pending.full = false
 
-    const key = boardKey(id)
+    const key = queryKeys.board.of(id)
     // The dependency list is only fetched again if a screen is showing it.
-    const related = [...(reload || !ids.length ? [['task']] : ids.map(taskDetailKey)), dependenciesKey(id)]
+    const related = [
+      ...(reload || !ids.length ? [queryKeys.task.all] : ids.map((task) => queryKeys.task.of(task))),
+      queryKeys.dependencies.of(id),
+    ]
     const details = Promise.all(related.map((queryKey) => client.invalidateQueries({ queryKey })))
     const everything = () => Promise.all([client.invalidateQueries({ queryKey: key }), details])
     // With nothing cached, or a full load already running, a targeted merge has nothing sound to merge into.
@@ -85,7 +86,7 @@ export function useBoardSync(projectId: Ref<string>) {
     const pending = entry(projectId.value)
     pending.epoch++
     // A full load about to be cancelled still has to happen once the write settles.
-    const state = client.getQueryState(boardKey(projectId.value))
+    const state = client.getQueryState(queryKeys.board.of(projectId.value))
     if (state?.fetchStatus === 'fetching' && state.data !== undefined) pending.full = true
   }
 

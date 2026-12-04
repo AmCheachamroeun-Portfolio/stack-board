@@ -31,6 +31,13 @@ erDiagram
   profiles ||--o{ notifications : receives
   profiles ||--|| user_preferences : sets
   profiles ||--|| notification_preferences : sets
+  tasks ||--o{ development_links : "links to GitHub"
+  projects ||--o{ project_repositories : lists
+  tasks ||--o{ time_entries : "time on"
+  profiles |o--o{ time_entries : logs
+  workspaces ||--o{ task_templates : offers
+  projects |o--o{ task_templates : "or one project"
+  tasks ||--o{ task_watchers : "followed by"
 ```
 
 Also: `project_favorites`, `project_visits` and `saved_views` (per person), `task_recurrences` (one repeat rule on the
@@ -38,38 +45,49 @@ open occurrence of a task), and `storage_deletion_queue` (files waiting to be re
 
 ## Integrity rules enforced by the database
 
-| Rule                                                                  | How                                               |
-| --------------------------------------------------------------------- | ------------------------------------------------- |
-| A workspace always has exactly one owner                              | Unique partial index and a deferred trigger       |
-| A task's column, sprint, parent and labels belong to the same project | Composite foreign keys                            |
-| One active sprint per project                                         | Unique partial index                              |
-| No dependency or subtask cycles                                       | Triggers, serialised with advisory locks          |
-| Task numbers are unique and sequential                                | Counter updated under a row lock in `create_task` |
-| One pending invitation per address per workspace                      | Unique partial index                              |
-| Only safe link protocols in rich text, size capped                    | Check constraint on the stored editor JSON        |
-| Due dates are not before start dates                                  | Check constraints                                 |
-| Removed members lose their task assignments                           | Triggers                                          |
-| Completing a repeating task creates the next occurrence only once     | Trigger with a row lock                           |
-| Avatar and logo paths stay inside the owner's own folder              | Check constraints (for new writes)                |
+| Rule                                                                                  | How                                                   |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| A workspace always has exactly one owner                                              | Unique partial index and a deferred trigger           |
+| A task's column, sprint, parent and labels belong to the same project                 | Composite foreign keys                                |
+| One active sprint per project                                                         | Unique partial index                                  |
+| No dependency or subtask cycles                                                       | Triggers, serialised with advisory locks              |
+| Task numbers are unique and sequential                                                | Counter updated under a row lock in `create_task`     |
+| One pending invitation per address per workspace                                      | Unique partial index                                  |
+| Only safe link protocols in rich text, size capped                                    | Check constraint on the stored editor JSON            |
+| Due dates are not before start dates                                                  | Check constraints                                     |
+| Removed members lose their task assignments                                           | Triggers                                              |
+| Completing a repeating task creates the next occurrence only once                     | Trigger with a row lock                               |
+| Avatar and logo paths stay inside the owner's own folder                              | Check constraints (for new writes)                    |
+| A person has at most one running timer, and the server sets its start and stop        | Unique partial index; times are not client columns    |
+| A development link is a real GitHub address; its kind and repository are read from it | Trigger; those columns are not writable               |
+| A stored task template can always be used                                             | Typed list columns with the same limits as real tasks |
+| You can only follow a task as yourself, and leaving a workspace ends your follows     | Column grants, policy and a trigger                   |
 
 Rich text is stored as editor JSON, never as HTML.
 
 ## Functions
 
 **Reading** (run with the caller's permissions): `get_context`, `get_members`, `list_projects`, `get_board`,
-`get_task`, `get_task_cards`, `get_my_tasks`, `get_home`, `get_analytics`, `get_burndown`, `search_workspace`.
+`get_task`, `get_task_cards`, `get_my_tasks`, `get_home`, `get_analytics`, `get_burndown`, `search_workspace`,
+`get_task_time`, `get_my_time`, `get_project_time`.
+
+One read is different: `get_active_timer` runs with elevated rights, so a person can still see and stop their own timer
+after losing access to its project. It returns only their own timer, and hides the task's name if they may no longer
+read it.
 
 **Writing** (run with elevated rights, and check the caller first):
 
-| Area        | Functions                                                                                                                     |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Workspaces  | `create_workspace`, `set_workspace_archived`, `delete_workspace`, `change_member_role`, `remove_member`, `transfer_ownership` |
-| Invitations | `create_invitation`, `revoke_invitation`, `get_invitation`, `my_invitations`, `respond_to_invitation`                         |
-| Projects    | `create_project`, `duplicate_project`, `move_column`, `delete_column`                                                         |
-| Tasks       | `create_task`, `move_task`, `duplicate_task`, `bulk_update_tasks`                                                             |
-| Sprints     | `start_sprint`, `complete_sprint`                                                                                             |
-| Added       | `ensure_account` (repairs only the caller), `create_project_from_template`, `import_tasks` (1–200 rows, all or none)          |
-| System      | `prepare_account_deletion`, `run_deadline_notifications` (not callable by signed-in users)                                    |
+| Area           | Functions                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Workspaces     | `create_workspace`, `set_workspace_archived`, `delete_workspace`, `change_member_role`, `remove_member`, `transfer_ownership` |
+| Invitations    | `create_invitation`, `revoke_invitation`, `get_invitation`, `my_invitations`, `respond_to_invitation`                         |
+| Projects       | `create_project`, `duplicate_project`, `move_column`, `delete_column`                                                         |
+| Tasks          | `create_task`, `move_task`, `duplicate_task`, `bulk_update_tasks`                                                             |
+| Sprints        | `start_sprint`, `complete_sprint`                                                                                             |
+| Added          | `ensure_account` (repairs only the caller), `create_project_from_template`, `import_tasks` (1–200 rows, all or none)          |
+| Time           | `start_timer`, `stop_timer`                                                                                                   |
+| Task templates | `create_task_from_template`, `save_task_as_template`                                                                          |
+| System         | `prepare_account_deletion`, `run_deadline_notifications` (not callable by signed-in users)                                    |
 
 Internal helpers live in a `private` schema that the Data API does not expose.
 
@@ -83,6 +101,7 @@ history, so it shows what actually occurred.
 - Read policies test membership against a set built once per statement (`private.viewable_project_ids()` and similar),
   not by calling a function for each row. See [PERFORMANCE.md](PERFORMANCE.md).
 - Full-text index on title and description, trigram index on titles.
+- A running timer is one row with a start time. The clock ticks in the browser; nothing is written while it runs.
 - Partial indexes for board order, due dates, sprints and unread notifications.
 - Inbox pages through notifications 30 at a time.
 - A daily job creates deadline notifications (`pg_cron` on Supabase, also run by the maintenance route; duplicates are
@@ -92,22 +111,29 @@ history, so it shows what actually occurred.
 
 Files in `supabase/migrations`, applied in order:
 
-| File                         | Contents                                    |
-| ---------------------------- | ------------------------------------------- |
-| `…100_schema`                | Types, tables, constraints, indexes         |
-| `…200_authorization`         | Grants and row level security policies      |
-| `…300_triggers`              | Integrity, history, activity, notifications |
-| `…400_rpc`                   | Transactional write functions               |
-| `…500_queries`               | Read functions                              |
-| `…600_storage_realtime`      | Buckets, file policies, realtime            |
-| `…700_schedule`              | Daily job and function privileges           |
-| `…120000_read_performance`   | Faster reads, card refresh                  |
-| `…120100_account_recovery`   | Repair incomplete accounts                  |
-| `…120200_security_hardening` | Picture path rules                          |
-| `…120300_features`           | Saved views, repeats, templates, import     |
+| File                                  | Contents                                                       |
+| ------------------------------------- | -------------------------------------------------------------- |
+| `…100_schema`                         | Types, tables, constraints, indexes                            |
+| `…200_authorization`                  | Grants and row level security policies                         |
+| `…300_triggers`                       | Integrity, history, activity, notifications                    |
+| `…400_rpc`                            | Transactional write functions                                  |
+| `…500_queries`                        | Read functions                                                 |
+| `…600_storage_realtime`               | Buckets, file policies, realtime                               |
+| `…700_schedule`                       | Daily job and function privileges                              |
+| `…120000_read_performance`            | Faster reads, card refresh                                     |
+| `…120100_account_recovery`            | Repair incomplete accounts                                     |
+| `…120200_security_hardening`          | Picture path rules                                             |
+| `…120300_features`                    | Saved views, repeats, templates, import                        |
+| `…04090000_development_links`         | GitHub links on tasks, project repositories                    |
+| `…04100000_time_tracking`             | Time entries, timers, time reports                             |
+| `…04110000_task_templates`            | Task templates                                                 |
+| `…04120000_watcher_notification_type` | One new notification kind (its own file: Postgres requires it) |
+| `…04121000_task_watchers`             | Following tasks, two notification settings, wider notices      |
 
-The first seven are applied to the hosted project. Rollback scripts for the last four are in `supabase/rollback/`;
-see [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database).
+The first seven are applied to the hosted project. Whether the four `20261203120…` files have been applied since is not
+known here; `pnpm exec supabase migration list --remote` shows it. The five `20261204…` files are new. Rollback scripts
+for every file after the first seven, except the one-line notification kind, are in `supabase/rollback/`; see
+[DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database).
 
 To change the schema:
 

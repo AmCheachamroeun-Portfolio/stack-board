@@ -23,6 +23,7 @@ import { canCreateProjects } from '#shared/utils/permissions'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjects } from '~/features/projects/queries'
 import { useSwitchWorkspace, useWorkspace } from '~/features/workspaces/queries'
+import { queryKeys } from '~/features/queryKeys'
 
 interface Command {
   id: string
@@ -50,7 +51,7 @@ const index = ref(0)
 const list = ref<HTMLElement>()
 
 const search = useQuery({
-  queryKey: ['search', workspaceId, term],
+  queryKey: queryKeys.search.of(workspaceId, term),
   queryFn: async () =>
     (await unwrap(
       db.rpc('search_workspace', { p_workspace: workspaceId.value!, p_query: term.value }),

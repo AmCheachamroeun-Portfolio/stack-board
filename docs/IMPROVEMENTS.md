@@ -8,6 +8,21 @@ December 2026. Status words used below:
 
 Nothing here is live until the migrations are applied and the code is deployed.
 
+## 4 December: feature round
+
+| Change                                                                                                                  | Status                        |
+| ----------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| GitHub links on tasks (repository, issue, pull request, commit, branch, release) and a project's repository list        | Verified against the stand-in |
+| Time tracking: one running timer per person, manual entries, **My time**, task totals against estimates, project report | Verified against the stand-in |
+| Task templates for a project or a whole workspace; create from one; save a task as one                                  | Verified against the stand-in |
+| Following tasks, with two new notification settings and notices for due date, priority and archiving                    | Verified against the stand-in |
+| Query keys defined in one place (`app/features/queryKeys.ts`)                                                           | Verified (unit tests)         |
+| Glass blur was missing in Chrome in built versions, and worked only in Safari: fixed                                    | Verified (browser test)       |
+| Time report bars print readable durations; sub-second entries read "<1m"                                                | Checked by screenshot         |
+
+Two limits worth knowing: GitHub links are not read from GitHub, and task templates cannot hold custom field values
+because custom fields do not exist yet.
+
 ## Stability
 
 | Change                                                                            | Status                                                                 |
@@ -53,7 +68,8 @@ Repeating tasks are time-zone aware, create each occurrence only once, and keep 
 ## Already present before this round
 
 Advanced filtering and workspace search, notification preferences, per-task activity history, open work per person in
-analytics, and archive with undo.
+analytics, archive with undo, duplicating tasks and projects, copying a task link, recent projects, project templates,
+saved views and repeating tasks.
 
 The timeline shows the tasks matching the current filters, grouped and sorted like the list. It marks today, overdue
 tasks and dependencies whose dates clash, lists tasks without dates separately, and is read-only for viewers. It needs
@@ -62,15 +78,24 @@ backend, not real Supabase, and its speed on very large projects was not measure
 
 ## Deferred, and why
 
-| Item                                              | Reason                                                                                                       |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Task templates                                    | Project templates and "duplicate task" cover the common case for now                                         |
-| GitHub repository, pull request, commit links     | Pasted links come next and need a new table; reading status from GitHub needs a GitHub App only you can make |
-| Time tracking                                     | Needs new tables and policies; apply and verify the four waiting migrations first                            |
-| Workload view                                     | Analytics already counts open work per person; planning by date and estimate is a separate view              |
-| Custom fields                                     | Needs new tables, policies and changes to filters, table, CSV and templates                                  |
-| More bulk actions (labels, dates), on other views | The table already changes status, priority, assignee and sprint in bulk, and archives                        |
-| Timeline milestones and touch dragging            | Milestones need a column; touch dragging would compete with scrolling                                        |
+The 4 December request was larger than one round. The four items above were finished and tested; the rest was not
+started. Order and open decisions are in the [roadmap](<knowledge-base/Roadmap/Improvement Roadmap.md>).
+
+| Item                                                                            | Where it stands                                                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Workload and capacity view                                                      | Not started. Analytics already counts open work per person                                 |
+| Milestones, project overview with a health setting                              | Not started                                                                                |
+| Custom fields, and defaults for them in task templates                          | Not started; the largest remaining data change                                             |
+| Timeline and Calendar improvements                                              | Not started; the existing views are unchanged                                              |
+| Moving a task to another project                                                | Not started. The new tables already follow a task if its project changes                   |
+| More bulk actions                                                               | Not started. The table already changes status, priority, assignee and sprint, and archives |
+| Reminders, approvals, automation rules                                          | Not started                                                                                |
+| More notification and activity work                                             | Only the followed-task notices were added                                                  |
+| Recently viewed tasks, dashboard customisation, search and command palette work | Not started. Recent projects already exist                                                 |
+| Installable app, English and Khmer                                              | Not started                                                                                |
+| Attachment hardening (server-side content checks)                               | Not started; checks still run in the browser                                               |
+| Task panel, Kanban and project template refinements; wider interface polish     | Not started                                                                                |
+| GitHub status sync, webhooks, automatic linking                                 | Evaluated: optional, and needs a GitHub App only you can create                            |
 
 ## Evaluated only
 

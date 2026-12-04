@@ -1,6 +1,7 @@
 // A namespace import lets the bundler drop the parts of Zod that these schemas never touch.
 import * as z from 'zod'
 import { COLORS, ENTITY_ICONS } from '../constants'
+import { toLines } from '../utils/templates'
 
 // Compiling validators at run time needs eval, which the page's content security policy refuses.
 z.config({ jitless: true })
@@ -47,6 +48,30 @@ export const projectSchema = z
   })
 
 export const taskTitleSchema = z.string().trim().min(1, 'Add a title').max(200, 'Keep titles under 200 characters')
+
+const lines = (max: number, length: number, what: string) =>
+  z
+    .string()
+    .transform(toLines)
+    .pipe(
+      z.array(z.string().max(length, `Keep each ${what} under ${length} characters`)).max(max, `Up to ${max} ${what}s`),
+    )
+const optionalNumber = (pattern: RegExp, max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => !v || (pattern.test(v) && Number(v) <= max), message)
+    .transform((v) => (v ? Number(v) : null))
+
+/** The limits match the database's, so a template that saves here can always be used. */
+export const templateSchema = z.object({
+  name: z.string().trim().min(1, 'Name the template').max(80, 'Keep names under 80 characters'),
+  title: taskTitleSchema,
+  estimate: optionalNumber(/^\d+(\.\d{1,2})?$/, 99999, 'Enter hours, such as 4 or 1.5'),
+  points: optionalNumber(/^\d+$/, 100, 'Enter a whole number from 0 to 100'),
+  checklist: lines(50, 300, 'checklist item'),
+  subtasks: lines(30, 200, 'subtask'),
+})
 
 export const invitationSchema = z.object({
   workspaceId: z.uuid(),

@@ -304,6 +304,7 @@ export type Database = {
       }
       notification_preferences: {
         Row: {
+          auto_follow: boolean
           comment_added: boolean
           deadlines: boolean
           email_enabled: boolean
@@ -313,9 +314,11 @@ export type Database = {
           task_mentioned: boolean
           updated_at: string
           user_id: string
+          watched_updates: boolean
         }
         ComputedFields: never
         Insert: {
+          auto_follow?: boolean
           comment_added?: boolean
           deadlines?: boolean
           email_enabled?: boolean
@@ -325,8 +328,10 @@ export type Database = {
           task_mentioned?: boolean
           updated_at?: string
           user_id: string
+          watched_updates?: boolean
         }
         Update: {
+          auto_follow?: boolean
           comment_added?: boolean
           deadlines?: boolean
           email_enabled?: boolean
@@ -336,6 +341,7 @@ export type Database = {
           task_mentioned?: boolean
           updated_at?: string
           user_id?: string
+          watched_updates?: boolean
         }
         Relationships: [
           {
@@ -553,6 +559,52 @@ export type Database = {
           },
         ]
       }
+      development_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          project_id: string
+          reference: string | null
+          repo_name: string
+          repo_owner: string
+          task_id: string
+          title: string | null
+          updated_at: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          project_id: string
+          task_id: string
+          title?: string | null
+          url: string
+        }
+        Update: {
+          title?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
+      project_repositories: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          project_id: string
+          repo_name: string
+          repo_owner: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          project_id: string
+          url: string
+        }
+        Update: Record<never, never>
+        Relationships: []
+      }
       saved_views: {
         Row: {
           created_at: string
@@ -572,6 +624,107 @@ export type Database = {
           name?: string
           settings?: Json
         }
+        Relationships: []
+      }
+      time_entries: {
+        Row: {
+          created_at: string
+          description: string
+          duration_seconds: number | null
+          ended_at: string | null
+          id: string
+          project_id: string
+          source: string
+          started_at: string | null
+          task_id: string
+          updated_at: string
+          user_id: string | null
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string
+          duration_seconds?: number | null
+          project_id: string
+          task_id: string
+          work_date: string
+        }
+        Update: {
+          description?: string
+          duration_seconds?: number | null
+          work_date?: string
+        }
+        Relationships: []
+      }
+      task_templates: {
+        Row: {
+          archived_at: string | null
+          checklist: string[]
+          created_at: string
+          created_by: string | null
+          description: Json | null
+          description_text: string
+          estimate_hours: number | null
+          id: string
+          label_colors: string[]
+          label_names: string[]
+          name: string
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string | null
+          story_points: number | null
+          subtasks: string[]
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checklist?: string[]
+          description?: Json | null
+          description_text?: string
+          estimate_hours?: number | null
+          label_colors?: string[]
+          label_names?: string[]
+          name: string
+          priority?: Database["public"]["Enums"]["task_priority"]
+          project_id?: string | null
+          story_points?: number | null
+          subtasks?: string[]
+          title: string
+          type?: Database["public"]["Enums"]["task_type"]
+          workspace_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          checklist?: string[]
+          description?: Json | null
+          description_text?: string
+          estimate_hours?: number | null
+          label_colors?: string[]
+          label_names?: string[]
+          name?: string
+          priority?: Database["public"]["Enums"]["task_priority"]
+          story_points?: number | null
+          subtasks?: string[]
+          title?: string
+          type?: Database["public"]["Enums"]["task_type"]
+        }
+        Relationships: []
+      }
+      task_watchers: {
+        Row: {
+          created_at: string
+          project_id: string
+          task_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          project_id: string
+          task_id: string
+        }
+        Update: Record<never, never>
         Relationships: []
       }
       task_recurrences: {
@@ -1303,6 +1456,51 @@ export type Database = {
         }
         Returns: string
       }
+      create_task_from_template: {
+        Args: {
+          p_assignees?: string[]
+          p_column?: string
+          p_due_date?: string
+          p_priority?: Database["public"]["Enums"]["task_priority"]
+          p_project: string
+          p_template: string
+          p_title?: string
+          p_type?: Database["public"]["Enums"]["task_type"]
+        }
+        Returns: {
+          archived_at: string | null
+          column_id: string
+          completed_at: string | null
+          content_version: number
+          created_at: string
+          created_by: string | null
+          description: Json | null
+          description_text: string
+          due_date: string | null
+          estimate_hours: number | null
+          id: string
+          number: number
+          parent_task_id: string | null
+          position: number
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string
+          reporter_id: string | null
+          search: unknown
+          sprint_id: string | null
+          start_date: string | null
+          story_points: number | null
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          updated_at: string
+          version: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       create_task: {
         Args: {
           p_assignees?: string[]
@@ -1407,6 +1605,80 @@ export type Database = {
       get_members: { Args: { p_workspace: string }; Returns: Json }
       get_my_tasks: { Args: { p_workspace: string }; Returns: Json }
       get_task: { Args: { p_task: string }; Returns: Json }
+      get_active_timer: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_time: {
+        Args: { p_from: string; p_to: string; p_workspace: string }
+        Returns: Json
+      }
+      get_project_time: {
+        Args: { p_from?: string; p_project: string; p_to?: string }
+        Returns: Json
+      }
+      get_task_time: { Args: { p_task: string }; Returns: Json }
+      save_task_as_template: {
+        Args: { p_name: string; p_task: string; p_workspace_wide?: boolean }
+        Returns: {
+          archived_at: string | null
+          checklist: string[]
+          created_at: string
+          created_by: string | null
+          description: Json | null
+          description_text: string
+          estimate_hours: number | null
+          id: string
+          label_colors: string[]
+          label_names: string[]
+          name: string
+          priority: Database["public"]["Enums"]["task_priority"]
+          project_id: string | null
+          story_points: number | null
+          subtasks: string[]
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          updated_at: string
+          workspace_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      start_timer: {
+        Args: { p_task: string; p_timezone?: string }
+        Returns: {
+          created_at: string
+          description: string
+          duration_seconds: number | null
+          ended_at: string | null
+          id: string
+          project_id: string
+          source: string
+          started_at: string | null
+          task_id: string
+          updated_at: string
+          user_id: string | null
+          work_date: string
+        }
+      }
+      stop_timer: {
+        Args: { p_entry: string }
+        Returns: {
+          created_at: string
+          description: string
+          duration_seconds: number | null
+          ended_at: string | null
+          id: string
+          project_id: string
+          source: string
+          started_at: string | null
+          task_id: string
+          updated_at: string
+          user_id: string | null
+          work_date: string
+        }
+      }
       list_projects: { Args: { p_workspace: string }; Returns: Json }
       move_column: {
         Args: { p_before?: string; p_column: string }
@@ -1499,6 +1771,7 @@ export type Database = {
         | "deadline_upcoming"
         | "task_overdue"
         | "sprint_update"
+        | "task_updated"
       project_visibility: "workspace" | "restricted"
       sprint_status: "planned" | "active" | "completed"
       task_priority: "none" | "low" | "medium" | "high" | "urgent"
@@ -1641,6 +1914,7 @@ export const Constants = {
         "deadline_upcoming",
         "task_overdue",
         "sprint_update",
+        "task_updated",
       ],
       project_visibility: ["workspace", "restricted"],
       sprint_status: ["planned", "active", "completed"],

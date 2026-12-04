@@ -11,7 +11,9 @@ const ui = useUiStore()
         ><Menu
       /></UiButton>
       <div class="flex min-w-0 flex-1 items-center gap-1.5"><slot /></div>
-      <div class="flex items-center gap-1.5"><slot name="actions" /></div>
+      <div class="flex items-center gap-1.5">
+        <TimerIndicator variant="compact" class="md:hidden" /><slot name="actions" />
+      </div>
     </div>
     <slot name="toolbar" />
   </header>

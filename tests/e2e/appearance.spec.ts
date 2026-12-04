@@ -24,3 +24,11 @@ test('fits a phone screen and offers navigation in a drawer', async ({ page }) =
   await expect(page.getByRole('region', { name: 'Backlog column' })).toBeVisible()
   expect(await overflow()).toBeLessThanOrEqual(0)
 })
+
+test('keeps the blur behind floating panels in the built app', async ({ page }) => {
+  await signIn(page, OWNER)
+  await page.goto('/projects')
+  await page.getByRole('button', { name: 'New project' }).first().click()
+  // A minifier once dropped the standard property, leaving only the form Safari reads.
+  await expect(page.getByRole('dialog', { name: 'New project' })).toHaveCSS('backdrop-filter', /blur/)
+})

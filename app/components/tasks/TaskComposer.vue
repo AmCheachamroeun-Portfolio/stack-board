@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
 import { taskTitleSchema } from '#shared/schemas'
+import { describeTemplate } from '#shared/utils/templates'
 import { useProjectContext } from '~/features/projects/context'
+import { useTaskTemplates } from '~/features/tasks/templates'
 
-const { board, tasks } = useProjectContext()
+const { projectId, board, tasks } = useProjectContext()
 const ui = useUiStore()
 const form = reactive({
+  templateId: '',
   title: '',
   columnId: '',
   priority: 'none' as Priority,
@@ -20,11 +23,26 @@ const open = computed({
     if (!value) ui.composer = null
   },
 })
+const templates = useTaskTemplates(
+  projectId,
+  computed(() => board.value.project.workspace_id),
+  open,
+)
+const template = computed(() => templates.active.value.find((t) => t.id === form.templateId))
+watch(template, (next, previous) => {
+  if (!next) return
+  // A title the person wrote themselves is kept.
+  if (!form.title.trim() || form.title === previous?.title) form.title = next.title
+  form.priority = next.priority
+  form.type = next.type
+  error.value = ''
+})
 watch(
   () => ui.composer,
   (value) => {
     if (!value) return
     Object.assign(form, {
+      templateId: '',
       title: '',
       columnId:
         value.columnId ?? board.value.columns.find((c) => c.category !== 'completed')?.id ?? board.value.columns[0]?.id,
@@ -51,6 +69,7 @@ async function submit() {
     type: form.type,
     dueDate: form.dueDate || undefined,
     assignees: form.assignee ? [form.assignee] : undefined,
+    templateId: template.value?.id,
   })
   ui.composer = null
 }
@@ -59,6 +78,16 @@ async function submit() {
 <template>
   <UiDialog v-model:open="open" title="New task">
     <form id="composer" class="flex flex-col gap-3" @submit.prevent="submit">
+      <UiField
+        v-if="templates.active.value.length"
+        v-slot="{ id }"
+        label="Template"
+        :hint="template ? describeTemplate(template) && `Also adds: ${describeTemplate(template)}` : undefined"
+        ><UiSelect :id="id" v-model="form.templateId"
+          ><option value="">No template</option>
+          <option v-for="t in templates.active.value" :key="t.id" :value="t.id">{{ t.name }}</option></UiSelect
+        ></UiField
+      >
       <UiField v-slot="{ id, invalid }" label="Title" :error="error"
         ><UiInput :id="id" v-model="form.title" autofocus maxlength="200" :aria-invalid="invalid"
       /></UiField>

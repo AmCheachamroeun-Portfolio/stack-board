@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { ROLE_LABELS, type Role } from '#shared/constants'
 import { useRespondInvitation } from '~/features/workspaces/queries'
+import { queryKeys } from '~/features/queryKeys'
 
 definePageMeta({ layout: 'auth' })
 useHead({ title: 'Invitation' })
@@ -14,7 +15,7 @@ const here = `/invite/${token}`
 const respond = useRespondInvitation()
 
 const { data, isLoading, error, refetch } = useQuery({
-  queryKey: ['invite', token],
+  queryKey: queryKeys.invitation.of(token),
   queryFn: async () =>
     (await unwrap(db.rpc('get_invitation', { p_token: token }))) as {
       status: string

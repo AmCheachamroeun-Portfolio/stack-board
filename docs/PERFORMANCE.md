@@ -31,6 +31,22 @@ PostgreSQL 16, one project with 500 tasks, median of 7 runs, before and after
 - **Indexes:** three were added on `project_id` (checklist items, comments, attachments). With 154,000 comments,
   `get_board` went from 30.9 ms to 9.8 ms. No other index was added without a measurement.
 
+## Reads after the 4 December migrations
+
+Two read functions gained new data: `get_board` (the project's repositories) and `get_task` (development links and
+followers). Same local test data as above (500 tasks), median of 7 runs, two rounds, before and after all five
+migrations.
+
+| Function       | Before (ms) | After (ms) |
+| -------------- | ----------: | ---------: |
+| `get_board`    |   17.8–18.2 |  17.4–17.7 |
+| `get_task`     |     2.5–2.6 |    3.1–3.6 |
+| `get_my_tasks` |     2.5–2.6 |    2.5–2.7 |
+| `get_home`     |         3.5 |    3.4–3.8 |
+
+Opening a task costs about 0.5–1 ms more in the database. The measured task had followers but no development links.
+The time report functions were not measured. A running timer writes nothing and polls nothing.
+
 ## What the browser downloads
 
 Production build, cold cache, JavaScript in kB (raw / gzip). "Needed" is what the screen waits for; "total" includes

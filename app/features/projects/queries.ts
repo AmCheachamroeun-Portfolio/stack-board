@@ -4,12 +4,13 @@ import type { z } from 'zod'
 import type { ProjectSummary } from '#shared/types/models'
 import type { projectSchema } from '#shared/schemas'
 import type { Database } from '#shared/types/database.types'
+import { queryKeys } from '~/features/queryKeys'
 
 export function useProjects() {
   const db = useDb()
   const { id } = useWorkspace()
   return useQuery({
-    queryKey: ['projects', id],
+    queryKey: queryKeys.projects.of(id),
     queryFn: async () =>
       (await unwrap(db.rpc('list_projects', { p_workspace: id.value! }))) as unknown as ProjectSummary[],
     enabled: () => !!id.value,
@@ -23,7 +24,11 @@ export function useProjectActions() {
   const client = useQueryClient()
   const userId = useUserId()
   const refresh = () =>
-    Promise.all(['projects', 'board', 'home'].map((key) => client.invalidateQueries({ queryKey: [key] })))
+    Promise.all(
+      [queryKeys.projects.all, queryKeys.board.all, queryKeys.home.all].map((queryKey) =>
+        client.invalidateQueries({ queryKey }),
+      ),
+    )
 
   return {
     create: useMutation({
@@ -61,7 +66,7 @@ export function useProjectActions() {
     remove: useMutation({
       mutationFn: (id: string) => affected(db.from('projects').delete().eq('id', id).select('id')),
       onSuccess: (_data, id) => {
-        client.removeQueries({ queryKey: ['board', id] })
+        client.removeQueries({ queryKey: queryKeys.board.of(id) })
         return refresh()
       },
     }),
@@ -73,11 +78,11 @@ export function useProjectActions() {
             : db.from('project_favorites').delete().eq('user_id', userId.value!).eq('project_id', v.id),
         ),
       onMutate: (v) => {
-        client.setQueriesData<ProjectSummary[]>({ queryKey: ['projects'] }, (list) =>
+        client.setQueriesData<ProjectSummary[]>({ queryKey: queryKeys.projects.all }, (list) =>
           list?.map((p) => (p.id === v.id ? { ...p, is_favorite: v.value } : p)),
         )
       },
-      onSettled: () => client.invalidateQueries({ queryKey: ['projects'] }),
+      onSettled: () => client.invalidateQueries({ queryKey: queryKeys.projects.all }),
     }),
     setMember: useMutation({
       mutationFn: (v: { projectId: string; workspaceId: string; userId: string; member: boolean }) =>
