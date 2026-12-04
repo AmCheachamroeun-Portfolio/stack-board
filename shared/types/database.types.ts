@@ -1458,6 +1458,133 @@ export type Database = {
           },
         ]
       }
+      task_description_versions: {
+        Row: {
+          task_id: string
+          project_id: string
+          content_version: number
+          description: Json | null
+          description_text: string
+          author_id: string | null
+          recorded_at: string
+        }
+        Insert: {
+          task_id: string
+          project_id: string
+          content_version: number
+          description?: Json | null
+          description_text: string
+          author_id?: string | null
+          recorded_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['task_description_versions']['Insert']>
+        Relationships: [
+          {
+            foreignKeyName: 'task_description_versions_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_description_versions_project_id_fkey'
+            columns: ['project_id']
+            isOneToOne: false
+            referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_description_versions_task_id_fkey'
+            columns: ['task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      project_task_forms: {
+        Row: {
+          project_id: string
+          title: string
+          description: string
+          enabled: boolean
+          default_type: Database['public']['Enums']['task_type']
+          default_priority: Database['public']['Enums']['task_priority']
+          column_id: string | null
+          assignee_id: string | null
+          description_mode: 'off' | 'optional' | 'required'
+          due_mode: 'off' | 'optional' | 'required'
+          field_ids: string[]
+          required_field_ids: string[]
+          updated_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['project_task_forms']['Row'], 'updated_at'>
+        Update: Partial<Omit<Database['public']['Tables']['project_task_forms']['Insert'], 'project_id'>>
+        Relationships: [
+          {
+            foreignKeyName: 'project_task_forms_project_id_fkey'
+            columns: ['project_id']
+            isOneToOne: true
+            referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_task_forms_assignee_id_fkey'
+            columns: ['assignee_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_task_forms_column_id_project_id_fkey'
+            columns: ['column_id', 'project_id']
+            isOneToOne: false
+            referencedRelation: 'board_columns'
+            referencedColumns: ['id', 'project_id']
+          },
+        ]
+      }
+      project_notes: {
+        Row: {
+          id: string
+          project_id: string
+          title: string
+          body: Json | null
+          body_text: string
+          search_document: unknown
+          author_id: string | null
+          created_at: string
+          updated_at: string
+          revision: number
+        }
+        Insert: {
+          project_id: string
+          title: string
+          body?: Json | null
+          body_text?: string
+        }
+        Update: {
+          title?: string
+          body?: Json | null
+          body_text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'project_notes_author_id_fkey'
+            columns: ['author_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_notes_project_id_fkey'
+            columns: ['project_id']
+            isOneToOne: false
+            referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       tasks: {
         Row: {
           archived_at: string | null
@@ -2005,6 +2132,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      submit_project_task_form: {
+        Args: {
+          p_project: string
+          p_submission: string
+          p_form_version: string
+          p_title: string
+          p_description: string
+          p_due: string | null
+          p_fields: Json
+        }
+        Returns: string
+      }
+      export_workspace_rows: {
+        Args: { p_workspace: string; p_dataset: string; p_after?: string; p_project?: string }
+        Returns: { cursor: string; data: Json }[]
+      }
+      search_workspace_items: {
+        Args: { p_workspace: string; p_query: string }
+        Returns: { kind: string; id: string; project_id: string; title: string; project_name: string }[]
+      }
+      move_checklist_item: {
+        Args: { p_task: string; p_item: string; p_direction: number }
+        Returns: undefined
+      }
       set_task_fields: {
         Args: {
           p_task: string
@@ -2243,7 +2394,7 @@ export type Database = {
         Returns: string
       }
       import_tasks: {
-        Args: { p_project: string; p_rows: Json; p_with_milestones?: boolean }
+        Args: { p_project: string; p_rows: Json; p_with_milestones?: boolean; p_with_fields?: boolean }
         Returns: number
       }
       create_project: {
@@ -2414,6 +2565,18 @@ export type Database = {
       get_my_tasks: { Args: { p_workspace: string }; Returns: Json }
       get_task: { Args: { p_task: string }; Returns: Json }
       get_active_timer: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_time_page: {
+        Args: {
+          p_workspace: string
+          p_from: string
+          p_to: string
+          p_project?: string
+          p_before_day?: string
+          p_before_created?: string
+          p_before_id?: string
+        }
+        Returns: Json
+      }
       get_my_time_report: {
         Args: { p_workspace: string; p_from: string; p_to: string }
         Returns: Json

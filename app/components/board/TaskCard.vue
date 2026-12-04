@@ -6,14 +6,14 @@ import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 import { useTaskActions } from '~/features/tasks/actions'
 
-const props = defineProps<{ task: TaskCard }>()
+const props = defineProps<{ task: TaskCard; siblingIds?: string[] }>()
 const { board, online, subtasks } = useProjectContext()
 const progress = computed(() => subtasks.value.get(props.task.id))
 const actions = useTaskActions()
 const panel = useTaskPanel()
 const key = computed(() => taskKey(board.value.project.key, props.task.number))
 const labels = computed(() => board.value.labels.filter((l) => props.task.label_ids.includes(l.id)))
-const menu = computed(() => actions.menu(props.task, { reorder: true }))
+const menu = computed(() => actions.menu(props.task, { reorder: true, siblingIds: props.siblingIds }))
 
 function onKey(event: KeyboardEvent) {
   if (event.target !== event.currentTarget) return
@@ -22,8 +22,8 @@ function onKey(event: KeyboardEvent) {
     void panel.open(props.task.id)
   } else if (event.altKey && event.shiftKey && board.value.can_edit && event.key.startsWith('Arrow')) {
     event.preventDefault()
-    if (event.key === 'ArrowUp') actions.step(props.task, -1)
-    if (event.key === 'ArrowDown') actions.step(props.task, 1)
+    if (event.key === 'ArrowUp') actions.step(props.task, -1, props.siblingIds)
+    if (event.key === 'ArrowDown') actions.step(props.task, 1, props.siblingIds)
     if (event.key === 'ArrowLeft') actions.shift(props.task, -1)
     if (event.key === 'ArrowRight') actions.shift(props.task, 1)
     // The card is re-created in its new place a moment later, once the move is on screen. A timer, unlike

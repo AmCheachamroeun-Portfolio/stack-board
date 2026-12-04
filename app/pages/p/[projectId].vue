@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { downloadCsv } from '~/utils/download'
-import { Archive, ChevronRight, Download, Ellipsis, Plus, Settings, Star, Upload, UserPlus, WifiOff } from '@lucide/vue'
+import { Archive, ChevronRight, Download, Ellipsis, FileText, Plus, Settings, SquarePen, Star, Upload, UserPlus, WifiOff } from '@lucide/vue'
 import type { Board } from '#shared/types/models'
 import { exportTasks } from '#shared/utils/csv'
+import { toast } from 'vue-sonner'
 import { t } from '#shared/utils/i18n'
 import { subtaskProgress } from '#shared/utils/tasks'
 import { useProjectFields } from '~/features/fields/queries'
@@ -22,7 +23,7 @@ const board = computed(() => query.data.value)
 // Access can be withdrawn, or the project deleted, while it is open. What was loaded then stops being shown.
 // Only the template checks this, so that nothing watching the board sees it disappear underneath it.
 const gone = computed(() => (query.error.value as { code?: string } | null)?.code === 'PGRST116')
-const { fields } = useProjectFields(projectId)
+const { fields, query: fieldQuery } = useProjectFields(projectId)
 const visible = createVisibleTasks(projectId, board, fields)
 const tasks = useTaskMutations(projectId)
 const { online, status } = useProjectRealtime(projectId)
@@ -67,7 +68,16 @@ onMounted(() =>
 
 const importing = ref(false)
 const importUsed = useOnceTrue(() => importing.value)
-const exportCsv = () => downloadCsv(`${board.value!.project.key}-tasks.csv`, exportTasks(board.value!))
+async function exportCsv() {
+  const project = board.value
+  if (!project) return
+  const { data, error } = fieldQuery.data.value && !fieldQuery.error.value
+    ? { data: fieldQuery.data.value, error: null }
+    : await fieldQuery.refetch()
+  if (error && !isMissingFeature(error)) return void toast.error(toMessage(error))
+  if (board.value?.project.id !== project.project.id || gone.value) return
+  downloadCsv(`${project.project.key}-tasks.csv`, exportTasks(project, data))
+}
 
 const repositories = computed(() =>
   (board.value?.repositories ?? []).map((r) => ({ label: `${r.repo_owner}/${r.repo_name}`, href: r.url })),
@@ -82,6 +92,10 @@ const repositoryMenu = computed<MenuItem[]>(() =>
 
 const onlineIds = computed(() => online.value.filter((id) => id !== userId.value))
 const menu = computed<MenuItem[]>(() => [
+  { label: t('Project notes'), icon: FileText, onSelect: () => navigateTo(`/p/${projectId.value}/notes`) },
+  ...(board.value?.can_edit ? [
+    { label: t('Task request form'), icon: SquarePen, onSelect: () => navigateTo(`/p/${projectId.value}/requests`) },
+  ] : []),
   { label: t('Project settings'), icon: Settings, onSelect: () => void navigateTo(`/p/${projectId.value}/settings`) },
   ...repositoryMenu.value,
   {

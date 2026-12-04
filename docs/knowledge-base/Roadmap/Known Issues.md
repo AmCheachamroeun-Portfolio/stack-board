@@ -10,9 +10,9 @@
 - Live workload updates are untested against any Realtime server.
 - Capacity changes reach other open Workload pages through a broadcast message; a change made outside the app shows on
   the next visit.
-- Task time shows the latest 100 entries, personal weekly history and CSV show up to 1,000 entries, and project
-  time lists up to 100 tasks. With the time-report migration, totals cover all eligible rows. Older databases still
-  total the available personal history only.
+- Task time shows the latest 100 entries and project time lists up to 100 tasks. With the new personal time
+  pagination migration, personal history can be browsed in 100-entry pages, and CSV can export up to 10,000
+  entries per week. Older databases retain the earlier capped personal history and report behavior.
 - Running timers on the overview refresh when the page is opened or the window regains focus.
 - One browser test of follower notices failed once in an earlier full run and then passed repeatedly.
 - A long-running timer is flagged in the interface and stays running until stopped. Correct the entry as needed.

@@ -5,7 +5,9 @@ import { exportTime } from '#shared/utils/csv'
 import { localizeDigits, t } from '#shared/utils/i18n'
 import { taskKey } from '#shared/utils/tasks'
 import { formatDuration, weekDays } from '#shared/utils/time'
-import { useElapsed, useMyTime } from '~/features/time/queries'
+import { useProjects } from '~/features/projects/queries'
+import type { MyTimeEntry } from '#shared/types/time'
+import { useElapsed, useMyTimePage } from '~/features/time/queries'
 import { useWorkspace } from '~/features/workspaces/queries'
 import { downloadCsv } from '~/utils/download'
 
@@ -13,11 +15,16 @@ useHead({ title: () => t('Time') })
 const today = useToday()
 const shift = ref(0)
 const days = computed(() => weekDays(today.value, shift.value))
-const query = useMyTime(
-  computed(() => days.value[0]!),
-  computed(() => days.value[6]!),
-)
 const { id: workspaceId, role } = useWorkspace()
+const availableProjects = useProjects()
+const project = ref('')
+const cursors = ref<Pick<MyTimeEntry, 'work_date' | 'created_at' | 'id'>[]>([])
+const cursor = computed(() => cursors.value.at(-1) ?? null)
+const start = computed(() => days.value[0]!)
+const end = computed(() => days.value[6]!)
+watch([start, end, project, workspaceId], () => { cursors.value = [] }, { flush: 'sync' })
+watch(workspaceId, () => { project.value = '' }, { flush: 'sync' })
+const { query, fetchPage } = useMyTimePage(start, end, project, cursor)
 const { timer, seconds } = useElapsed()
 const report = computed(() => query.data.value)
 const entries = computed(() => report.value?.entries ?? [])
@@ -28,7 +35,7 @@ const weekTotal = computed(() => days.value.reduce((sum, day) => sum + dayTotal(
 const peak = computed(() => Math.max(...days.value.map(dayTotal), 1))
 const PAGE = 100
 const shown = ref(PAGE)
-watch([days, workspaceId], () => (shown.value = PAGE))
+watch([days, workspaceId, project], () => (shown.value = PAGE))
 const visible = computed(() => entries.value.slice(0, shown.value))
 const groups = computed(() =>
   [...days.value]
@@ -41,7 +48,45 @@ const projects = computed(() => report.value?.projects ?? [])
 const finished = computed(() => entries.value.filter((e) => e.duration_seconds !== null))
 // get_my_time returns at most this many entries.
 const ENTRY_LIMIT = 1000
-const exportCsv = () => downloadCsv(`time-${days.value[0]}-${days.value[6]}.csv`, exportTime(entries.value))
+const exporting = ref(false)
+const exportError = ref('')
+watch([start, project, workspaceId], () => { exportError.value = '' })
+let disposed = false
+onScopeDispose(() => { disposed = true })
+async function exportCsv() {
+  if (exporting.value || !workspaceId.value) return
+  const workspace = workspaceId.value
+  const rangeStart = start.value
+  const rangeEnd = end.value
+  const projectId = project.value
+  const rows = new Map<string, MyTimeEntry>()
+  exporting.value = true
+  exportError.value = ''
+  try {
+    let before = null as typeof cursor.value
+    let pages = 0
+    do {
+      pages++
+      const page = await fetchPage(workspace, rangeStart, rangeEnd, projectId, before)
+      if (disposed || workspace !== workspaceId.value || rangeStart !== start.value || projectId !== project.value) return
+      if (page.entry_count !== null && page.entry_count > 10000) {
+        exportError.value = t('Choose a project to export up to 10,000 time entries.')
+        return
+      }
+      for (const entry of page.entries) rows.set(entry.id, entry)
+      before = page.next
+    } while (before && pages < 100 && rows.size <= 10000)
+    if (before || rows.size > 10000) {
+      exportError.value = t('Choose a project to export up to 10,000 time entries.')
+      return
+    }
+    downloadCsv(`time-${rangeStart}-${rangeEnd}.csv`, exportTime([...rows.values()]))
+  } catch (error) {
+    exportError.value = toMessage(error)
+  } finally {
+    exporting.value = false
+  }
+}
 </script>
 
 <template>
@@ -54,7 +99,8 @@ const exportCsv = () => downloadCsv(`time-${days.value[0]}-${days.value[6]}.csv`
           size="icon"
           :aria-label="t('Export this week as CSV')"
           :title="t('Export this week as CSV')"
-          :disabled="!finished.length"
+          :disabled="!finished.length && !cursors.length && !report?.next"
+          :loading="exporting"
           @click="exportCsv"
           ><Download
         /></UiButton>
@@ -66,6 +112,14 @@ const exportCsv = () => downloadCsv(`time-${days.value[0]}-${days.value[6]}.csv`
       </template>
     </PageHeader>
     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+      <div class="mx-auto mb-3 max-w-3xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <UiSelect v-model="project" class="w-44" :aria-label="t('Filter by project')">
+            <option value="">{{ t('All projects') }}</option>
+            <option v-for="item in availableProjects.data.value ?? []" :key="item.id" :value="item.id">{{ item.name }}</option>
+          </UiSelect>
+        </div>
+      </div>
       <ErrorState v-if="query.error.value && !query.data.value" :error="query.error.value" @retry="query.refetch()" />
       <div
         v-else-if="!query.data.value"
@@ -77,10 +131,11 @@ const exportCsv = () => downloadCsv(`time-${days.value[0]}-${days.value[6]}.csv`
       </div>
       <div v-else class="mx-auto flex max-w-3xl flex-col gap-3 pb-8">
         <LongTimerNotice />
+        <p v-if="exportError" role="alert" class="text-xs text-destructive">{{ exportError }}</p>
         <p v-if="report?.entry_count === null && entries.length >= ENTRY_LIMIT" class="text-xs text-muted" role="status">
           {{ t('Only the {count} most recent entries of this week are shown and totalled.', { count: ENTRY_LIMIT }) }}
         </p>
-        <p v-else-if="(report?.entry_count ?? 0) > entries.length" class="text-xs text-muted" role="status">
+        <p v-else-if="!report?.next && !cursors.length && (report?.entry_count ?? 0) > entries.length" class="text-xs text-muted" role="status">
           {{ t('Totals include all {total} entries. History and CSV include the latest {shown}.', {
             total: report!.entry_count!,
             shown: entries.length,
@@ -149,6 +204,11 @@ const exportCsv = () => downloadCsv(`time-${days.value[0]}-${days.value[6]}.csv`
             </TimeEntryRow>
           </ul>
         </section>
+        <div v-if="cursors.length || report?.next" class="flex items-center justify-center gap-3">
+          <UiButton :disabled="!cursors.length" @click="cursors.pop()">{{ t('Previous page') }}</UiButton>
+          <span class="text-xs text-subtle">{{ t('Page {count}', { count: cursors.length + 1 }) }}</span>
+          <UiButton :disabled="!report?.next" @click="report?.next && cursors.push(report.next)">{{ t('Next page') }}</UiButton>
+        </div>
         <UiButton v-if="shown < entries.length" class="self-center" @click="shown += PAGE">
           {{ t('Show {count} more', { count: Math.min(PAGE, entries.length - shown) }) }}
         </UiButton>

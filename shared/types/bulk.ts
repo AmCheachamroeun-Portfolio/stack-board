@@ -1,4 +1,4 @@
-import type { Priority } from '../constants'
+import type { Priority, TaskType } from '../constants'
 import type { FieldValue } from './fields'
 
 /**
@@ -8,6 +8,7 @@ import type { FieldValue } from './fields'
 export type BulkChanges = {
   column?: string
   priority?: Priority
+  type?: TaskType
   assignees_add?: string[]
   assignees_remove?: string[]
   assignees_clear?: boolean

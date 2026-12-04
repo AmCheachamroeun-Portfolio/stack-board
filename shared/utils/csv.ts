@@ -1,6 +1,8 @@
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '../constants'
+import type { ProjectFields, TaskFieldValues } from '../types/fields'
 import type { Board } from '../types/models'
 import type { MyTimeEntry } from '../types/time'
+import { NO_FIELDS, parseFieldInput, selectedOptions } from './fields'
 import { t } from './i18n'
 import { byTargetDate, taskKey } from './tasks'
 
@@ -90,7 +92,9 @@ export function exportTime(entries: MyTimeEntry[]) {
   ])
 }
 
-export function exportTasks(board: Board) {
+const FIELD_PREFIX = 'Field: '
+
+export function exportTasks(board: Board, custom: ProjectFields = NO_FIELDS) {
   const names = <T extends { id: string; name: string }>(list: T[]) => new Map(list.map((x) => [x.id, x.name]))
   const columns = names(board.columns)
   const labels = names(board.labels)
@@ -98,7 +102,7 @@ export function exportTasks(board: Board) {
   const milestones = names(board.milestones ?? [])
   const people = new Map(board.members.map((m) => [m.user_id, m.full_name]))
   return toCsv([
-    HEADERS,
+    [...HEADERS, ...custom.fields.map((field) => FIELD_PREFIX + field.name)],
     ...board.tasks.map((t) => [
       taskKey(board.project.key, t.number),
       t.title,
@@ -120,6 +124,13 @@ export function exportTasks(board: Board) {
       t.sprint_id ? sprints.get(t.sprint_id) : '',
       t.completed_at,
       t.milestone_id ? milestones.get(t.milestone_id) : '',
+      ...custom.fields.map((field) => {
+        const value = custom.values[t.id]?.[field.id]
+        if (value === undefined) return ''
+        if (field.kind === 'single_select') return selectedOptions(field, value)[0]?.name ?? ''
+        if (field.kind === 'multi_select') return JSON.stringify(selectedOptions(field, value).map((option) => option.name))
+        return typeof value === 'number' ? value : String(value)
+      }),
     ]),
   ])
 }
@@ -135,6 +146,7 @@ export interface ImportRow {
   story_points?: number
   label_ids?: string[]
   milestone_id?: string
+  field_values?: TaskFieldValues
 }
 
 export interface ImportPreview {
@@ -162,7 +174,11 @@ const COLUMNS: Record<string, string> = {
 const isDate = (value: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toJSON()?.slice(0, 10) === value
 
-export function readImport(text: string, board: Pick<Board, 'columns' | 'labels' | 'milestones'>): ImportPreview {
+export function readImport(
+  text: string,
+  board: Pick<Board, 'columns' | 'labels' | 'milestones'>,
+  custom: ProjectFields = NO_FIELDS,
+): ImportPreview {
   let table: string[][]
   try {
     table = parseCsv(text)
@@ -175,8 +191,16 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
     // Without milestones in the database there is nothing to match the column against.
     return field === 'milestone' && !board.milestones ? undefined : field
   })
-  const ignored = header.filter((name, i) => !fields[i] && name.trim()).map((name) => name.trim())
+  const configured = new Map(custom.fields.map((field) => [field.name.toLowerCase(), field]))
+  const customColumns = header.map((name) => {
+    const heading = name.trim()
+    if (!heading.toLowerCase().startsWith(FIELD_PREFIX.toLowerCase())) return undefined
+    return configured.get(heading.slice(FIELD_PREFIX.length).trim().toLowerCase())
+  })
+  const ignored = header.filter((name, i) => !fields[i] && !customColumns[i] && name.trim()).map((name) => name.trim())
   const fail = (message: string): ImportPreview => ({ rows: [], errors: [message], ignored })
+  const customIds = customColumns.flatMap((field) => field ? [field.id] : [])
+  if (new Set(customIds).size !== customIds.length) return fail(t('A custom field appears more than once.'))
   if (!fields.includes('title')) return fail(t('The first line must name the columns, including “Title”.'))
   if (!body.length) return fail(t('The file has no tasks.'))
   if (body.length > MAX_IMPORT_ROWS)
@@ -192,11 +216,12 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
   const errors: string[] = []
   const rows = body.map((cells, index) => {
     const line = index + 2
-    const get = (field: string) => {
-      const value = (cells[fields.indexOf(field)] ?? '').trim()
+    const getCell = (index: number) => {
+      const value = (cells[index] ?? '').trim()
       // Undo the export's formula guard.
       return value.startsWith("'") && FORMULA.test(value.slice(1)) ? value.slice(1) : value
     }
+    const get = (field: string) => getCell(fields.indexOf(field))
     const wrong = (message: string) => errors.push(t('Row {line}: {problem}', { line, problem: message }))
     const row: ImportRow = { title: get('title') }
     if (!row.title) wrong(t('the title is empty.'))
@@ -243,6 +268,37 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
       else if (named.length) wrong(t('the milestone “{name}” is archived.', { name: goal }))
       else wrong(t('there is no milestone named “{name}”.', { name: goal }))
     }
+    const values: TaskFieldValues = {}
+    customColumns.forEach((field, column) => {
+      const raw = getCell(column)
+      if (!field || !raw) return
+      const invalid = () => wrong(t('check the value for custom field “{name}”.', { name: field.name }))
+      if (field.kind === 'checkbox') {
+        if (raw === 'true' || raw === 'false') values[field.id] = raw === 'true'
+        else invalid()
+        return
+      }
+      if (field.kind === 'single_select' || field.kind === 'multi_select') {
+        let names: unknown = [raw]
+        if (field.kind === 'multi_select') {
+          try {
+            names = JSON.parse(raw)
+          } catch {
+            return void invalid()
+          }
+        }
+        if (!Array.isArray(names) || !names.every((name) => typeof name === 'string')) return void invalid()
+        const options = new Map(field.options.map((option) => [option.name.toLowerCase(), option.id]))
+        const ids = names.map((name: string) => options.get(name.toLowerCase()))
+        if (!ids.every((id): id is string => id !== undefined)) return void invalid()
+        values[field.id] = field.kind === 'single_select' ? ids[0]! : [...new Set(ids)]
+        return
+      }
+      const parsed = parseFieldInput(field, raw)
+      if (parsed.value === undefined || (field.kind === 'date' && !isDate(raw))) invalid()
+      else values[field.id] = parsed.value
+    })
+    if (Object.keys(values).length) row.field_values = values
     return row
   })
   return { rows, errors, ignored }

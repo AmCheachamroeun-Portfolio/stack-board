@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Archive, CircleCheck, Ellipsis, FolderInput, Trash2, X } from '@lucide/vue'
 import { toast } from 'vue-sonner'
-import { PRIORITIES, type Priority } from '#shared/constants'
+import { PRIORITIES, TASK_TYPES, type Priority } from '#shared/constants'
 import type { BulkChanges } from '#shared/types/bulk'
 import { t, tp } from '#shared/utils/i18n'
 import { assignableMilestones, milestoneOption } from '#shared/utils/milestones'
@@ -83,6 +83,10 @@ const more = computed<MenuItem[]>(() => {
   const tags = (run: (id: string) => BulkChanges): MenuItem[] =>
     labels.map((l) => ({ label: l.name, color: l.color, onSelect: () => void edit(run(l.id)) }))
   return [
+    {
+      label: t('Task type'),
+      children: TASK_TYPES.map((item) => ({ label: t(item.label), onSelect: () => void edit({ type: item.value }) })),
+    },
     { label: t('Remove assignee'), children: people((id) => ({ assignees_remove: [id] })) },
     { label: t('Remove all assignees'), onSelect: () => void edit({ assignees_clear: true }) },
     { separator: true },

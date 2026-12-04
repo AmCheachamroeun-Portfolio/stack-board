@@ -14,7 +14,7 @@ import {
 } from '@lucide/vue'
 import { useMutation } from '@tanstack/vue-query'
 import { VueDraggable, type DraggableEvent } from 'vue-draggable-plus'
-import { CATEGORY_LABELS, COLORS, type ColumnCategory } from '#shared/constants'
+import { CATEGORY_LABELS, COLORS, type ColumnCategory, type Priority, type TaskType } from '#shared/constants'
 import type { Column, ColumnPatch, TaskCard as TaskCardModel } from '#shared/types/models'
 import { t } from '#shared/utils/i18n'
 import { neighbourTarget } from '#shared/utils/ordering'
@@ -22,11 +22,26 @@ import { useProjectContext } from '~/features/projects/context'
 import { useBoardCache } from '~/features/tasks/board'
 import type { MenuItem } from '~/utils/menu'
 
+const props = defineProps<{
+  swimlane?: {
+    key: string
+    tasks: TaskCardModel[]
+    visible: TaskCardModel[]
+    defaults?: {
+      priority?: Priority
+      type?: TaskType
+      assignees?: string[]
+      fixedMilestone?: string | null
+      parentId?: string
+    }
+  }
+}>()
 const { projectId, board, visible, tasks } = useProjectContext()
 const ui = useUiStore()
 const db = useDb()
 const { invalidate } = useBoardCache()
 const { announce } = useProjectChannel()
+const shown = computed(() => props.swimlane?.visible ?? visible.value)
 const manual = computed(() => ui.view(projectId.value).sort === 'manual')
 
 /**
@@ -53,17 +68,17 @@ function sync() {
   const grouped: Record<string, TaskCardModel[]> = Object.fromEntries(
     order.value.map((column) => [column.id, []]),
   )
-  for (const task of visible.value) grouped[task.column_id]?.push(task)
+  for (const task of shown.value) grouped[task.column_id]?.push(task)
   lanes.value = grouped
 }
-watch([visible, () => board.value.columns], sync, { immediate: true })
+watch([shown, () => board.value.columns], sync, { immediate: true })
 watch(dragging, (value) => {
   if (!value && missed) sync()
 })
 
 const totals = computed(() => {
   const counts = new Map<string, number>()
-  for (const task of board.value.tasks) counts.set(task.column_id, (counts.get(task.column_id) ?? 0) + 1)
+  for (const task of props.swimlane?.tasks ?? board.value.tasks) counts.set(task.column_id, (counts.get(task.column_id) ?? 0) + 1)
   return counts
 })
 const total = (columnId: string) => totals.value.get(columnId) ?? 0
@@ -85,6 +100,9 @@ const drawn = computed(() =>
     }),
   ),
 )
+const laneOrder = computed<Record<string, string[]>>(() => props.swimlane
+  ? Object.fromEntries(Object.entries(lanes.value).map(([id, cards]) => [id, cards.map((card) => card.id)]))
+  : {})
 const waiting = (columnId: string) => (lanes.value[columnId]?.length ?? 0) - (drawn.value[columnId]?.length ?? 0)
 const showMore = (columnId: string) => (limits.value[columnId] = (drawn.value[columnId]?.length ?? 0) + PAGE)
 const showAll = (columnId: string) => (limits.value[columnId] = Number.MAX_SAFE_INTEGER)
@@ -223,7 +241,7 @@ function columnMenu(column: Column): MenuItem[] {
     <VueDraggable
       v-model="order"
       class="flex min-h-0 gap-3"
-      :disabled="!board.can_manage"
+      :disabled="!!swimlane || !board.can_manage"
       handle=".column-handle"
       :animation="160"
       ghost-class="drag-ghost"
@@ -253,7 +271,7 @@ function columnMenu(column: Column): MenuItem[] {
         <template v-else>
           <header
             class="column-handle flex h-10 shrink-0 items-center gap-2 pr-1.5 pl-3"
-            :class="board.can_manage && 'cursor-grab'"
+            :class="!swimlane && board.can_manage && 'cursor-grab'"
           >
             <span
               class="size-2 shrink-0 rounded-full"
@@ -274,23 +292,23 @@ function columnMenu(column: Column): MenuItem[] {
             <h2
               v-else
               class="min-w-0 truncate font-semibold"
-              @dblclick="board.can_manage && (renaming = { id: column.id, name: column.name })"
+              @dblclick="!swimlane && board.can_manage && (renaming = { id: column.id, name: column.name })"
             >
               {{ column.name }}
             </h2>
             <span
               class="text-xs tabular-nums"
               :class="
-                column.wip_limit && total(column.id) > column.wip_limit
+                !swimlane && column.wip_limit && total(column.id) > column.wip_limit
                   ? 'font-semibold text-destructive'
                   : 'text-subtle'
               "
-              :title="column.wip_limit ? t('Limit {limit}', { limit: column.wip_limit }) : t('Tasks')"
+              :title="!swimlane && column.wip_limit ? t('Limit {limit}', { limit: column.wip_limit }) : t('Tasks')"
             >
-              {{ total(column.id) }}<template v-if="column.wip_limit">/{{ column.wip_limit }}</template>
-              <span v-if="column.wip_limit && total(column.id) > column.wip_limit"> {{ t('over limit') }}</span>
+              {{ total(column.id) }}<template v-if="!swimlane && column.wip_limit">/{{ column.wip_limit }}</template>
+              <span v-if="!swimlane && column.wip_limit && total(column.id) > column.wip_limit"> {{ t('over limit') }}</span>
             </span>
-            <ActionMenu :items="columnMenu(column)" align="end"
+            <ActionMenu v-if="!swimlane" :items="columnMenu(column)" align="end"
               ><UiButton variant="ghost" size="icon-sm" class="ml-auto" :aria-label="t('{name} column options', { name: column.name })"
                 ><Ellipsis /></UiButton
             ></ActionMenu>
@@ -306,7 +324,7 @@ function columnMenu(column: Column): MenuItem[] {
             <VueDraggable
               v-model="lanes[column.id]!"
               :data-column="column.id"
-              group="tasks"
+              :group="swimlane ? `tasks:${swimlane.key}` : 'tasks'"
               :sort="manual"
               :disabled="!board.can_edit"
               draggable=".task-item"
@@ -321,7 +339,7 @@ function columnMenu(column: Column): MenuItem[] {
               @end="drop"
             >
               <div v-for="task in drawn[column.id]" :key="task.id" :data-id="task.id" class="task-item rounded-lg">
-                <TaskCard :task="task" />
+                <TaskCard :task="task" :sibling-ids="laneOrder[column.id]" />
               </div>
               <div v-for="id in [column.id]" :key="`${id}-footer`" class="shrink-0">
                 <p v-if="!lanes[column.id]?.length && total(column.id)" class="px-2 py-1 text-xs text-subtle">
@@ -331,8 +349,8 @@ function columnMenu(column: Column): MenuItem[] {
                   {{ t('Show {count} more', { count: Math.min(PAGE, waiting(column.id)) }) }}
                 </UiButton>
                 <!-- A new task goes to the end of the column, so the whole column is shown to keep it in sight. -->
-                <div v-if="board.can_edit" class="mt-1.5">
-                  <QuickAdd :column-id="column.id" @added="showAll(column.id)" />
+                <div v-if="board.can_edit && (!swimlane || swimlane.defaults)" class="mt-1.5">
+                  <QuickAdd v-bind="swimlane?.defaults ?? {}" :column-id="column.id" @added="showAll(column.id)" />
                 </div>
               </div>
             </VueDraggable>
@@ -340,7 +358,7 @@ function columnMenu(column: Column): MenuItem[] {
         </template>
       </section>
     </VueDraggable>
-    <div v-if="board.can_manage" class="w-52 shrink-0">
+    <div v-if="!swimlane && board.can_manage" class="w-52 shrink-0">
       <form v-if="adding !== null" @submit.prevent="addColumn">
         <UiInput
           v-model="adding"

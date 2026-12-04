@@ -93,6 +93,21 @@ Apply pending files in version order. The notification-enum file must commit bef
 | `20261204157000_task_move_and_bulk_edit` | Task moves, previews, advanced bulk edits and cascading project keys | Rollback restores foreign keys. Previously moved tasks stay in their destination |
 | `20261204158000_project_templates` | Workspace template snapshots and project creation from a snapshot | Rollback removes snapshots. Projects created from them stay |
 | `20261204159000_time_totals` | Adds full weekly time totals and counts for capped reports | Rollback restores the older report shape |
+| `20261204160000_task_description_history.sql` | Project-scoped history, 100 snapshots per task, recorded by the task write | Dropping the table removes all recorded history |
+| `20261204161000_project_notes.sql` | Project notes, search index, RLS and revision checks | Dropping the table removes all created notes |
+| `20261204162000_checklist_order.sql` | Transactional checklist reordering | Removing the function keeps the last saved order |
+| `20261204163000_task_csv_fields.sql` | Validated custom-field CSV import in the task creation transaction | Restore the previous three-argument function before removing the overload. Imported data remains |
+| `20261204164000_personal_time_pages.sql` | Keyset pagination and project-filtered totals on personal time | Removing the function keeps time entries |
+| `20261204165000_workspace_search_items.sql` | Search notes, milestones and sprints under existing RLS. Depends on project notes and milestones | Removing the function keeps source data |
+| `20261204166000_workspace_export.sql` | Admin and owner exports scoped by project RLS. Depends on fields, milestones and time tracking | Removing the function keeps source data |
+| `20261204167000_bulk_task_type.sql` | Adds type to the existing atomic bulk edit. Depends on the advanced bulk edit migration | Restore the previous function definition. Saved types remain |
+| `20261204168000_internal_task_forms.sql` | One editable internal form per project, atomic submission RPC, and retry receipts. Depends on custom fields and existing task creation | Dropping the form and receipts removes form settings and retry history. Created tasks remain |
+
+The nine feature-expansion migrations above were reviewed as source and have not been applied. They require the
+existing Supabase project setup and the earlier migrations in the ledger. They add no environment variables,
+schedules, storage buckets, Realtime publications, or provider configuration. Prefer a forward correction once notes
+or description snapshots exist. Preserve those rows before reversing either table migration.
+
 
 The four milestone, availability, project list and attachment files had earlier PostgreSQL 16 checks with a
 Supabase shim. The ten productivity migration and rollback files received static review only.

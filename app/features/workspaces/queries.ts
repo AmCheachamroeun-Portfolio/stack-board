@@ -16,6 +16,7 @@ export function useAppContext() {
       ),
     enabled: () => !!userId.value,
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: 'always',
   })
 }
 

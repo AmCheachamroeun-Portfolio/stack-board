@@ -10,10 +10,10 @@ everyone looking at the same project sees the change without refreshing.
 Technically: a Nuxt 4 single-page app backed by Supabase (PostgreSQL, Auth, Storage and Realtime), with a few Nitro
 server routes for the jobs that must not run in a browser.
 
-> **Verification status.** Unit, server, database and browser tests pass locally, but the database tests ran on plain
-> PostgreSQL and the browser tests against a temporary stand-in for Supabase. Milestones, project status and workload
-> need three new migrations. The latest work has not been verified on real Supabase. See
-> [docs/VERIFICATION.md](docs/VERIFICATION.md).
+> **Verification status.** The feature-expansion changes received static source review. Tests, runtime checks, builds,
+> linting, type checking, and benchmarks were deferred to the next round. See the
+> [feature status](docs/knowledge-base/Roadmap/Current%20Status.md#feature-expansion-from-b735b3d) and
+> [migration ledger](docs/DEPLOYMENT.md#updating-the-hosted-database).
 
 ## Features
 
@@ -22,14 +22,14 @@ server routes for the jobs that must not run in a browser.
 | Accounts       | Email and password sign-up, email verification, password reset, optional Google and GitHub sign-in, profile photo, account deletion                               |
 | Workspaces     | A personal workspace for everyone, team workspaces, invitations, four roles (Owner, Admin, Member, Viewer), ownership transfer, archive and delete                |
 | Projects       | Task keys such as `WEB-012`, favourites, duplicate, archive, restore, delete, workspace-wide or restricted visibility                                             |
-| Board          | Custom columns with colours, work-in-progress limits and collapsing; drag and drop with mouse or touch; keyboard moves                                            |
-| Tasks          | Side panel with its own link, rich-text description, assignees, labels, priority, dates, estimates, subtasks, checklists, dependencies, attachments and activity  |
-| Views          | Overview, Board, List, Table (sorting, column choice, bulk edits), Calendar, Timeline, Milestones and My Tasks                                                    |
-| Planning       | Backlog, sprints, story points, epics, a burndown chart, milestones, a project status set by a person, and workload against capacity                              |
-| Time           | One running timer per person, manual entries, a **My time** page, tracked time against estimates and per project                                                  |
+| Board          | Custom columns, optional swimlanes, work-in-progress limits, touch drag and drop, and keyboard moves                                            |
+| Tasks          | Task types, rich-text descriptions with version history, focus mode, subtasks, reorderable checklists, dependencies, attachments, and activity  |
+| Views          | Overview, Board, List, Table, Calendar, Timeline, Milestones, searchable project notes, internal task request forms, and personal task planning                                                    |
+| Planning       | Backlog, sprints, story points, epics, burndown and sprint velocity, milestones, a project status set by a person, and workload against capacity                              |
+| Time           | One running timer per person, manual entries, paginated personal time reports, weekly CSV export, and tracked time against estimates                                                  |
 | Development    | Paste links to GitHub issues, pull requests, commits, branches and releases onto tasks; list a project's repositories                                             |
 | Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, following tasks, notification inbox, optional email                                          |
-| Reuse          | Project templates, task templates, saved views, repeating tasks, CSV import and export, restore archived tasks                                                    |
+| Reuse          | Project templates, task templates, saved views, repeating tasks, task CSV with custom fields, workspace CSV and JSON exports, and archive recovery                                                    |
 | Everyday tools | Command palette (`⌘K` / `Ctrl+K`), search, dashboards and analytics from real data, light and dark themes, comfortable and compact density, phone-friendly layout |
 
 ### Keyboard shortcuts

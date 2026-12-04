@@ -35,8 +35,8 @@ export function useTaskActions() {
       .sort(byPosition)
       .map((t) => t.id)
 
-  function step(task: TaskCard, direction: -1 | 1) {
-    const before = neighbourTarget(columnIds(task.column_id), task.id, direction)
+  function step(task: TaskCard, direction: -1 | 1, siblingIds?: string[]) {
+    const before = neighbourTarget(siblingIds ?? columnIds(task.column_id), task.id, direction)
     if (before !== undefined) tasks.move.mutate({ id: task.id, columnId: task.column_id, beforeId: before })
   }
   function shift(task: TaskCard, direction: -1 | 1) {
@@ -83,13 +83,13 @@ export function useTaskActions() {
     tasks.remove.mutate(task.id)
   }
 
-  function menu(task: TaskCard, options: { reorder?: boolean } = {}): MenuItem[] {
+  function menu(task: TaskCard, options: { reorder?: boolean; siblingIds?: string[] } = {}): MenuItem[] {
     const view: MenuItem[] = [
       { label: t('Open'), icon: ExternalLink, onSelect: () => void panel.open(task.id) },
       { label: t('Copy link'), icon: Link2, onSelect: () => void copyLink(task) },
     ]
     if (!board.value.can_edit) return view
-    const siblings = columnIds(task.column_id)
+    const siblings = options.siblingIds ?? columnIds(task.column_id)
     return [
       ...view,
       { separator: true },
@@ -117,14 +117,14 @@ export function useTaskActions() {
               icon: ArrowUp,
               hint: '⌥⇧↑',
               disabled: siblings[0] === task.id,
-              onSelect: () => step(task, -1),
+              onSelect: () => step(task, -1, siblings),
             },
             {
               label: t('Move down'),
               icon: ArrowDown,
               hint: '⌥⇧↓',
               disabled: siblings.at(-1) === task.id,
-              onSelect: () => step(task, 1),
+              onSelect: () => step(task, 1, siblings),
             },
           ]
         : []),

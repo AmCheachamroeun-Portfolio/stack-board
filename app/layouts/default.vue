@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useQueryClient } from '@tanstack/vue-query'
+import { queryKeys } from '~/features/queryKeys'
 import { t } from '#shared/utils/i18n'
 import { useWorkspace } from '~/features/workspaces/queries'
 import { useNotificationStream } from '~/features/notifications/queries'
@@ -9,6 +11,23 @@ import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } f
 const ui = useUiStore()
 const route = useRoute()
 const { context } = useWorkspace()
+const client = useQueryClient()
+watch(
+  () => context.data.value?.workspaces,
+  (current, previous) => {
+    if (!current || !previous) return
+    const access = new Map(current.map((workspace) => [workspace.id, workspace]))
+    const tightened = previous.some((workspace) => {
+      const next = access.get(workspace.id)
+      return !next || next.role !== workspace.role || next.archived_at !== workspace.archived_at
+    })
+    if (tightened) {
+      void client.invalidateQueries({
+        predicate: (query) => query.queryKey[0] !== queryKeys.context.all[0],
+      })
+    }
+  },
+)
 useNotificationStream()
 useTimeSync()
 useReminderDelivery()

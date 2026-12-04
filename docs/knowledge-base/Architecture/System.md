@@ -20,17 +20,20 @@ A few server routes handle jobs that need a secret.
 External services: Supabase (database, auth, storage, realtime), Vercel (hosting and daily cron), Google sign-in,
 optional GitHub sign-in, optional Resend email.
 
-## Dependency graph (4 December 2026)
+## Dependency graph
 
-Graphify 0.9.125 mapped 390 code files, 3,344 nodes, 6,047 links and 229 communities. The code-only source copy
-excluded environment files, Git metadata and documentation. The report, JSON graph and interactive HTML are in the
-ignored `graphify-out/` directory.
+The feature-expansion refresh scanned 397 code files and produced 1,346 nodes, 1,802 links and 242 communities.
+The source-only copy excluded environment files, Git metadata, documentation and the plain HTML shell.
+The report, JSON graph and interactive HTML are in `graphify-out/`. The graph is ignored by Git.
 
 - Project screens share the project context and board cache. Cross-project moves invalidate both projects and the
   related task, approval, reminder, time and planning queries.
 - Workload builds on `get_workload` and the shared calculator. Workload, Overview and Home use the same rules.
 - Task templates use their existing RPC and shared helpers. Workspace project templates use a separate snapshot
   table and create new project, task and field IDs.
+- The task panel and swimlanes use existing task actions and board synchronization. Description history follows
+  saved task changes and retains the project context in which each snapshot was recorded.
+- Notes, internal request forms, time pagination, and workspace exports have separate read paths under existing project access rules.
 - The app shell owns the notification subscription. Project views own their private board channels.
 - The graph has limited coverage for template-only Vue files and Nuxt auto-imports. Read those source dependencies
   directly when reviewing a change.

@@ -114,30 +114,58 @@ export function useTaskTime(taskId: Ref<string>) {
   })
 }
 
-export function useMyTime(from: Ref<string>, to: Ref<string>) {
+export const MY_TIME_PAGE_SIZE = 100
+type MyTimeCursor = Pick<MyTimeEntry, 'work_date' | 'created_at' | 'id'>
+type MyTimePage = MyTimeReport & { next: MyTimeCursor | null }
+
+export function useMyTimePage(
+  from: Ref<string>, to: Ref<string>, project: Ref<string>, cursor: Ref<MyTimeCursor | null>,
+) {
   const db = useDb()
   const { id } = useWorkspace()
-  return useQuery({
-    queryKey: queryKeys.time.mine(id, from, to),
-    queryFn: async (): Promise<MyTimeReport> => {
-      const args = { p_workspace: id.value!, p_from: from.value, p_to: to.value }
-      const { data, error } = await db.rpc('get_my_time_report', { ...args })
-      if (!error) return data as unknown as MyTimeReport
-      if (error.code !== 'PGRST202') throw error
-      const entries = (await unwrap(db.rpc('get_my_time', { ...args }))) as unknown as MyTimeEntry[]
-      const running = entries.find((entry) => entry.duration_seconds === null)
-      return {
-        entries,
-        entry_count: null,
-        running_day: running?.work_date ?? null,
-        running_id: running?.id ?? null,
-        days: totalByDay(entries),
-        projects: totalByProject(entries),
-      }
-    },
+
+  async function fetchPage(
+    workspace: string, rangeStart: string, rangeEnd: string, projectId: string, before: MyTimeCursor | null,
+  ): Promise<MyTimePage> {
+    const args = { p_workspace: workspace, p_from: rangeStart, p_to: rangeEnd }
+    const response = await db.rpc('get_my_time_page', {
+      ...args,
+      p_project: projectId || undefined,
+      p_before_day: before?.work_date,
+      p_before_created: before?.created_at,
+      p_before_id: before?.id,
+    })
+    if (!response.error) {
+      const report = response.data as unknown as MyTimeReport
+      const entries = report.entries.slice(0, MY_TIME_PAGE_SIZE)
+      const last = entries.at(-1)
+      const next = last && report.entries.length > MY_TIME_PAGE_SIZE
+        ? { work_date: last.work_date, created_at: last.created_at, id: last.id }
+        : null
+      return { ...report, entries, next }
+    }
+    if (!isMissingFeature(response.error) || projectId || before) throw response.error
+    const fallback = await db.rpc('get_my_time_report', args)
+    if (!fallback.error) return { ...(fallback.data as unknown as MyTimeReport), next: null }
+    if (!isMissingFeature(fallback.error)) throw fallback.error
+    const entries = (await unwrap(db.rpc('get_my_time', args))) as unknown as MyTimeEntry[]
+    const running = entries.find((entry) => entry.duration_seconds === null)
+    return {
+      entries, next: null, entry_count: null,
+      running_day: running?.work_date ?? null,
+      running_id: running?.id ?? null,
+      days: totalByDay(entries),
+      projects: totalByProject(entries),
+    }
+  }
+
+  const query = useQuery({
+    queryKey: queryKeys.time.minePage(id, from, to, project, cursor),
+    queryFn: () => fetchPage(id.value!, from.value, to.value, project.value, cursor.value),
     enabled: () => !!id.value,
     staleTime: 30_000,
   })
+  return { query, fetchPage }
 }
 
 export function useProjectTime(projectId: Ref<string>, from: Ref<string | null>) {

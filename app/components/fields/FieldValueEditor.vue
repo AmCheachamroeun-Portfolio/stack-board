@@ -14,7 +14,7 @@ const props = defineProps<{
   /** For a table cell: the control fills the cell. */
   compact?: boolean
 }>()
-const emit = defineEmits<{ change: [value: FieldValue | null] }>()
+const emit = defineEmits<{ change: [value: FieldValue | null]; validity: [valid: boolean] }>()
 
 const asText = (value: FieldValue | undefined) => (value === undefined ? '' : String(value))
 const draft = ref(asText(props.value))
@@ -30,12 +30,14 @@ watch(
 function commit() {
   const parsed = parseFieldInput(props.field, draft.value)
   error.value = parsed.error ?? ''
+  emit('validity', !parsed.error)
   if (parsed.error) return
   draft.value = asText(parsed.value)
   if (parsed.value !== props.value) emit('change', parsed.value ?? null)
 }
 function revert() {
   error.value = ''
+  emit('validity', true)
   draft.value = asText(props.value)
 }
 

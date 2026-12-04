@@ -21,6 +21,13 @@ const panel = useTaskPanel()
 const actions = useTaskActions()
 const projects = useProjectActions()
 const { dateStyle } = usePrefs()
+const route = useRoute()
+const focused = computed(() => typeof route.query.sprint === 'string' ? route.query.sprint : null)
+onMounted(() => watch(focused, async (id) => {
+  if (!id) return
+  await nextTick()
+  document.getElementById(`sprint-${id}`)?.scrollIntoView({ block: 'nearest' })
+}, { immediate: true }))
 
 const open = computed(() =>
   board.value.sprints
@@ -53,6 +60,9 @@ function sync() {
   )
 }
 watch([visible, sections], sync, { immediate: true })
+watch(dragging, (active) => {
+  if (!active) sync()
+})
 function drop(event: DraggableEvent) {
   dragging.value = false
   const id = (event.item as HTMLElement).dataset.id
@@ -114,7 +124,7 @@ const sprintMenu = (sprint: Sprint): MenuItem[] => [
   },
 ]
 const moveMenu = (task: TaskCardModel): MenuItem[] => [
-  {
+  ...(board.value.can_edit ? [{
     label: t('Move to sprint'),
     icon: Flag,
     children: [{ id: null as string | null, name: t('Backlog') }, ...open.value].map((s) => ({
@@ -122,7 +132,7 @@ const moveMenu = (task: TaskCardModel): MenuItem[] => [
       checked: task.sprint_id === s.id,
       onSelect: () => tasks.update.mutate({ id: task.id, patch: { sprint_id: s.id } }),
     })),
-  },
+  }] : []),
   ...actions.menu(task),
 ]
 const epics = computed(() =>
@@ -155,6 +165,8 @@ const epics = computed(() =>
       <section
         v-for="section in sections"
         :key="section.id"
+        :id="`sprint-${section.id}`"
+        :class="focused === section.id && 'ring-2 ring-ring'"
         class="overflow-hidden rounded-xl bg-surface shadow-card"
         :aria-label="section.sprint?.name ?? t('Backlog')"
       >
@@ -301,7 +313,7 @@ const epics = computed(() =>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="s in finished" :key="s.id" class="border-t">
+            <tr v-for="s in finished" :id="`sprint-${s.id}`" :key="s.id" class="border-t" :class="focused === s.id && 'bg-hover'">
               <td class="py-1.5">{{ s.name }}</td>
               <td>{{ formatDate(s.completed_at, dateStyle) }}</td>
               <td class="text-right tabular-nums">{{ s.completed_count }}/{{ s.committed_count }}</td>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Ellipsis, Link2, X } from '@lucide/vue'
+import { useQueryClient } from '@tanstack/vue-query'
 import { useEventListener } from '@vueuse/core'
 import type { Json } from '#shared/types/database.types'
 import { taskTitleSchema } from '#shared/schemas'
@@ -9,6 +10,7 @@ import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 import { useTaskActions } from '~/features/tasks/actions'
 import { useRecordTaskView } from '~/features/summary/queries'
+import { queryKeys } from '~/features/queryKeys'
 import { useTaskDetail } from '~/features/tasks/board'
 
 const props = defineProps<{ taskId: string }>()
@@ -22,6 +24,9 @@ const gone = computed(() => (query.error.value as { code?: string } | null)?.cod
 const { dateStyle, timeFormat } = usePrefs()
 const { confirm } = useConfirm()
 const root = ref<HTMLElement>()
+const client = useQueryClient()
+const historyOpen = ref(false)
+const focused = ref(false)
 
 const recordView = useRecordTaskView()
 // Once per task opened, and only after it has loaded, so that a link without access records nothing.
@@ -90,8 +95,24 @@ watch(
   () => task.value?.content_version,
   () => {
     if (!dirty.value) editor.value?.reset(task.value?.description ?? null)
+    void client.invalidateQueries({ queryKey: queryKeys.descriptionHistory.of(projectId.value, props.taskId) })
   },
 )
+
+async function restoreDescription(value: { description: Json | null; description_text: string; expectedVersion: number }) {
+  if (!task.value || dirty.value || !board.value.can_edit || tasks.saveContent.isPending.value) return
+  try {
+    await tasks.saveContent.mutateAsync({
+      id: task.value.id,
+      version: value.expectedVersion,
+      description: value.description,
+      text: value.description_text,
+    })
+    historyOpen.value = false
+  } catch {
+    void query.refetch()
+  }
+}
 
 const unsaved = () => dirty.value || commentDirty.value
 const mayLeave = async () =>
@@ -112,7 +133,8 @@ useEventListener('beforeunload', (event) => {
 useEventListener('keydown', (event: KeyboardEvent) => {
   if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"]'))
     return
-  void panel.close()
+  if (focused.value) focused.value = false
+  else void panel.close()
 })
 const returnTo = document.activeElement as HTMLElement | null
 onMounted(() => root.value?.focus({ preventScroll: true }))
@@ -148,7 +170,10 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
         >
       </template>
       <span class="ml-auto" />
-      <template v-if="card">
+      <UiButton
+        v-if="task && !gone" variant="ghost" size="sm" :aria-pressed="focused" @click="focused = !focused"
+      >{{ focused ? t('Exit focus mode') : t('Focus mode') }}</UiButton>
+      <template v-if="card && !focused && !gone">
         <UiButton variant="ghost" size="icon" :aria-label="t('Copy task link')" @click="actions.copyLink(card)"
           ><Link2
         /></UiButton>
@@ -175,13 +200,28 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
         @blur="saveTitle"
         @keydown.enter.prevent="($event.target as HTMLTextAreaElement).blur()"
       />
-      <TaskProperties :task="task" />
-      <TaskFields :task="task" />
+      <UiButton
+        v-if="focused && card && board.can_edit && !task.archived_at"
+        class="self-start" size="sm" :loading="tasks.move.isPending.value" @click="actions.toggleComplete(card)"
+      >{{ card.completed_at ? t('Reopen') : t('Mark as completed') }}</UiButton>
+      <TaskProperties v-show="!focused" :task="task" />
+      <TaskFields v-if="!focused" :task="task" />
       <TaskTime :task="task" />
-      <TaskReminders :key="task.id" :task="task" />
-      <TaskApprovals :key="task.id" :task="task" />
+      <TaskReminders v-if="!focused" :key="task.id" :task="task" />
+      <TaskApprovals v-if="!focused" :key="task.id" :task="task" />
       <section aria-labelledby="description-heading">
-        <h3 id="description-heading" class="mb-1 text-xs font-semibold">{{ t('Description') }}</h3>
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <h3 id="description-heading" class="text-xs font-semibold">{{ t('Description') }}</h3>
+          <UiButton v-if="!focused" size="sm" variant="ghost" @click="historyOpen = true">{{ t('Description history') }}</UiButton>
+        </div>
+        <LazyTaskDescriptionHistory
+          v-if="historyOpen && !focused"
+          v-model:open="historyOpen"
+          :task="task"
+          :can-restore="board.can_edit && !dirty"
+          :saving="tasks.saveContent.isPending.value"
+          @restore="restoreDescription"
+        />
         <LazyRichEditor
           v-if="board.can_edit || task.description"
           ref="editor"
@@ -202,12 +242,12 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
           <span class="text-[0.6875rem] text-subtle">{{ t('⌘ Enter to save') }}</span>
         </div>
       </section>
-      <TaskRelations :task="task" />
+      <TaskRelations :task="task" :focus="focused" />
       <TaskChecklist :task="task" />
-      <TaskDevelopment :task="task" />
-      <TaskAttachments :task="task" />
-      <TaskComments :task="task" @dirty="commentDirty = $event" />
-      <p class="text-[0.6875rem] text-subtle">
+      <TaskDevelopment v-if="!focused" :task="task" />
+      <TaskAttachments v-if="!focused" :task="task" />
+      <div v-show="!focused"><TaskComments :task="task" @dirty="commentDirty = $event" /></div>
+      <p v-show="!focused" class="text-[0.6875rem] text-subtle">
         {{ t('Created {date}', { date: formatDateTime(task.created_at, dateStyle, timeFormat) }) }} ·
         {{ t('Updated {date}', { date: formatDateTime(task.updated_at, dateStyle, timeFormat) }) }}
       </p>

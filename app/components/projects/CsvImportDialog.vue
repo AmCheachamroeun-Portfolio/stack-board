@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import { useMutation } from '@tanstack/vue-query'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
 import type { Json } from '#shared/types/database.types'
 import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, readImport, type ImportPreview } from '#shared/utils/csv'
 import { t, tp } from '#shared/utils/i18n'
+import { queryKeys } from '~/features/queryKeys'
 import { useProjectContext } from '~/features/projects/context'
 import { useBoardCache } from '~/features/tasks/board'
 
 const open = defineModel<boolean>('open', { required: true })
-const { projectId, board } = useProjectContext()
+const { projectId, board, fields } = useProjectContext()
 const { invalidate } = useBoardCache()
-const { announce } = useProjectChannel()
+const { announce, announceChange } = useProjectChannel()
 const db = useDb()
+const client = useQueryClient()
 const preview = ref<ImportPreview | null>(null)
 const fileName = ref('')
+let read = 0
 watch(open, () => {
+  read++
   preview.value = null
   fileName.value = ''
 })
@@ -22,32 +26,49 @@ watch(open, () => {
 async function choose(event: Event) {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (!file) return
+  const current = ++read
   fileName.value = file.name
-  preview.value =
-    file.size > MAX_IMPORT_BYTES
+  preview.value = null
+  try {
+    const result = file.size > MAX_IMPORT_BYTES
       ? { rows: [], errors: [t('The file is larger than 512 KB.')], ignored: [] }
-      : readImport(await file.text(), board.value)
+      : readImport(await file.text(), board.value, fields.value)
+    if (current === read) preview.value = result
+  } catch {
+    if (current === read) preview.value = { rows: [], errors: [t('The CSV file could not be read.')], ignored: [] }
+  }
 }
 const grouped = computed(() => !!preview.value?.rows.some((row) => row.milestone_id))
+const withFields = computed(() => !!preview.value?.rows.some((row) => row.field_values))
 const ready = computed(() => !!preview.value?.rows.length && !preview.value.errors.length)
 
 const run = useMutation({
-  mutationFn: () =>
-    unwrap(
-      db.rpc('import_tasks', {
-        p_project: projectId.value,
-        p_rows: preview.value!.rows as unknown as Json,
-        // Sent only when needed. A database without the milestone migration then refuses instead of dropping them.
-        p_with_milestones: grouped.value || undefined,
-      }),
-    ),
-  onSuccess: async (count) => {
-    announce(projectId.value)
-    await invalidate(projectId.value)
+  mutationFn: (input: { project: string; rows: Json; milestones: boolean; fields: boolean }) =>
+    unwrap(db.rpc('import_tasks', {
+      p_project: input.project,
+      p_rows: input.rows,
+      // Explicitly use the extended signature when there are custom field values.
+      p_with_milestones: input.fields ? input.milestones : input.milestones || undefined,
+      p_with_fields: input.fields || undefined,
+    })),
+  onSuccess: async (count, input) => {
+    announce(input.project)
+    if (input.fields) announceChange(input.project, 'fields')
+    await invalidate(input.project)
+    if (input.fields) await client.invalidateQueries({ queryKey: queryKeys.fields.of(input.project) })
     toast.success(tp(count, 'Imported {count} task', 'Imported {count} tasks'))
     open.value = false
   },
 })
+function submit() {
+  if (!ready.value || run.isPending.value) return
+  run.mutate({
+    project: projectId.value,
+    rows: preview.value!.rows as unknown as Json,
+    milestones: grouped.value,
+    fields: withFields.value,
+  })
+}
 </script>
 
 <template>
@@ -62,7 +83,10 @@ const run = useMutation({
       )
     "
   >
-    <input type="file" accept=".csv,text/csv" :aria-label="t('CSV file')" class="text-xs" @change="choose" />
+    <p v-if="fields.fields.length" class="mb-2 text-xs text-muted">
+      {{ t('Use an exported CSV as a template for custom fields.') }}
+    </p>
+    <input type="file" accept=".csv,text/csv" :aria-label="t('CSV file')" class="text-xs" :disabled="run.isPending.value" @change="choose" />
     <div v-if="preview" class="mt-3" aria-live="polite">
       <div v-if="preview.errors.length" class="text-destructive" role="alert">
         <p class="font-medium">{{ t('Nothing will be imported until these are fixed:') }}</p>
@@ -102,7 +126,7 @@ const run = useMutation({
     </div>
     <template #footer>
       <UiButton variant="ghost" @click="open = false">{{ t('Cancel') }}</UiButton>
-      <UiButton variant="primary" :disabled="!ready" :loading="run.isPending.value" @click="run.mutate()"
+      <UiButton variant="primary" :disabled="!ready" :loading="run.isPending.value" @click="submit"
         >{{ t('Import') }}</UiButton
       >
     </template>

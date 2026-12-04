@@ -2,8 +2,9 @@
 
 ## Next
 
-Follow the [manual checklist](../../MANUAL_TASKS.md) against local or staging Supabase and reconcile the hosted
-migration history before release. See [[Roadmap/Current Status|Current Status]] for the delivered six-phase scope.
+Use the [feature-expansion status](Current%20Status.md#feature-expansion-from-b735b3d) for delivered work and
+the remaining scope. Review the [migration ledger](../../DEPLOYMENT.md#updating-the-hosted-database) and reconcile
+the hosted migration history before release. See the [manual checklist](../../MANUAL_TASKS.md) for staging setup.
 
 ## Historical continuation plan
 

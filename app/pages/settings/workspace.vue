@@ -184,6 +184,7 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
             :role="workspace.role"
             :archived="!!workspace.archived_at"
           />
+          <WorkspaceExport v-if="admin" :key="`export:${workspace.id}`" :class="card" :workspace-id="workspace.id" />
           <section v-if="workspace.role === 'owner'" :class="card" class="flex flex-wrap items-center gap-2">
             <div class="mr-auto">
               <h2 class="font-semibold">{{ t('Archive or delete') }}</h2>

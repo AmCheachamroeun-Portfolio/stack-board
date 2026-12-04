@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   ChartGantt,
   CircleCheckBig,
+  FileText,
   FolderPlus,
   Gauge,
   House,
@@ -17,7 +18,7 @@ import {
   Sun,
   UserRound,
 } from '@lucide/vue'
-import { useQuery, keepPreviousData } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import type { Component } from 'vue'
@@ -27,6 +28,7 @@ import { canCreateProjects } from '#shared/utils/permissions'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjects } from '~/features/projects/queries'
 import { useSwitchWorkspace, useWorkspace } from '~/features/workspaces/queries'
+import { useRecentTasks } from '~/features/summary/queries'
 import { queryKeys } from '~/features/queryKeys'
 
 interface Command {
@@ -53,6 +55,9 @@ const term = refDebounced(
 )
 const index = ref(0)
 const list = ref<HTMLElement>()
+const recentSearches = ref<string[]>([])
+watch(workspaceId, () => { recentSearches.value = [] })
+const recent = useRecentTasks(workspaceId, 8, computed(() => ui.palette && !query.value.trim()))
 
 const search = useQuery({
   queryKey: queryKeys.search.of(workspaceId, term),
@@ -61,9 +66,32 @@ const search = useQuery({
       db.rpc('search_workspace', { p_workspace: workspaceId.value!, p_query: term.value }),
     )) as unknown as SearchResults,
   enabled: () => ui.palette && !!workspaceId.value && term.value.length >= 2,
-  placeholderData: keepPreviousData,
   staleTime: 15_000,
 })
+
+const planning = useQuery({
+  queryKey: computed(() => [...queryKeys.search.of(workspaceId.value, term.value), 'planning']),
+  queryFn: () => unwrap(db.rpc('search_workspace_items', { p_workspace: workspaceId.value!, p_query: term.value })),
+  enabled: () => ui.palette && !!workspaceId.value && term.value.length >= 2,
+  staleTime: 15_000,
+})
+
+const planningCommand = (item: NonNullable<typeof planning.data.value>[number]): Command => {
+  const root = `/p/${item.project_id}`
+  const target = item.kind === 'note'
+    ? { path: `${root}/notes`, query: { note: item.id } }
+    : item.kind === 'milestone'
+      ? { path: `${root}/milestones`, query: { m: item.id } }
+      : { path: `${root}/backlog`, query: { sprint: item.id } }
+  return {
+    id: `${item.kind}-${item.id}`,
+    group: item.kind === 'note' ? t('Project notes') : item.kind === 'milestone' ? t('Milestones') : t('Sprints'),
+    label: item.title,
+    detail: item.project_name,
+    icon: item.kind === 'note' ? FileText : CalendarCheck,
+    run: () => navigateTo(target),
+  }
+}
 
 const staticCommands = computed<Command[]>(() => {
   const go = (id: string, label: string, to: string, icon: Component): Command => ({
@@ -155,11 +183,24 @@ const staticCommands = computed<Command[]>(() => {
 
 const results = computed<Command[]>(() => {
   const text = query.value.trim().toLowerCase()
-  if (!text) return staticCommands.value.filter((c) => c.group !== t('Theme'))
+  if (!text) return [
+    ...recentSearches.value.map((value): Command => ({
+      id: `recent-search-${value}`, group: t('Recent searches'), label: value, icon: Search,
+      run: () => { query.value = value },
+    })),
+    ...((recent.data.value ?? []).slice(0, 5).map((task): Command => ({
+      id: `recent-task-${task.id}`, group: t('Recently viewed tasks'), label: task.title,
+      detail: taskKey(task.project_key, task.number), color: task.project_color,
+      run: () => navigateTo(`/t/${task.id}`),
+    }))),
+    ...staticCommands.value.filter((command) => command.group !== t('Theme')),
+  ]
   const matched = staticCommands.value.filter(
     (c) => c.group !== t('Projects') && `${c.label} ${c.group}`.toLowerCase().includes(text),
   )
-  const found = text.length >= 2 ? search.data.value : undefined
+  const current = text.length >= 2 && text === term.value.toLowerCase()
+  const found = current && !search.error.value ? search.data.value : undefined
+  const planned = current && !planning.error.value ? planning.data.value : undefined
   return [
     ...(found?.tasks.map((task) => ({
       id: task.id,
@@ -185,6 +226,7 @@ const results = computed<Command[]>(() => {
       icon: UserRound,
       run: () => navigateTo('/settings/workspace?tab=members'),
     })) ?? []),
+    ...(planned?.map(planningCommand) ?? []),
     ...matched,
   ]
 })
@@ -217,6 +259,14 @@ watch(query, () => {
 
 function run(command?: Command) {
   if (!command) return
+  if (command.id.startsWith('recent-search-')) {
+    void command.run()
+    return
+  }
+  const previous = query.value.trim()
+  if (previous.length >= 2) recentSearches.value = [
+    previous, ...recentSearches.value.filter((value) => value !== previous),
+  ].slice(0, 5)
   ui.palette = false
   void command.run()
 }

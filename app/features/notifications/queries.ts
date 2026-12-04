@@ -7,30 +7,46 @@ import { queryKeys } from '~/features/queryKeys'
 import { channelClosed, closeChannel } from '~/utils/realtime'
 
 const PAGE = 30
-export type InboxFilter = 'all' | 'unread' | 'mentions' | 'assigned'
+export type InboxFilter = 'all' | 'unread' | 'read' | 'mentions' | 'assigned' | 'comments' | 'deadlines' | 'approvals' | 'updates'
+
+const categoryTypes: Partial<Record<InboxFilter, NotificationType[]>> = {
+  mentions: ['task_mentioned'],
+  assigned: ['task_assigned'],
+  comments: ['comment_added'],
+  deadlines: ['deadline_upcoming', 'task_overdue', 'task_reminder'],
+  approvals: ['approval_requested', 'approval_decided'],
+  updates: ['task_updated', 'status_changed', 'sprint_update', 'automation'],
+}
+
+type InboxCursor = Pick<Notification, 'created_at' | 'id'>
 
 export function useNotifications(filter: Ref<InboxFilter>) {
   const db = useDb()
   return useInfiniteQuery({
     queryKey: queryKeys.notifications.of(filter),
-    initialPageParam: 0,
+    initialPageParam: null as InboxCursor | null,
     queryFn: async ({ pageParam }) => {
       let query = db
         .from('notifications')
         .select('*')
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
-        .range(pageParam, pageParam + PAGE - 1)
+        .limit(PAGE)
       if (filter.value === 'unread') query = query.is('read_at', null)
-      const types: Partial<Record<InboxFilter, NotificationType>> = {
-        mentions: 'task_mentioned',
-        assigned: 'task_assigned',
+      if (filter.value === 'read') query = query.not('read_at', 'is', null)
+      const types = categoryTypes[filter.value]
+      if (types) query = query.in('type', types)
+      if (pageParam) {
+        // The cursor uses the database's ISO timestamp and UUID, keeping the full timestamp precision.
+        const { created_at: at, id } = pageParam
+        query = query.or(`created_at.lt.${at},and(created_at.eq.${at},id.lt.${id})`)
       }
-      const type = types[filter.value]
-      if (type) query = query.eq('type', type)
       return (await unwrap(query)) as Notification[]
     },
-    getNextPageParam: (last, pages) => (last.length === PAGE ? pages.length * PAGE : undefined),
+    getNextPageParam: (last): InboxCursor | undefined => {
+      const item = last.at(-1)
+      return last.length === PAGE && item ? { created_at: item.created_at, id: item.id } : undefined
+    },
   })
 }
 

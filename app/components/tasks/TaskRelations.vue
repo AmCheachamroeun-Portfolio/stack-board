@@ -5,7 +5,7 @@ import { t } from '#shared/utils/i18n'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 
-const props = defineProps<{ task: TaskDetail }>()
+const props = defineProps<{ task: TaskDetail; focus?: boolean }>()
 const { board, tasks } = useProjectContext()
 const panel = useTaskPanel()
 const find = (id: string) => board.value.tasks.find((t) => t.id === id)
@@ -67,7 +67,7 @@ const groups = computed(() => [
     </ul>
     <QuickAdd v-if="board.can_edit" :parent-id="task.id" :sprint-id="task.sprint_id ?? undefined" :label="t('Add subtask')" />
   </section>
-  <section aria-labelledby="dependency-heading">
+  <section v-if="!focus" aria-labelledby="dependency-heading">
     <h3 id="dependency-heading" class="text-xs font-semibold">{{ t('Dependencies') }}</h3>
     <template v-for="group in groups" :key="group.label">
       <div v-if="group.items.length" class="mt-1">

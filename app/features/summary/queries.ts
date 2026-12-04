@@ -3,7 +3,7 @@ import type { RecentTask, WeeklySummary } from '#shared/types/summary'
 import { queryKeys } from '~/features/queryKeys'
 
 /** The tasks the person opened last. The database drops any they can no longer see. */
-export function useRecentTasks(workspaceId: Ref<string | null>, limit = 8) {
+export function useRecentTasks(workspaceId: Ref<string | null>, limit = 8, show = ref(true)) {
   const db = useDb()
   return useQuery({
     queryKey: queryKeys.recentTasks.of(workspaceId),
@@ -11,7 +11,7 @@ export function useRecentTasks(workspaceId: Ref<string | null>, limit = 8) {
       (await unwrap(
         db.rpc('get_recent_tasks', { p_workspace: workspaceId.value!, p_limit: limit }),
       )) as unknown as RecentTask[],
-    enabled: () => !!workspaceId.value,
+    enabled: () => !!workspaceId.value && show.value,
     staleTime: 15_000,
     refetchOnMount: 'always',
   })

@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { format, parseISO } from 'date-fns'
 import { ChartNoAxesColumn } from '@lucide/vue'
-import { PRIORITIES, type Priority } from '#shared/constants'
+import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
 import type { Analytics, BurndownPoint } from '#shared/types/models'
 import { burndownSeries } from '#shared/utils/burndown'
 import { t } from '#shared/utils/i18n'
@@ -31,6 +31,18 @@ const sprintChoices = computed(() =>
     .filter((s) => s.status !== 'planned')
     .sort((a, b) => (b.started_at ?? '').localeCompare(a.started_at ?? '')),
 )
+const velocityUnit = ref<'points' | 'tasks'>('points')
+const velocity = computed(() => sprintChoices.value
+  .filter((sprint) => sprint.status === 'completed' &&
+    (velocityUnit.value === 'points' ? sprint.completed_points !== null : sprint.completed_count !== null))
+  .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
+  .slice(0, 12)
+  .reverse())
+const byType = computed(() => {
+  const counts = new Map<TaskType, number>()
+  for (const task of board.value.tasks) counts.set(task.type, (counts.get(task.type) ?? 0) + 1)
+  return TASK_TYPES.map((item) => ({ id: item.value, label: t(item.label), value: counts.get(item.value) ?? 0 }))
+})
 const picked = ref('')
 const sprint = computed(
   () =>
@@ -137,7 +149,34 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           />
         </section>
       </div>
+      <section :class="card">
+        <h2 class="mb-3 font-semibold">{{ t('By task type') }}</h2>
+        <BarList :label="t('Tasks by type')" :rows="byType">
+          <template #icon="{ row }"><TypeIcon :type="row.id" /></template>
+        </BarList>
+      </section>
       <ProjectTime :class="card" />
+      <section v-if="board.project.sprints_enabled" :class="card">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-semibold">{{ t('Sprint velocity') }}</h2>
+          <UiSelect v-model="velocityUnit" class="w-36" :aria-label="t('Velocity unit')">
+            <option value="points">{{ t('Story points') }}</option>
+            <option value="tasks">{{ t('Tasks') }}</option>
+          </UiSelect>
+        </div>
+        <LazyLineChart
+          v-if="velocity.length"
+          :unit="t('Sprint')"
+          :summary="velocityUnit === 'points' ? t('Story points completed per sprint') : t('Tasks completed per sprint')"
+          :labels="velocity.map((item) => item.name)"
+          :series="[{
+            name: velocityUnit === 'points' ? t('Points done') : t('Tasks done'),
+            token: 'viz-1',
+            values: velocity.map((item) => velocityUnit === 'points' ? item.completed_points : item.completed_count),
+          }]"
+        />
+        <p v-else class="text-xs text-subtle">{{ t('No completed sprint totals are available.') }}</p>
+      </section>
       <section v-if="board.project.sprints_enabled" :class="card">
         <div class="mb-2 flex flex-wrap items-center gap-3">
           <h2 class="font-semibold">{{ t('Sprint burndown') }}</h2>

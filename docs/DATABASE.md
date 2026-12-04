@@ -154,6 +154,21 @@ Custom fields and values are project-scoped. Reminders are visible only to their
 moves take task locks before changing approval records. Bulk edits lock and recheck the selected tasks before
 writing. Workspace Roadmap and weekly summary reads rely on row level security.
 
+The current feature-expansion migrations are listed in order in the
+[deployment ledger](DEPLOYMENT.md#updating-the-hosted-database). Description changes create history in the same
+transaction, with a maximum of 100 snapshots per task. Readers must be able to open the task in the same project
+where its description version was recorded. A baseline snapshot records when history began; its original author is
+unknown. Project notes use a revision check to avoid replacing a newer edit.
+
+CSV headers named `Field: <name>` match existing fields in the destination project. Select values use option names
+and multi-select values use JSON arrays of names. Checkboxes use `true` or `false`, dates use ISO dates. The import
+writes task data and field values atomically. A project manager can configure an internal request form. Project
+editors can submit it, and the task and custom values commit together. A private receipt ties each submission
+ID to its resulting task, scoped to the submitting user and project. Workspace JSON exports use `format_version: 1` and identify the
+dataset, workspace, and rows. CSV uses the same stable names and serializes nested values as JSON. Workspace
+exports use 100-row pages, with a 5,000-row and approximately 8 MiB client limit. Each page checks the current
+workspace role and project RLS. A multi-page export reads current data at each page.
+
 To change the schema:
 
 ```bash

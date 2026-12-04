@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
+import type { Priority, TaskType } from '#shared/constants'
 import { taskTitleSchema } from '#shared/schemas'
 import { t } from '#shared/utils/i18n'
 import { assignableMilestones, defaultMilestone, milestoneOption } from '#shared/utils/milestones'
@@ -11,6 +12,10 @@ const props = defineProps<{
   parentId?: string
   dueDate?: string
   label?: string
+  priority?: Priority
+  type?: TaskType
+  assignees?: string[]
+  fixedMilestone?: string | null
 }>()
 const emit = defineEmits<{ added: [] }>()
 const { projectId, board, tasks } = useProjectContext()
@@ -43,7 +48,12 @@ function submit() {
       sprintId: props.sprintId,
       parentId: props.parentId,
       dueDate: props.dueDate,
-      milestoneId: milestones.value.some((m) => m.id === milestone.value) ? milestone.value : undefined,
+      priority: props.priority,
+      type: props.type,
+      assignees: props.assignees,
+      milestoneId: props.fixedMilestone === undefined
+        ? milestones.value.some((m) => m.id === milestone.value) ? milestone.value : undefined
+        : props.fixedMilestone,
     },
     {
       onError: () => {
@@ -79,7 +89,7 @@ function left(event: FocusEvent) {
       maxlength="200"
     />
     <UiSelect
-      v-if="milestones.length"
+      v-if="milestones.length && fixedMilestone === undefined"
       v-model="milestone"
       :aria-label="t('Milestone for the new task')"
       select-class="h-7 text-xs"

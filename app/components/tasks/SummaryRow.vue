@@ -6,10 +6,10 @@ defineProps<{ task: TaskSummary }>()
 </script>
 
 <template>
-  <li class="border-b last:border-b-0">
+  <li class="flex items-center border-b last:border-b-0">
     <NuxtLink
       :to="{ path: `/p/${task.project_id}/board`, query: { task: task.id } }"
-      class="flex min-h-(--row-height) items-center gap-2 px-3 py-1 hover:bg-hover"
+      class="flex min-h-(--row-height) min-w-0 flex-1 items-center gap-2 px-3 py-1 hover:bg-hover"
     >
       <TypeIcon :type="task.type" />
       <span class="w-18 shrink-0 text-xs text-subtle tabular-nums max-sm:hidden">{{
@@ -29,5 +29,6 @@ defineProps<{ task: TaskSummary }>()
         ><DueChip v-if="task.due_date" :due="task.due_date" :completed-at="task.completed_at"
       /></span>
     </NuxtLink>
+    <slot />
   </li>
 </template>

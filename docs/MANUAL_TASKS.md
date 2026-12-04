@@ -16,7 +16,9 @@ Run commands from the project folder.
 
 The [migration ledger](DEPLOYMENT.md#updating-the-hosted-database) lists all files in execution order. Confirm
 whether the four files from `20261204140000` through `20261204143000` are pending. The ten productivity files are
-pending from `20261204150000` through `20261204159000`.
+pending from `20261204150000` through `20261204159000`. The feature-expansion round adds nine incremental
+migrations, `20261204160000` through `20261204168000`. Check their presence in order on the chosen database.
+No additional environment variables or external integrations are required for the nine new files.
 
 - [ ] Back up the target and preview the migration list before applying it.
 - [ ] Confirm the notification enum commits before the reminder, approval and automation files.

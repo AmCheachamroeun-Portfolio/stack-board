@@ -34,3 +34,42 @@ against a separate revision.
 See [[Roadmap/Known Issues|Known Issues]] for remaining technical limitations and
 [MANUAL_TASKS](../../MANUAL_TASKS.md) for configuration and manual checks. The
 [deployment ledger](../../DEPLOYMENT.md#updating-the-hosted-database) contains the migration and rollback order.
+
+## Feature expansion from b735b3d
+
+This table records the implementation in this working tree against the attached brief. Static source review was
+the verification for this round. Builds, linting, type checking, application and database runtime checks, tests, and
+benchmarks are deferred.
+
+| Brief | Status | Delivered or remaining |
+| --- | --- | --- |
+| Existing integrations (§4) | Improved, partial | Added project CSV field round trips, personal time paging, search integration, and backlog resync. Reminder and approval delivery, dashboard preferences, Roadmap, weekly totals, custom templates, automation history, and workload Realtime already have implementation paths. Their full integration audit is open. |
+| Task types (§5) | Improved | Existing types retain creation, editing, filters, icons and task templates. Added atomic bulk type edits and task-type distribution on project Analytics. Workspace-defined types were optional and are absent. |
+| Swimlanes (§6) | Newly implemented | Assignee, priority, epic, milestone and type grouping. Each card has one lane. The layout preference persists locally per project. Rows collapse, and each uses the existing column drop targets and keyboard actions. Change the grouping field in task details to move a card between lane categories. |
+| Task relationships (§7) | Partial | Existing parents, children, dependencies and cycle checks remain. Relates-to, duplicate relationships, and authorized cross-project dependencies are open. |
+| Description history (§8) | Newly implemented | Paginated versions, author where available, side-by-side rich-text comparison and confirmed restore. History is restricted to the project where it was recorded. Up to 100 snapshots per task are retained. |
+| Recurrence (§9) | Partial | Existing completion-triggered daily, weekly and monthly rules with timezone support remain. Intervals, selected weekdays, pause/resume, end conditions and calendar scheduling are open. |
+| Checklists and subtasks (§10) | Improved, partial | Added keyboard-accessible reordering and bulk completion/reopening. Progress and checklist template defaults already exist. Copy and conversion tools remain open. |
+| Trash, recovery and undo (§11) | Partial | Archive, restore, an archive undo action and confirmed permanent deletion already exist. A deleted-items recovery area is open. |
+| Sprints (§12) | Improved, partial | Existing planning, goals, backlog, explicit completion, carryover, story-point totals and burndown remain. Added sprint velocity from recorded completion totals and direct links from search. Burnup and retrospective notes remain open. |
+| Workspace portfolio (§13) | Partial | Existing Projects, Roadmap, Workload and per-project Overview provide parts of this. A consolidated portfolio report remains open. |
+| Project permissions (§14) | Improved, partial | Recheck membership on window focus and refresh dependent queries when the detected role or archive state changes. The new reads, exports and writes are constrained in PostgreSQL. A full permission consistency pass is open. |
+| Internal request forms (§15) | Newly implemented | One configurable form per project. Managers set the defaults and required fields. Editors submit requests as real tasks. Submission IDs make retries reuse the original task. |
+| Project notes (§16) | Newly implemented | Rich-text notes with authors, update times, project search and revision checks. Access comes from the project. |
+| My Tasks (§17) | Improved | Added task-key search, priority and project filters, sorting, optional project grouping, quick creation assigned to the current user, and due-date and priority edits. The existing recent-completion window and My Tasks RPC result cap still apply. |
+| Focus mode (§18) | Newly implemented | Task-panel focus keeps the description, checklist, subtasks and existing timer available. Completion uses the standard task action. |
+| Global search (§19) | Improved, partial | Added authorized note, milestone and sprint results and links, recent items and session-only recent searches. Existing task and description search covers epics. Additional query filters are open. |
+| Inbox and preferences (§20) | Improved, partial | Added read and category filters and cursor pagination. Existing mark-read controls and notification preferences remain. Project muting and notification grouping are open. |
+| Analytics (§21) | Improved, partial | Added task-type distribution and recorded sprint velocity to existing throughput, workload and time/estimate figures. Cycle and lead time, overdue trend history and additional reporting filters remain open. |
+| Time (§22) | Improved, partial | Personal time has project filtering and database pagination, with totals across all authorized matches. CSV fetches each page up to 10,000 entries. Shifted weeks are supported. Arbitrary dates, project-time paging, team timesheets, and task-level filtering are open. |
+| Workspace export (§23) | Newly implemented | Owners and admins export an allowed dataset as CSV or structured JSON from workspace settings. Includes project, task, custom field definition/value, milestone, sprint, time and dependency data under existing RLS. The export is bounded to 5,000 rows and approximately 8 MiB per request sequence. |
+| Workflow automation (§24) | Already implemented, partial review | Existing triggers, actions, loop guards, due-date scheduling, and execution history remain. This round did not extend the automation rules or finish their reliability audit. |
+| GitHub development links (§25) | Already implemented | Manual repo, issue, pull request, commit, branch and release links are already supported. Automatic GitHub synchronization is an optional future enhancement that would require external setup. |
+| Database and migrations (§26–27) | Improved | Nine new migrations are additive or replace an existing RPC signature without changing callers. Older migration files were preserved. Complete execution order and rollback consequences are in the [migration ledger](../../DEPLOYMENT.md#updating-the-hosted-database). |
+| Attachment security (§28) | Existing, partial review | Existing authenticated verification and private storage path remain. Broader validation, concurrency and storage verification is open. |
+| Realtime, board and performance (§29–31) | Improved, partial | Backlog resyncs after drag. Inbox and personal time page by stable cursors. Swimlanes reuse the board’s bounded card rendering and are shown in batches. Export reads are bounded. Broader Realtime, Timeline and large-workspace work is open. |
+| Maintainability, pnpm, session (§32–34) | Improved, partial | Reused existing editors, task actions, TanStack Query, RLS, pnpm configuration and authentication. Added focus revalidation for workspace access. No dependency or provider changes. Full session and maintainability audits remain open. |
+| Design, navigation, task details, responsiveness and accessibility (§35–39) | Improved, partial | New UI uses existing tokens and controls. Notes are accessed from project actions. Focus, checklist controls, board grouping, export and history have keyboard and accessible labels. Full responsive and accessibility verification is open. |
+| Localization and PWA (§40–41) | Improved, partial | Added Khmer strings for changed screens. Proofread new Khmer wording, especially sprint velocity, field imports and exports. No PWA changes were needed for the new routes. A full PWA and localization audit remains open. |
+| Quality and verification (§42–45) | Static review | Reviewed changed data flows, permissions, migration order and source diffs. Dedicated verification and the unfinished portions above remain open. |
+| Architecture and delivery (§46–51) | Documented | Preserved the existing stack. See [[Architecture/System|System]] for Graphify and [Database](../../DATABASE.md) for storage and export rules. |

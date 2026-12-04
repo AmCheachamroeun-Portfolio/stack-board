@@ -33,12 +33,17 @@ const mark = useMarkRead()
 const invitations = useMyInvitations()
 const respond = useRespondInvitation()
 const items = computed(() => query.data.value?.pages.flat() ?? [])
-const filters: [InboxFilter, string][] = [
+const filters = computed<[InboxFilter, string][]>(() => [
   ['all', t('All')],
   ['unread', t('Unread')],
+  ['read', t('Read')],
   ['mentions', t('Mentions')],
   ['assigned', t('Assigned')],
-]
+  ['comments', t('Comments')],
+  ['deadlines', t('Deadlines and reminders')],
+  ['approvals', t('Approvals')],
+  ['updates', t('Project updates')],
+])
 const icons: Record<NotificationType, typeof Bell> = {
   task_assigned: UserCheck,
   task_mentioned: AtSign,
@@ -183,6 +188,9 @@ async function answer(id: string, accept: boolean, name: string) {
             /></UiButton>
           </li>
         </ul>
+        <p v-if="query.isFetchNextPageError.value" class="text-xs text-destructive" role="alert">
+          {{ toMessage(query.error.value) }}
+        </p>
         <UiButton
           v-if="query.hasNextPage.value"
           variant="ghost"
