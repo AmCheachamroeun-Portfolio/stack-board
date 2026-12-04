@@ -1,46 +1,66 @@
 <script setup lang="ts">
-import { ChevronLeft, ChevronRight, Clock } from '@lucide/vue'
+import { ChevronLeft, ChevronRight, Clock, Download } from '@lucide/vue'
 import { format, parseISO } from 'date-fns'
-import { toDateKey } from '#shared/utils/dates'
+import { exportTime } from '#shared/utils/csv'
+import { localizeDigits, t } from '#shared/utils/i18n'
 import { taskKey } from '#shared/utils/tasks'
-import { formatDuration, totalByDay, weekDays } from '#shared/utils/time'
+import { formatDuration, weekDays } from '#shared/utils/time'
 import { useElapsed, useMyTime } from '~/features/time/queries'
 import { useWorkspace } from '~/features/workspaces/queries'
+import { downloadCsv } from '~/utils/download'
 
-useHead({ title: 'Time' })
-const today = toDateKey(new Date())
+useHead({ title: () => t('Time') })
+const today = useToday()
 const shift = ref(0)
-const days = computed(() => weekDays(today, shift.value))
+const days = computed(() => weekDays(today.value, shift.value))
 const query = useMyTime(
   computed(() => days.value[0]!),
   computed(() => days.value[6]!),
 )
-const { role } = useWorkspace()
+const { id: workspaceId, role } = useWorkspace()
 const { timer, seconds } = useElapsed()
-const entries = computed(() => query.data.value ?? [])
-const totals = computed(() => totalByDay(entries.value))
+const report = computed(() => query.data.value)
+const entries = computed(() => report.value?.entries ?? [])
 // The running clock counts towards the day it was started on.
-const runningDay = computed(() => entries.value.find((e) => e.id === timer.value?.id)?.work_date)
-const dayTotal = (day: string) => (totals.value[day] ?? 0) + (runningDay.value === day ? seconds.value : 0)
+const runningDay = computed(() => report.value?.running_id === timer.value?.id ? report.value?.running_day : null)
+const dayTotal = (day: string) => (report.value?.days[day] ?? 0) + (runningDay.value === day ? seconds.value : 0)
 const weekTotal = computed(() => days.value.reduce((sum, day) => sum + dayTotal(day), 0))
 const peak = computed(() => Math.max(...days.value.map(dayTotal), 1))
+const PAGE = 100
+const shown = ref(PAGE)
+watch([days, workspaceId], () => (shown.value = PAGE))
+const visible = computed(() => entries.value.slice(0, shown.value))
 const groups = computed(() =>
   [...days.value]
     .reverse()
-    .map((day) => ({ day, entries: entries.value.filter((e) => e.work_date === day) }))
+    .map((day) => ({ day, entries: visible.value.filter((e) => e.work_date === day) }))
     .filter((g) => g.entries.length),
 )
-const label = (day: string, pattern = 'EEE d MMM') => format(parseISO(day), pattern)
+const label = (day: string, pattern = 'EEE d MMM') => localizeDigits(format(parseISO(day), pattern))
+const projects = computed(() => report.value?.projects ?? [])
+const finished = computed(() => entries.value.filter((e) => e.duration_seconds !== null))
+// get_my_time returns at most this many entries.
+const ENTRY_LIMIT = 1000
+const exportCsv = () => downloadCsv(`time-${days.value[0]}-${days.value[6]}.csv`, exportTime(entries.value))
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
     <PageHeader>
-      <h1 class="font-semibold">Time</h1>
+      <h1 class="font-semibold">{{ t('Time') }}</h1>
       <template #actions>
-        <UiButton variant="ghost" size="icon" aria-label="Previous week" @click="shift--"><ChevronLeft /></UiButton>
-        <UiButton size="sm" :disabled="shift === 0" @click="shift = 0">This week</UiButton>
-        <UiButton variant="ghost" size="icon" aria-label="Next week" :disabled="shift >= 0" @click="shift++"
+        <UiButton
+          variant="ghost"
+          size="icon"
+          :aria-label="t('Export this week as CSV')"
+          :title="t('Export this week as CSV')"
+          :disabled="!finished.length"
+          @click="exportCsv"
+          ><Download
+        /></UiButton>
+        <UiButton variant="ghost" size="icon" :aria-label="t('Previous week')" @click="shift--"><ChevronLeft /></UiButton>
+        <UiButton size="sm" :disabled="shift === 0" @click="shift = 0">{{ t('This week') }}</UiButton>
+        <UiButton variant="ghost" size="icon" :aria-label="t('Next week')" :disabled="shift >= 0" @click="shift++"
           ><ChevronRight
         /></UiButton>
       </template>
@@ -51,25 +71,35 @@ const label = (day: string, pattern = 'EEE d MMM') => format(parseISO(day), patt
         v-else-if="!query.data.value"
         class="mx-auto flex max-w-3xl flex-col gap-2"
         role="status"
-        aria-label="Loading"
+        :aria-label="t('Loading')"
       >
         <UiSkeleton class="h-28" /><UiSkeleton class="h-9" /><UiSkeleton class="h-9" />
       </div>
       <div v-else class="mx-auto flex max-w-3xl flex-col gap-3 pb-8">
+        <LongTimerNotice />
+        <p v-if="report?.entry_count === null && entries.length >= ENTRY_LIMIT" class="text-xs text-muted" role="status">
+          {{ t('Only the {count} most recent entries of this week are shown and totalled.', { count: ENTRY_LIMIT }) }}
+        </p>
+        <p v-else-if="(report?.entry_count ?? 0) > entries.length" class="text-xs text-muted" role="status">
+          {{ t('Totals include all {total} entries. History and CSV include the latest {shown}.', {
+            total: report!.entry_count!,
+            shown: entries.length,
+          }) }}
+        </p>
         <section class="rounded-xl bg-surface p-4 shadow-card" aria-labelledby="week-heading">
           <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <h2 id="week-heading" class="font-semibold">
               {{ label(days[0]!, 'd MMM') }} – {{ label(days[6]!, 'd MMM yyyy') }}
             </h2>
             <p class="text-xs text-muted">
-              Week <span class="font-semibold text-foreground tabular-nums">{{ formatDuration(weekTotal) }}</span>
+              {{ t('Week') }} <span class="font-semibold text-foreground tabular-nums">{{ formatDuration(weekTotal) }}</span>
             </p>
             <p v-if="shift === 0" class="text-xs text-muted">
-              Today
+              {{ t('Today') }}
               <span class="font-semibold text-foreground tabular-nums">{{ formatDuration(dayTotal(today)) }}</span>
             </p>
           </div>
-          <ul class="mt-3 grid grid-cols-7 gap-1.5" aria-label="Time per day">
+          <ul class="mt-3 grid grid-cols-7 gap-1.5" :aria-label="t('Time per day')">
             <li v-for="day in days" :key="day" class="flex flex-col items-center gap-1 text-[0.6875rem]">
               <span class="flex h-16 w-full items-end justify-center" aria-hidden="true"
                 ><span
@@ -81,11 +111,18 @@ const label = (day: string, pattern = 'EEE d MMM') => format(parseISO(day), patt
             </li>
           </ul>
         </section>
+        <section v-if="projects.length > 1" class="rounded-xl bg-surface p-4 shadow-card" aria-labelledby="by-project-heading">
+          <h2 id="by-project-heading" class="mb-2 text-xs font-semibold">{{ t('By project') }}</h2>
+          <BarList
+            :label="t('Tracked time per project')"
+            :rows="projects.map((p) => ({ id: p.id, label: p.name, value: p.seconds, text: formatDuration(p.seconds) }))"
+          />
+        </section>
         <div v-if="!groups.length" class="rounded-xl bg-surface shadow-card">
           <EmptyState
             :icon="Clock"
-            title="No time tracked this week"
-            description="Open a task and start its timer, or log time you have already spent."
+            :title="t('No time tracked this week')"
+            :description="t('Open a task and start its timer, or log time you have already spent.')"
           />
         </div>
         <section v-for="group in groups" :key="group.day" :aria-label="label(group.day, 'EEEE d MMMM')">
@@ -98,7 +135,7 @@ const label = (day: string, pattern = 'EEE d MMM') => format(parseISO(day), patt
               v-for="entry in group.entries"
               :key="entry.id"
               :entry="entry"
-              :name="`time on ${taskKey(entry.project_key, entry.task_number)}`"
+              :name="t('time on {name}', { name: taskKey(entry.project_key, entry.task_number) })"
               :can-edit="role !== 'viewer'"
               :can-delete="role !== 'viewer'"
             >
@@ -112,6 +149,9 @@ const label = (day: string, pattern = 'EEE d MMM') => format(parseISO(day), patt
             </TimeEntryRow>
           </ul>
         </section>
+        <UiButton v-if="shown < entries.length" class="self-center" @click="shown += PAGE">
+          {{ t('Show {count} more', { count: Math.min(PAGE, entries.length - shown) }) }}
+        </UiButton>
       </div>
     </div>
   </div>

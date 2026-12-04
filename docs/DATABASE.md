@@ -146,11 +146,13 @@ Files in `supabase/migrations`, applied in order:
 | `…04142000_project_list_health`       | Project status in the project list                             |
 | `…04143000_attachment_verification`   | Check status for files, stricter storage rules, orphan list    |
 
-The owner reports the nineteen files up to `20261204132000` applied to the hosted project; `20261204140000` and later are new
-(`pnpm exec supabase migration list --remote` shows what is waiting).
-Rows in `workspace_holidays` are readable by members and written by owners and admins. Rollback scripts for every file after the first
-seven, except the one-line notification kind, are in `supabase/rollback/`; see
-[DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database).
+See the [deployment migration ledger](DEPLOYMENT.md#updating-the-hosted-database) for the pending productivity
+files, hosted-state assumptions and rollback effects. The enum additions have their own migration because later
+files use the new values. Rollbacks for the pending changes live in `supabase/rollback/`.
+
+Custom fields and values are project-scoped. Reminders are visible only to their owner. Approval decisions and
+moves take task locks before changing approval records. Bulk edits lock and recheck the selected tasks before
+writing. Workspace Roadmap and weekly summary reads rely on row level security.
 
 To change the schema:
 

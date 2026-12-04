@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  AlarmClock,
   AtSign,
   Bell,
   CalendarClock,
@@ -11,17 +12,20 @@ import {
   MessageSquare,
   MoveRight,
   PencilLine,
+  Stamp,
   UserCheck,
+  Zap,
 } from '@lucide/vue'
 import { formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { toast } from 'vue-sonner'
 import { ROLE_LABELS, type NotificationType } from '#shared/constants'
 import type { Notification } from '#shared/types/models'
+import { t, msg } from '#shared/utils/i18n'
 import { describeNotification, notificationPath } from '#shared/utils/notifications'
 import { useMarkRead, useNotifications, useUnreadCount, type InboxFilter } from '~/features/notifications/queries'
 import { useMyInvitations, useRespondInvitation } from '~/features/workspaces/queries'
 
-useHead({ title: 'Inbox' })
+useHead({ title: () => t('Inbox') })
 const filter = ref<InboxFilter>('all')
 const query = useNotifications(filter)
 const unread = useUnreadCount()
@@ -30,10 +34,10 @@ const invitations = useMyInvitations()
 const respond = useRespondInvitation()
 const items = computed(() => query.data.value?.pages.flat() ?? [])
 const filters: [InboxFilter, string][] = [
-  ['all', 'All'],
-  ['unread', 'Unread'],
-  ['mentions', 'Mentions'],
-  ['assigned', 'Assigned'],
+  ['all', t('All')],
+  ['unread', t('Unread')],
+  ['mentions', t('Mentions')],
+  ['assigned', t('Assigned')],
 ]
 const icons: Record<NotificationType, typeof Bell> = {
   task_assigned: UserCheck,
@@ -45,6 +49,10 @@ const icons: Record<NotificationType, typeof Bell> = {
   task_overdue: CalendarClock,
   sprint_update: Flag,
   task_updated: PencilLine,
+  task_reminder: AlarmClock,
+  approval_requested: Stamp,
+  approval_decided: Stamp,
+  automation: Zap,
 }
 
 function open(item: Notification) {
@@ -53,7 +61,7 @@ function open(item: Notification) {
 }
 async function answer(id: string, accept: boolean, name: string) {
   await respond.mutateAsync({ accept, id })
-  toast.success(accept ? `You joined ${name}` : 'Invitation declined')
+  toast.success(accept ? t('You joined {name}', { name }) : t('Invitation declined'))
   if (accept) await navigateTo('/')
 }
 </script>
@@ -61,22 +69,26 @@ async function answer(id: string, accept: boolean, name: string) {
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
     <PageHeader>
-      <h1 class="font-semibold">Inbox</h1>
-      <span v-if="unread.data.value" class="text-xs text-subtle">{{ unread.data.value }} unread</span>
+      <h1 class="font-semibold">{{ t('Inbox') }}</h1>
+      <span v-if="unread.data.value" class="text-xs text-subtle">{{
+        t('{count} unread', { count: unread.data.value })
+      }}</span>
       <template #actions>
         <UiButton variant="ghost" size="sm" :disabled="!unread.data.value" @click="mark.mutate({ read: true })"
-          ><CheckCheck />Mark all read</UiButton
+          ><CheckCheck />{{ t('Mark all read') }}</UiButton
         >
         <UiButton as-child variant="ghost" size="sm"
-          ><NuxtLink to="/settings/account?tab=notifications">Preferences</NuxtLink></UiButton
+          ><NuxtLink to="/settings/account?tab=notifications">{{ t('Preferences') }}</NuxtLink></UiButton
         >
       </template>
     </PageHeader>
     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
       <div class="mx-auto flex max-w-3xl flex-col gap-3">
+        <InboxApprovals />
+        <InboxReminders />
         <section
           v-if="invitations.data.value?.length"
-          aria-label="Pending invitations"
+          :aria-label="t('Pending invitations')"
           class="rounded-xl bg-surface shadow-card"
         >
           <div
@@ -86,27 +98,30 @@ async function answer(id: string, accept: boolean, name: string) {
           >
             <MailPlus class="size-4 text-primary" aria-hidden="true" />
             <p class="min-w-0 flex-1">
-              <strong>{{ invite.invited_by ?? 'Someone' }}</strong> invited you to
-              <strong>{{ invite.workspace }}</strong> as {{ ROLE_LABELS[invite.role] }}
+              <TransText :source="msg('{who} invited you to {workspace} as {role}')">
+                <template #who><strong>{{ invite.invited_by ?? t('Someone') }}</strong></template>
+                <template #workspace><strong>{{ invite.workspace }}</strong></template>
+                <template #role>{{ t(ROLE_LABELS[invite.role]) }}</template>
+              </TransText>
             </p>
             <UiButton
               size="sm"
               variant="primary"
               :disabled="respond.isPending.value"
               @click="answer(invite.id, true, invite.workspace)"
-              >Accept</UiButton
+              >{{ t('Accept') }}</UiButton
             >
             <UiButton
               size="sm"
               variant="ghost"
               :disabled="respond.isPending.value"
               @click="answer(invite.id, false, invite.workspace)"
-              >Decline</UiButton
+              >{{ t('Decline') }}</UiButton
             >
           </div>
         </section>
 
-        <div class="flex w-fit rounded-lg bg-active p-0.5" role="group" aria-label="Filter notifications">
+        <div class="flex w-fit max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Filter notifications')">
           <button
             v-for="[value, label] in filters"
             :key="value"
@@ -120,14 +135,14 @@ async function answer(id: string, accept: boolean, name: string) {
         </div>
 
         <ErrorState v-if="query.error.value && !items.length" :error="query.error.value" @retry="query.refetch()" />
-        <div v-else-if="query.isPending.value" class="flex flex-col gap-2" role="status" aria-label="Loading">
+        <div v-else-if="query.isPending.value" class="flex flex-col gap-2" role="status" :aria-label="t('Loading')">
           <UiSkeleton v-for="n in 5" :key="n" class="h-12" />
         </div>
         <div v-else-if="!items.length" class="rounded-xl bg-surface shadow-card">
           <EmptyState
             :icon="Bell"
-            :title="filter === 'all' ? 'Your inbox is empty' : 'Nothing matches this filter'"
-            description="Assignments, mentions, comments and deadlines arrive here."
+            :title="filter === 'all' ? t('Your inbox is empty') : t('Nothing matches this filter')"
+            :description="t('Assignments, mentions, comments and deadlines arrive here.')"
           />
         </div>
         <ul v-else class="overflow-hidden rounded-xl bg-surface shadow-card">
@@ -150,7 +165,7 @@ async function answer(id: string, accept: boolean, name: string) {
               <span class="min-w-0 flex-1">
                 <span class="block truncate" :class="!item.read_at && 'font-semibold'"
                   >{{ describeNotification(item).headline
-                  }}<span v-if="!item.read_at" class="sr-only"> (unread)</span></span
+                  }}<span v-if="!item.read_at" class="sr-only"> {{ t('(unread)') }}</span></span
                 >
                 <span class="block truncate text-xs text-muted">{{ describeNotification(item).detail }}</span>
               </span>
@@ -161,8 +176,8 @@ async function answer(id: string, accept: boolean, name: string) {
             <UiButton
               variant="ghost"
               size="icon-sm"
-              :aria-label="item.read_at ? 'Mark as unread' : 'Mark as read'"
-              :title="item.read_at ? 'Mark as unread' : 'Mark as read'"
+              :aria-label="item.read_at ? t('Mark as unread') : t('Mark as read')"
+              :title="item.read_at ? t('Mark as unread') : t('Mark as read')"
               @click="mark.mutate({ id: item.id, read: !item.read_at })"
               ><component :is="item.read_at ? CircleDot : Check"
             /></UiButton>
@@ -174,7 +189,7 @@ async function answer(id: string, accept: boolean, name: string) {
           class="self-center"
           :loading="query.isFetchingNextPage.value"
           @click="query.fetchNextPage()"
-          >Load older</UiButton
+          >{{ t('Load older') }}</UiButton
         >
       </div>
     </div>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { fieldErrors, loginSchema } from '#shared/schemas'
+import { t } from '#shared/utils/i18n'
 import { useAfterSignIn } from '~/features/auth/useAuthProviders'
 
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Sign in' })
+useHead({ title: () => t('Sign in') })
 const db = useDb()
 const done = useAfterSignIn()
 const user = useSupabaseUser()
@@ -32,20 +33,20 @@ async function submit() {
   if (error)
     failure.value =
       error.code === 'email_not_confirmed'
-        ? 'Confirm your email address first. Check your inbox for the link.'
+        ? t('Confirm your email address first. Check your inbox for the link.')
         : toMessage(error)
 }
 </script>
 
 <template>
   <div>
-    <h1 class="mb-4 text-center text-base font-semibold">Sign in to your workspace</h1>
+    <h1 class="mb-4 text-center text-base font-semibold">{{ t('Sign in to your workspace') }}</h1>
     <p v-if="route.query.reason === 'session'" role="status" class="mb-3 text-center text-xs text-warning">
-      Your session ended. Sign in again to continue where you left off.
+      {{ t('Your session ended. Sign in again to continue where you left off.') }}
     </p>
     <OAuthButtons />
     <form class="flex flex-col gap-3" novalidate @submit.prevent="submit">
-      <UiField v-slot="{ id, invalid, described }" label="Email" :error="errors.email">
+      <UiField v-slot="{ id, invalid, described }" :label="t('Email')" :error="errors.email">
         <UiInput
           :id="id"
           v-model="form.email"
@@ -55,7 +56,7 @@ async function submit() {
           :aria-describedby="described"
         />
       </UiField>
-      <UiField v-slot="{ id, invalid, described }" label="Password" :error="errors.password">
+      <UiField v-slot="{ id, invalid, described }" :label="t('Password')" :error="errors.password">
         <UiInput
           :id="id"
           v-model="form.password"
@@ -65,14 +66,14 @@ async function submit() {
           :aria-describedby="described"
         />
       </UiField>
-      <NuxtLink to="/forgot-password" class="self-end text-xs text-primary hover:underline">Forgot password?</NuxtLink>
+      <NuxtLink to="/forgot-password" class="self-end text-xs text-primary hover:underline">{{ t('Forgot password?') }}</NuxtLink>
       <p v-if="failure" role="alert" class="text-xs text-destructive">{{ failure }}</p>
-      <UiButton type="submit" variant="primary" size="lg" :loading="pending">Sign in</UiButton>
+      <UiButton type="submit" variant="primary" size="lg" :loading="pending">{{ t('Sign in') }}</UiButton>
     </form>
     <p class="mt-4 text-center text-xs text-muted">
-      New to StackBoard?
+      {{ t('New to StackBoard?') }}
       <NuxtLink :to="{ path: '/register', query: route.query }" class="font-medium text-primary hover:underline"
-        >Create an account</NuxtLink
+        >{{ t('Create an account') }}</NuxtLink
       >
     </p>
   </div>

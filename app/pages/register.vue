@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { MailCheck } from '@lucide/vue'
 import { fieldErrors, registerSchema } from '#shared/schemas'
+import { t } from '#shared/utils/i18n'
 import { safeRedirect } from '#shared/utils/redirect'
 
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Create account' })
+useHead({ title: () => t('Create account') })
 const db = useDb()
 const route = useRoute()
 const user = useSupabaseUser()
@@ -45,18 +46,17 @@ async function submit() {
 <template>
   <div v-if="sentTo" class="text-center">
     <MailCheck class="mx-auto mb-2 size-6 text-primary" aria-hidden="true" />
-    <h1 class="text-base font-semibold">Check your inbox</h1>
+    <h1 class="text-base font-semibold">{{ t('Check your inbox') }}</h1>
     <p class="mt-1 text-muted">
-      We sent a confirmation link to <strong class="text-foreground">{{ sentTo }}</strong>. Open it to finish creating
-      your account.
+      {{ t('We sent a confirmation link to') }} <strong class="text-foreground">{{ sentTo }}</strong>{{ t('. Open it to finish creating your account.') }}
     </p>
-    <UiButton class="mt-4" variant="ghost" @click="sentTo = ''">Use a different email</UiButton>
+    <UiButton class="mt-4" variant="ghost" @click="sentTo = ''">{{ t('Use a different email') }}</UiButton>
   </div>
   <div v-else>
-    <h1 class="mb-4 text-center text-base font-semibold">Create your account</h1>
+    <h1 class="mb-4 text-center text-base font-semibold">{{ t('Create your account') }}</h1>
     <OAuthButtons />
     <form class="flex flex-col gap-3" novalidate @submit.prevent="submit">
-      <UiField v-slot="{ id, invalid, described }" label="Full name" :error="errors.fullName">
+      <UiField v-slot="{ id, invalid, described }" :label="t('Full name')" :error="errors.fullName">
         <UiInput
           :id="id"
           v-model="form.fullName"
@@ -65,7 +65,7 @@ async function submit() {
           :aria-describedby="described"
         />
       </UiField>
-      <UiField v-slot="{ id, invalid, described }" label="Email" :error="errors.email">
+      <UiField v-slot="{ id, invalid, described }" :label="t('Email')" :error="errors.email">
         <UiInput
           :id="id"
           v-model="form.email"
@@ -77,9 +77,9 @@ async function submit() {
       </UiField>
       <UiField
         v-slot="{ id, invalid, described }"
-        label="Password"
+        :label="t('Password')"
         :error="errors.password"
-        hint="At least 10 characters with a letter and a number."
+        :hint="t('At least 10 characters with a letter and a number.')"
       >
         <UiInput
           :id="id"
@@ -91,12 +91,12 @@ async function submit() {
         />
       </UiField>
       <p v-if="failure" role="alert" class="text-xs text-destructive">{{ failure }}</p>
-      <UiButton type="submit" variant="primary" size="lg" :loading="pending">Create account</UiButton>
+      <UiButton type="submit" variant="primary" size="lg" :loading="pending">{{ t('Create account') }}</UiButton>
     </form>
     <p class="mt-4 text-center text-xs text-muted">
-      Already have an account?
+      {{ t('Already have an account?') }}
       <NuxtLink :to="{ path: '/login', query: route.query }" class="font-medium text-primary hover:underline"
-        >Sign in</NuxtLink
+        >{{ t('Sign in') }}</NuxtLink
       >
     </p>
   </div>

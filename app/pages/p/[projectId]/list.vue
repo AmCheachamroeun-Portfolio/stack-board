@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, ListTodo } from '@lucide/vue'
+import { t } from '#shared/utils/i18n'
 import { countFilters, groupTasks } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 
@@ -25,12 +26,12 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
     <EmptyState
       v-if="!visible.length"
       :icon="ListTodo"
-      :title="filtered ? 'No tasks match these filters' : 'No tasks yet'"
+      :title="filtered ? t('No tasks match these filters') : t('No tasks yet')"
       :description="
-        filtered ? 'Clear the filters to see everything.' : 'Create the first task to get this project moving.'
+        filtered ? t('Clear the filters to see everything.') : t('Create the first task to get this project moving.')
       "
     >
-      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">New task</UiButton>
+      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">{{ t('New task') }}</UiButton>
     </EmptyState>
     <section v-for="group in visible.length ? groups : []" :key="group.id" :aria-label="group.label">
       <h2 v-if="view.group !== 'none'" class="sticky top-0 z-(--z-sticky) border-b bg-background">
@@ -56,7 +57,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
           size="sm"
           class="m-2"
           @click="limits[group.id] = (limits[group.id] ?? PAGE) + PAGE"
-          >Show more ({{ group.tasks.length - (limits[group.id] ?? PAGE) }} left)</UiButton
+          >{{ t('Show more ({count} left)', { count: group.tasks.length - (limits[group.id] ?? PAGE) }) }}</UiButton
         >
         <div v-if="board.can_edit && view.group === 'status'" class="max-w-md px-3 py-1 sm:px-4">
           <QuickAdd :column-id="group.id" />

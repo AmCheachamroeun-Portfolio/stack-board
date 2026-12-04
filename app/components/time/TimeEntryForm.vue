@@ -1,17 +1,24 @@
 <script setup lang="ts">
-import { toDateKey } from '#shared/utils/dates'
+import { t } from '#shared/utils/i18n'
 import { durationError, formatDuration, parseDuration } from '#shared/utils/time'
 import type { EntryInput } from '~/features/time/queries'
 
 const props = defineProps<{ initial?: EntryInput; saving?: boolean; label: string }>()
 const emit = defineEmits<{ save: [value: EntryInput]; cancel: [] }>()
-const today = toDateKey(new Date())
+const today = useToday()
 const form = reactive({
-  date: props.initial?.work_date ?? today,
+  date: props.initial?.work_date ?? today.value,
   duration: props.initial ? formatDuration(props.initial.duration_seconds) : '',
   description: props.initial?.description ?? '',
 })
 const error = ref('')
+// Echoes the reading back, so "1:30" or "1.5h" is confirmed before it is saved.
+const preview = computed(() => {
+  const seconds = parseDuration(form.duration)
+  if (seconds === null || durationError(seconds)) return ''
+  const reading = formatDuration(seconds)
+  return reading === form.duration.trim() ? '' : t('Reads as {time}', { time: reading })
+})
 watch(
   () => form.duration,
   () => (error.value = ''),
@@ -22,7 +29,7 @@ function submit() {
   const seconds = unchanged ? props.initial!.duration_seconds : parseDuration(form.duration)
   error.value = unchanged ? '' : durationError(seconds)
   if (error.value) return
-  emit('save', { work_date: form.date || today, duration_seconds: seconds!, description: form.description.trim() })
+  emit('save', { work_date: form.date || today.value, duration_seconds: seconds!, description: form.description.trim() })
 }
 </script>
 
@@ -35,7 +42,7 @@ function submit() {
     @keydown.esc.stop.prevent="emit('cancel')"
   >
     <div class="grid grid-cols-2 gap-2">
-      <UiField label="Time spent" :error="error">
+      <UiField :label="t('Time spent')" :error="error" :hint="preview || undefined">
         <template #default="{ id, invalid, described }">
           <UiInput
             :id="id"
@@ -48,14 +55,14 @@ function submit() {
           />
         </template>
       </UiField>
-      <UiField v-slot="{ id }" label="Date"><UiInput :id="id" v-model="form.date" type="date" :max="today" /></UiField>
+      <UiField v-slot="{ id }" :label="t('Date')"><UiInput :id="id" v-model="form.date" type="date" :max="today" /></UiField>
     </div>
-    <UiField v-slot="{ id }" label="Note (optional)"
+    <UiField v-slot="{ id }" :label="t('Note (optional)')"
       ><UiInput :id="id" v-model="form.description" maxlength="500" autocomplete="off"
     /></UiField>
     <div class="flex justify-end gap-1.5">
-      <UiButton size="sm" variant="ghost" @click="emit('cancel')">Cancel</UiButton>
-      <UiButton type="submit" size="sm" variant="primary" :loading="saving">Save time</UiButton>
+      <UiButton size="sm" variant="ghost" @click="emit('cancel')">{{ t('Cancel') }}</UiButton>
+      <UiButton type="submit" size="sm" variant="primary" :loading="saving">{{ t('Save time') }}</UiButton>
     </div>
   </form>
 </template>

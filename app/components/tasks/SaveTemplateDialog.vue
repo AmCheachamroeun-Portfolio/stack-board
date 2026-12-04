@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import { t } from '#shared/utils/i18n'
 import { isAdmin } from '#shared/utils/permissions'
 import { useProjectContext } from '~/features/projects/context'
 import { useTemplateActions } from '~/features/tasks/templates'
@@ -35,14 +36,14 @@ const open = computed({
 })
 
 async function submit() {
-  if (!name.value.trim()) return void (error.value = 'Name the template')
+  if (!name.value.trim()) return void (error.value = t('Name the template'))
   try {
     await actions.saveFromTask.mutateAsync({
       taskId: ui.templateSource!.taskId,
       name: name.value.trim(),
       workspaceWide: scope.value === 'workspace',
     })
-    toast.success('Template saved. Pick it when you create a task.')
+    toast.success(t('Template saved. Pick it when you create a task.'))
     ui.templateSource = null
   } catch {
     // The toast explains; the dialog keeps what was typed.
@@ -53,28 +54,28 @@ async function submit() {
 <template>
   <UiDialog
     v-model:open="open"
-    title="Save as template"
-    description="Keeps the title, description, priority, type, estimate, labels, checklist and subtasks. Comments, history, tracked time, attachments, links, people and dates are left out."
+    :title="t('Save as template')"
+    :description="t('Keeps the title, description, priority, type, estimate, labels, checklist and subtasks. Comments, history, tracked time, attachments, links, people and dates are left out.')"
   >
     <form id="save-template" class="flex flex-col gap-3" @submit.prevent="submit">
-      <UiField v-slot="{ id, invalid }" label="Template name" :error="error"
+      <UiField v-slot="{ id, invalid }" :label="t('Template name')" :error="error"
         ><UiInput :id="id" v-model="name" autofocus maxlength="80" :aria-invalid="invalid"
       /></UiField>
       <UiField
         v-if="admin"
         v-slot="{ id }"
-        label="Available in"
-        :hint="scope === 'workspace' ? 'Everyone in the workspace will be able to read its contents.' : undefined"
+        :label="t('Available in')"
+        :hint="scope === 'workspace' ? t('Everyone in the workspace will be able to read its contents.') : undefined"
         ><UiSelect :id="id" v-model="scope"
-          ><option value="project">This project</option>
-          <option value="workspace">Every project in the workspace</option></UiSelect
+          ><option value="project">{{ t('This project') }}</option>
+          <option value="workspace">{{ t('Every project in the workspace') }}</option></UiSelect
         ></UiField
       >
     </form>
     <template #footer>
-      <UiButton variant="ghost" @click="open = false">Cancel</UiButton>
+      <UiButton variant="ghost" @click="open = false">{{ t('Cancel') }}</UiButton>
       <UiButton type="submit" form="save-template" variant="primary" :loading="actions.saveFromTask.isPending.value"
-        >Save template</UiButton
+        >{{ t('Save template') }}</UiButton
       >
     </template>
   </UiDialog>

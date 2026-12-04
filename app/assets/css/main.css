@@ -118,7 +118,8 @@
 
 @theme inline {
   --font-sans:
-    'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Khmer', 'Khmer Sangam MN', sans-serif;
+    'Geist Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Khmer', 'Khmer Sangam MN',
+    'Leelawadee UI', 'Khmer UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -344,6 +345,40 @@
   .drag-lift {
     transform: none;
   }
+}
+
+/* Notifications stay clear of the home indicator on phones. */
+[data-sonner-toaster][data-y-position='bottom'] {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
+/* ── Khmer ──────────────────────────────────────────────────────────────── */
+/*
+ * Khmer stacks vowels and consonants above and below the line, so it needs taller lines, and tracking pulls
+ * syllables apart. Unlayered on purpose: these must win over the utility classes.
+ */
+html:lang(km) {
+  --text-xs--line-height: 1.75;
+  --text-sm--line-height: 1.75;
+  --text-base--line-height: 1.7;
+  --text-lg--line-height: 1.65;
+  --text-xl--line-height: 1.6;
+  --leading-tight: 1.5;
+  --leading-snug: 1.6;
+}
+html:lang(km) body {
+  line-height: 1.7;
+}
+html:lang(km) *,
+:lang(km) {
+  letter-spacing: normal;
+}
+html:lang(km) .leading-none {
+  line-height: 1.5;
+}
+/* Cut-off text keeps room for the marks below the line. */
+html:lang(km) .truncate {
+  line-height: 1.8;
 }
 
 /* ── Rich text ──────────────────────────────────────────────────────────── */

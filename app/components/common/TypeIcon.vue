@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
 import { Bookmark, Bug, CircleCheck, Sparkles, TrendingUp, Zap } from '@lucide/vue'
 import { TASK_TYPES, type TaskType } from '#shared/constants'
 
@@ -11,7 +12,7 @@ const map = {
   epic: [Zap, 'amber'],
   improvement: [TrendingUp, 'slate'],
 } as const
-const label = computed(() => TASK_TYPES.find((t) => t.value === props.type)!.label)
+const label = computed(() => t(TASK_TYPES.find((type) => type.value === props.type)!.label))
 </script>
 
 <template>

@@ -25,7 +25,9 @@ export function useShortcuts() {
       return
     const key = event.key.toLowerCase()
     if (Date.now() - leader < 900) {
-      const destination = ({ h: '/', m: '/my-tasks', i: '/inbox', p: '/projects' } as Record<string, string>)[key]
+      const destination = (
+        { h: '/', m: '/my-tasks', i: '/inbox', p: '/projects', r: '/roadmap', w: '/weekly' } as Record<string, string>
+      )[key]
       leader = 0
       if (destination) {
         event.preventDefault()

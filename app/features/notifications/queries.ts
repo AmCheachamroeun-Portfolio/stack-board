@@ -1,7 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useDebounceFn } from '@vueuse/core'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import type { Notification } from '#shared/types/models'
 import type { NotificationType } from '#shared/constants'
 import { queryKeys } from '~/features/queryKeys'
+import { channelClosed, closeChannel } from '~/utils/realtime'
 
 const PAGE = 30
 export type InboxFilter = 'all' | 'unread' | 'mentions' | 'assigned'
@@ -16,6 +19,7 @@ export function useNotifications(filter: Ref<InboxFilter>) {
         .from('notifications')
         .select('*')
         .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
         .range(pageParam, pageParam + PAGE - 1)
       if (filter.value === 'unread') query = query.is('read_at', null)
       const types: Partial<Record<InboxFilter, NotificationType>> = {
@@ -66,36 +70,55 @@ export function useNotificationStream() {
   const db = useDb()
   const client = useQueryClient()
   const userId = useUserId()
-  let stop: (() => void) | undefined
+  let channel: RealtimeChannel | null = null
+  let attempt = 0
+  async function disconnect() {
+    if (!channel) return
+    const closing = channel
+    channel = null
+    await closeChannel(db, closing)
+  }
   onMounted(() =>
     watch(
       userId,
-      (id) => {
-        stop?.()
-        stop = undefined
-        if (!id) return
-        const refresh = () => {
-          for (const family of [queryKeys.notifications, queryKeys.unread, queryKeys.myInvitations])
-            void client.invalidateQueries({ queryKey: family.all })
-        }
+      async (id) => {
+        const mine = ++attempt
+        await disconnect()
+        if (!id || mine !== attempt) return
+        await channelClosed(`inbox:${id}`)
+        if (mine !== attempt) return
+        const refresh = useDebounceFn(() => {
+          if (mine !== attempt || id !== userId.value) return
+          for (const queryKey of [
+            queryKeys.notifications.all,
+            queryKeys.unread.all,
+            queryKeys.myInvitations.all,
+            queryKeys.approvals.mineAll,
+            queryKeys.reminders.all,
+          ]) void client.invalidateQueries({ queryKey })
+        }, 300, { maxWait: 1500 })
         let dropped = false
-        const channel = db
-          .channel(`inbox:${id}`)
-          .on(
+        channel = db.channel(`inbox:${id}`)
+        for (const event of ['INSERT', 'UPDATE'] as const) {
+          channel.on(
             'postgres_changes',
-            { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${id}` },
+            { event, schema: 'public', table: 'notifications', filter: `user_id=eq.${id}` },
             refresh,
           )
-          .subscribe((state) => {
-            if (state === 'SUBSCRIBED') {
-              if (dropped) refresh() // events sent while disconnected are never delivered again
-              dropped = false
-            } else if (state !== 'CLOSED') dropped = true
-          })
-        stop = () => void db.removeChannel(channel)
+        }
+        channel.subscribe((state) => {
+          if (mine !== attempt) return
+          if (state === 'SUBSCRIBED') {
+            if (dropped) void refresh()
+            dropped = false
+          } else if (state !== 'CLOSED') dropped = true
+        })
       },
       { immediate: true },
     ),
   )
-  onBeforeUnmount(() => stop?.())
+  onBeforeUnmount(() => {
+    attempt++
+    void disconnect()
+  })
 }

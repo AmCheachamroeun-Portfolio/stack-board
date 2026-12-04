@@ -1,3 +1,4 @@
+import { msg, t, tp } from './i18n'
 import type { Milestone, TaskCard } from '../types/models'
 import { dueState, toDateKey } from './dates'
 import { byTargetDate, doneShare } from './tasks'
@@ -35,7 +36,10 @@ export function milestoneProgress(tasks: TaskCard[], now = new Date()) {
 export type MilestoneState = 'archived' | 'completed' | 'late' | 'open' | 'undated'
 
 /** Completion is something a person marks; only lateness is worked out from the date. */
-export function milestoneState(m: Milestone, now = new Date()): MilestoneState {
+export function milestoneState(
+  m: { archived_at?: string | null; completed_at: string | null; target_date: string | null },
+  now = new Date(),
+): MilestoneState {
   if (m.archived_at) return 'archived'
   if (m.completed_at) return 'completed'
   if (!m.target_date) return 'undated'
@@ -43,19 +47,22 @@ export function milestoneState(m: Milestone, now = new Date()): MilestoneState {
 }
 
 export const MILESTONE_STATES: Record<MilestoneState, string> = {
-  archived: 'Archived',
-  completed: 'Completed',
-  late: 'Past target date',
-  open: 'Open',
-  undated: 'No target date',
+  archived: msg('Archived'),
+  completed: msg('Completed'),
+  late: msg('Past target date'),
+  open: msg('Open'),
+  undated: msg('No target date'),
 }
 
 export const progressText = (p: MilestoneProgress) =>
   p.total
-    ? [`${p.completed} of ${p.total} ${p.total === 1 ? 'task' : 'tasks'} done`, p.overdue ? `${p.overdue} overdue` : '']
+    ? [
+        tp(p.total, '{done} of {count} task done', '{done} of {count} tasks done', { done: p.completed }),
+        p.overdue ? t('{count} overdue', { count: p.overdue }) : '',
+      ]
         .filter(Boolean)
         .join(', ')
-    : 'No tasks yet'
+    : t('No tasks yet')
 
 const ORDER: Record<MilestoneState, number> = { late: 0, open: 0, undated: 0, completed: 1, archived: 2 }
 
@@ -96,7 +103,8 @@ export function clusterMarkers<T>(items: T[], x: (item: T) => number, gap: numbe
 export const assignableMilestones = (list: Milestone[] | undefined) =>
   byTargetDate((list ?? []).filter((m) => !m.archived_at))
 
-export const milestoneOption = (m: Milestone) => (m.completed_at ? `${m.name} (completed)` : m.name)
+export const milestoneOption = (m: Milestone) =>
+  m.completed_at ? t('{name} (completed)', { name: m.name }) : m.name
 
 /** The milestone new work should start under while a view is narrowed to one. */
 export const defaultMilestone = (list: Milestone[] | undefined, filter: string | null) =>

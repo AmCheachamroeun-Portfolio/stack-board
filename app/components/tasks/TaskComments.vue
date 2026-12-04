@@ -2,6 +2,7 @@
 import type { Json } from '#shared/types/database.types'
 import type { Comment, TaskDetail } from '#shared/types/models'
 import { formatDateTime } from '#shared/utils/dates'
+import { t } from '#shared/utils/i18n'
 import { useProjectContext } from '~/features/projects/context'
 
 const props = defineProps<{ task: TaskDetail }>()
@@ -52,9 +53,9 @@ async function saveEdit() {
 async function remove(comment: Comment) {
   if (
     await confirm({
-      title: 'Delete comment?',
-      description: 'Replies to it are removed too.',
-      confirmLabel: 'Delete',
+      title: t('Delete comment?'),
+      description: t('Replies to it are removed too.'),
+      confirmLabel: t('Delete'),
       destructive: true,
     })
   )
@@ -64,7 +65,7 @@ async function remove(comment: Comment) {
 
 <template>
   <section>
-    <div class="flex gap-1 border-b" role="tablist" aria-label="Discussion">
+    <div class="flex gap-1 border-b" role="tablist" :aria-label="t('Discussion')">
       <button
         v-for="name in ['comments', 'activity'] as const"
         :key="name"
@@ -78,7 +79,7 @@ async function remove(comment: Comment) {
       </button>
     </div>
     <div v-show="tab === 'comments'" class="pt-3" role="tabpanel">
-      <p v-if="!threads.length" class="pb-2 text-xs text-subtle">No comments yet.</p>
+      <p v-if="!threads.length" class="pb-2 text-xs text-subtle">{{ t('No comments yet.') }}</p>
       <div v-for="thread in threads" :key="thread.root.id" class="mb-3">
         <article
           v-for="comment in [thread.root, ...thread.replies]"
@@ -87,29 +88,29 @@ async function remove(comment: Comment) {
           :class="comment.parent_id && 'ml-8'"
         >
           <UserAvatar
-            :name="author(comment.author_id)?.full_name ?? 'Former member'"
+            :name="author(comment.author_id)?.full_name ?? t('Former member')"
             :path="author(comment.author_id)?.avatar_path"
             :size="24"
           />
           <div class="min-w-0 flex-1">
             <p class="text-xs">
-              <strong>{{ author(comment.author_id)?.full_name ?? 'Former member' }}</strong>
+              <strong>{{ author(comment.author_id)?.full_name ?? t('Former member') }}</strong>
               <time class="ml-1.5 text-subtle" :datetime="comment.created_at">{{
                 formatDateTime(comment.created_at, dateStyle, timeFormat)
-              }}</time><span v-if="comment.edited_at" class="text-subtle"> · edited</span>
+              }}</time><span v-if="comment.edited_at" class="text-subtle"> {{ t('· edited') }}</span>
             </p>
             <template v-if="editing?.id === comment.id">
               <LazyRichEditor
                 :content="comment.body"
                 :members="board.members"
-                label="Edit comment"
+                :label="t('Edit comment')"
                 compact
                 @change="editing = { id: comment.id, draft: $event }"
                 @submit="saveEdit"
               />
               <div class="mt-1 flex gap-1">
-                <UiButton size="sm" variant="primary" @click="saveEdit">Save</UiButton
-                ><UiButton size="sm" variant="ghost" @click="editing = null">Cancel</UiButton>
+                <UiButton size="sm" variant="primary" @click="saveEdit">{{ t('Save') }}</UiButton
+                ><UiButton size="sm" variant="ghost" @click="editing = null">{{ t('Cancel') }}</UiButton>
               </div>
             </template>
             <LazyRichEditor
@@ -117,17 +118,17 @@ async function remove(comment: Comment) {
               :key="comment.updated_at"
               :content="comment.body"
               :editable="false"
-              label="Comment"
+              :label="t('Comment')"
             />
             <div v-if="board.can_edit && editing?.id !== comment.id" class="flex gap-2 text-[0.6875rem] text-subtle">
-              <button type="button" class="hover:text-foreground" @click="replyTo = thread.root">Reply</button>
+              <button type="button" class="hover:text-foreground" @click="replyTo = thread.root">{{ t('Reply') }}</button>
               <button
                 v-if="comment.author_id === tasks.userId.value"
                 type="button"
                 class="hover:text-foreground"
                 @click="editing = { id: comment.id, draft: null }"
               >
-                Edit
+                {{ t('Edit') }}
               </button>
               <button
                 v-if="comment.author_id === tasks.userId.value || board.can_manage"
@@ -135,7 +136,7 @@ async function remove(comment: Comment) {
                 class="hover:text-destructive"
                 @click="remove(comment)"
               >
-                Delete
+                {{ t('Delete') }}
               </button>
             </div>
           </div>
@@ -143,14 +144,14 @@ async function remove(comment: Comment) {
       </div>
       <div v-if="board.can_edit">
         <p v-if="replyTo" class="mb-1 text-xs text-muted">
-          Replying to {{ author(replyTo.author_id)?.full_name }} ·
-          <button type="button" class="text-primary" @click="replyTo = null">cancel</button>
+          {{ t('Replying to {name}', { name: author(replyTo.author_id)?.full_name ?? '' }) }} ·
+          <button type="button" class="text-primary" @click="replyTo = null">{{ t('cancel') }}</button>
         </p>
         <LazyRichEditor
           ref="composer"
           :members="board.members"
-          label="New comment"
-          placeholder="Comment. Type @ to mention someone."
+          :label="t('New comment')"
+          :placeholder="t('Comment. Type @ to mention someone.')"
           compact
           @change="draft = $event"
           @submit="post"
@@ -162,14 +163,14 @@ async function remove(comment: Comment) {
             :disabled="!draft || draft.empty"
             :loading="tasks.comment.isPending.value"
             @click="post"
-            >Comment</UiButton
+            >{{ t('Comment') }}</UiButton
           >
         </div>
       </div>
     </div>
     <ol v-show="tab === 'activity'" class="flex flex-col gap-2 pt-3" role="tabpanel">
       <li v-for="entry in task.activity" :key="entry.id" class="text-xs text-muted">
-        <strong class="text-foreground">{{ author(entry.actor_id)?.full_name ?? 'Someone' }}</strong>
+        <strong class="text-foreground">{{ author(entry.actor_id)?.full_name ?? t('Someone') }}</strong>
         {{ activityText(entry.action, entry.meta) }}
         <time class="text-subtle" :datetime="entry.created_at"
           >· {{ formatDateTime(entry.created_at, dateStyle, timeFormat) }}</time

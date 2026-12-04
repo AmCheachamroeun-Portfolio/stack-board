@@ -15,6 +15,8 @@ export default defineNuxtConfig({
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
         { name: 'description', content: 'StackBoard is a calm, real-time project management workspace.' },
         { name: 'application-name', content: 'StackBoard' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-title', content: 'StackBoard' },
         { property: 'og:site_name', content: 'StackBoard' },
         { property: 'og:title', content: 'StackBoard' },
         { name: 'theme-color', content: '#f4f2ee', media: '(prefers-color-scheme: light)' },
@@ -22,6 +24,7 @@ export default defineNuxtConfig({
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
         { rel: 'manifest', href: '/site.webmanifest' },
       ],
     },
@@ -49,6 +52,8 @@ export default defineNuxtConfig({
         'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
       },
     },
+    // Browsers must always be able to fetch a newer service worker.
+    '/sw.js': { headers: { 'Cache-Control': 'no-cache' } },
   },
   compatibilityDate: '2026-12-01',
   vite: {

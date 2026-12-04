@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Eye, EyeOff } from '@lucide/vue'
 import type { TaskDetail } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { useProjectContext } from '~/features/projects/context'
 import { useFollowTask } from '~/features/tasks/followers'
 
@@ -27,13 +28,13 @@ const names = computed(() =>
       <AvatarStack :ids="followers" :members="board.members" :max="5" :size="22" aria-hidden="true" />
       <span class="sr-only">{{ names }}</span>
     </span>
-    <span v-else class="text-subtle">Nobody yet</span>
+    <span v-else class="text-subtle">{{ t('Nobody yet') }}</span>
     <UiButton
       variant="ghost"
       size="sm"
-      :title="following ? 'Stop being told about this task' : 'Be told about changes to this task'"
+      :title="following ? t('Stop being told about this task') : t('Be told about changes to this task')"
       @click="follow.mutate({ taskId: task.id, follow: !following })"
-      ><component :is="following ? EyeOff : Eye" />{{ following ? 'Unfollow' : 'Follow' }}</UiButton
+      ><component :is="following ? EyeOff : Eye" />{{ following ? t('Unfollow') : t('Follow') }}</UiButton
     >
   </div>
 </template>

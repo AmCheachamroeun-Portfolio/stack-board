@@ -4,10 +4,11 @@ import { toast } from 'vue-sonner'
 import type { Visibility } from '#shared/constants'
 import { fieldErrors, workspaceSchema } from '#shared/schemas'
 import type { z } from 'zod'
+import { t } from '#shared/utils/i18n'
 import { isAdmin } from '#shared/utils/permissions'
 import { useWorkspace, useWorkspaceActions } from '~/features/workspaces/queries'
 
-useHead({ title: 'Workspace settings' })
+useHead({ title: () => t('Workspace settings') })
 const route = useRoute()
 const router = useRouter()
 const { workspace } = useWorkspace()
@@ -43,7 +44,7 @@ async function save() {
     id: workspace.value!.id,
     patch: { ...parsed.data, default_project_visibility: form.value.visibility },
   })
-  toast.success('Workspace saved')
+  toast.success(t('Workspace saved'))
 }
 
 const uploading = ref(false)
@@ -59,7 +60,7 @@ async function chooseLogo(event: Event) {
     await actions.update.mutateAsync({ id: workspace.value.id, patch: { logo_path: result.path } })
     await result.removeOld(old)
   } catch (error) {
-    toast.error(toMessage(error, 'The logo could not be uploaded.'))
+    toast.error(toMessage(error, t('The logo could not be uploaded.')))
   } finally {
     uploading.value = false
   }
@@ -71,9 +72,9 @@ async function destroy() {
   const target = workspace.value!
   if (
     !(await confirm({
-      title: `Delete ${target.name}?`,
-      description: 'Every project, task, comment and file in it is permanently removed. This cannot be undone.',
-      confirmLabel: 'Delete workspace',
+      title: t('Delete {name}?', { name: target.name }),
+      description: t('Every project, task, comment and file in it is permanently removed. This cannot be undone.'),
+      confirmLabel: t('Delete workspace'),
       destructive: true,
       requireText: target.name,
     }))
@@ -87,9 +88,9 @@ async function archive() {
   if (
     !target.archived_at &&
     !(await confirm({
-      title: `Archive ${target.name}?`,
-      description: 'It becomes read only for everyone until you restore it.',
-      confirmLabel: 'Archive',
+      title: t('Archive {name}?', { name: target.name }),
+      description: t('It becomes read only for everyone until you restore it.'),
+      confirmLabel: t('Archive'),
     }))
   )
     return
@@ -101,11 +102,11 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
     <PageHeader>
-      <h1 class="font-semibold">Workspace settings</h1>
+      <h1 class="font-semibold">{{ t('Workspace settings') }}</h1>
       <span class="truncate text-xs text-subtle">{{ workspace?.name }}</span>
       <template #toolbar>
         <div class="flex px-3 pb-2 sm:px-4">
-          <div class="flex rounded-lg bg-active p-0.5" role="group" aria-label="Section">
+          <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Section')">
             <button
               v-for="name in ['general', 'members']"
               :key="name"
@@ -124,11 +125,11 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       <UiSkeleton v-if="!workspace" class="mx-auto h-64 max-w-2xl" />
       <div v-else class="mx-auto max-w-2xl pb-8">
         <p v-if="workspace.archived_at" class="mb-3 text-xs text-warning" role="status">
-          This workspace is archived and read only.
+          {{ t('This workspace is archived and read only.') }}
         </p>
         <MembersSection v-if="tab === 'members'" :key="workspace.id" :workspace="workspace" />
         <div v-else class="flex flex-col gap-3">
-          <p v-if="!admin" class="text-xs text-muted">Only owners and admins can change workspace settings.</p>
+          <p v-if="!admin" class="text-xs text-muted">{{ t('Only owners and admins can change workspace settings.') }}</p>
           <form :class="card" class="flex flex-col gap-3" @submit.prevent="save">
             <fieldset :disabled="!admin" class="flex flex-col gap-3">
               <div class="flex items-center gap-3">
@@ -137,7 +138,7 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
                   <label
                     class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md bg-surface px-2.5 text-xs font-medium shadow-card focus-within:ring-2 focus-within:ring-ring hover:shadow-raised"
                   >
-                    <ImageUp class="size-3.5" />{{ uploading ? 'Uploading…' : 'Upload logo' }}
+                    <ImageUp class="size-3.5" />{{ uploading ? t('Uploading…') : t('Upload logo') }}
                     <input
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
@@ -147,54 +148,61 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
                     />
                   </label>
                   <UiButton v-if="workspace.logo_path" variant="ghost" size="sm" @click="removeLogo"
-                    >Remove logo</UiButton
+                    >{{ t('Remove logo') }}</UiButton
                   >
                 </template>
               </div>
-              <UiField v-slot="{ id, invalid }" label="Name" :error="errors.name"
+              <UiField v-slot="{ id, invalid }" :label="t('Name')" :error="errors.name"
                 ><UiInput :id="id" v-model="form.name" maxlength="60" :aria-invalid="invalid"
               /></UiField>
               <div>
-                <p class="mb-1 text-xs font-medium text-muted">Colour</p>
+                <p class="mb-1 text-xs font-medium text-muted">{{ t('Colour') }}</p>
                 <ColorPicker v-model="form.color" />
               </div>
               <div>
-                <p class="mb-1 text-xs font-medium text-muted">Icon (shown without a logo)</p>
+                <p class="mb-1 text-xs font-medium text-muted">{{ t('Icon (shown without a logo)') }}</p>
                 <IconPicker v-model="form.icon" :color="form.color" />
               </div>
-              <UiField v-slot="{ id }" label="New projects are visible to"
+              <UiField v-slot="{ id }" :label="t('New projects are visible to')"
                 ><UiSelect :id="id" v-model="form.visibility" class="max-w-64"
-                  ><option value="workspace">Whole workspace</option>
-                  <option value="restricted">Restricted to chosen members</option></UiSelect
+                  ><option value="workspace">{{ t('Whole workspace') }}</option>
+                  <option value="restricted">{{ t('Restricted to chosen members') }}</option></UiSelect
                 ></UiField
               >
             </fieldset>
             <div v-if="admin" class="flex justify-end gap-2">
-              <UiButton variant="ghost" :disabled="!dirty" @click="form = blank()">Reset</UiButton
+              <UiButton variant="ghost" :disabled="!dirty" @click="form = blank()">{{ t('Reset') }}</UiButton
               ><UiButton type="submit" variant="primary" :disabled="!dirty" :loading="actions.update.isPending.value"
-                >Save changes</UiButton
+                >{{ t('Save changes') }}</UiButton
               >
             </div>
           </form>
+          <ProjectTemplateList
+            :key="workspace.id"
+            :class="card"
+            :workspace-id="workspace.id"
+            :role="workspace.role"
+            :archived="!!workspace.archived_at"
+          />
           <section v-if="workspace.role === 'owner'" :class="card" class="flex flex-wrap items-center gap-2">
             <div class="mr-auto">
-              <h2 class="font-semibold">Archive or delete</h2>
+              <h2 class="font-semibold">{{ t('Archive or delete') }}</h2>
               <p class="text-xs text-muted">
                 {{
                   workspace.is_personal
-                    ? 'Your personal workspace cannot be archived or deleted.'
-                    : 'To leave without deleting it, transfer ownership from Members first.'
+                    ? t('Your personal workspace cannot be archived or deleted.')
+                    : t('To leave without deleting it, transfer ownership from Members first.')
                 }}
               </p>
             </div>
             <template v-if="!workspace.is_personal">
               <UiButton :loading="actions.setArchived.isPending.value" @click="archive"
                 ><component :is="workspace.archived_at ? ArchiveRestore : Archive" />{{
-                  workspace.archived_at ? 'Restore' : 'Archive'
+                  workspace.archived_at ? t('Restore') : t('Archive')
                 }}</UiButton
               >
               <UiButton variant="destructive" :loading="actions.remove.isPending.value" @click="destroy"
-                ><Trash2 />Delete</UiButton
+                ><Trash2 />{{ t('Delete') }}</UiButton
               >
             </template>
           </section>

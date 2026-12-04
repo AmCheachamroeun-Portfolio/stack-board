@@ -1,3 +1,4 @@
+import { msg } from './i18n'
 import type { AppContext } from '#shared/types/models'
 
 /** get_context() exactly as the database returns it: any part can be missing on a half-created account. */
@@ -13,7 +14,7 @@ export const isUsable = (context: RawContext): context is AppContext =>
 export class AccountSetupError extends Error {
   readonly code = 'ACCOUNT_SETUP'
   constructor() {
-    super('We could not finish setting up your account. Try again, or sign out and sign back in.')
+    super(msg('We could not finish setting up your account. Try again, or sign out and sign back in.'))
     this.name = 'AccountSetupError'
   }
 }

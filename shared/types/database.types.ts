@@ -14,6 +14,297 @@ export type Database = {
   }
   public: {
     Tables: {
+      custom_fields: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          name: string
+          options: Json
+          position: number
+          project_id: string
+          show_on_card: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          name: string
+          options?: Json
+          position?: number
+          project_id: string
+          show_on_card?: boolean
+        }
+        Update: {
+          name?: string
+          options?: Json
+          position?: number
+          show_on_card?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_fields_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "custom_fields_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      task_field_values: {
+        Row: {
+          field_id: string
+          project_id: string
+          task_id: string
+          updated_at: string
+          value: Json
+        }
+        ComputedFields: never
+        Insert: Record<never, never>
+        Update: Record<never, never>
+        Relationships: [
+          {
+            foreignKeyName: "task_field_values_field_id_project_id_fkey"
+            columns: ["field_id", "project_id"]
+            referencedRelation: "custom_fields"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "task_field_values_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          }
+        ]
+      }
+      task_reminders: {
+        Row: {
+          at_time: string | null
+          created_at: string
+          days_before: number | null
+          delivered_at: string | null
+          id: string
+          kind: string
+          note: string
+          project_id: string
+          remind_at: string | null
+          task_id: string
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: Record<never, never>
+        Update: Record<never, never>
+        Relationships: [
+          {
+            foreignKeyName: "task_reminders_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "task_reminders_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      task_approvals: {
+        Row: {
+          created_at: string
+          id: string
+          note: string
+          project_id: string
+          requested_by: string | null
+          resolved_at: string | null
+          status: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: Record<never, never>
+        Update: Record<never, never>
+        Relationships: [
+          {
+            foreignKeyName: "task_approvals_requested_by_fkey"
+            columns: ["requested_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_approvals_task_id_project_id_fkey"
+            columns: ["task_id", "project_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "project_id"]
+          }
+        ]
+      }
+      task_approvers: {
+        Row: {
+          approval_id: string
+          comment: string
+          decided_at: string | null
+          decision: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: Record<never, never>
+        Update: Record<never, never>
+        Relationships: [
+          {
+            foreignKeyName: "task_approvers_approval_id_fkey"
+            columns: ["approval_id"]
+            referencedRelation: "task_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_approvers_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      recent_tasks: {
+        Row: {
+          task_id: string
+          user_id: string
+          viewed_at: string
+        }
+        ComputedFields: never
+        Insert: Record<never, never>
+        Update: Record<never, never>
+        Relationships: [
+          {
+            foreignKeyName: "recent_tasks_task_id_fkey"
+            columns: ["task_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recent_tasks_user_id_fkey"
+            columns: ["user_id"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      automation_rules: {
+        Row: {
+          actions: Json
+          created_at: string
+          created_by: string | null
+          enabled: boolean
+          enabled_at: string
+          id: string
+          name: string
+          project_id: string
+          timezone: string
+          trigger_config: Json
+          trigger_type: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actions: Json
+          enabled?: boolean
+          name: string
+          project_id: string
+          timezone?: string
+          trigger_config?: Json
+          trigger_type: string
+        }
+        Update: {
+          actions?: Json
+          enabled?: boolean
+          name?: string
+          timezone?: string
+          trigger_config?: Json
+          trigger_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_rules_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_rules_project_id_fkey"
+            columns: ["project_id"]
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      automation_runs: {
+        Row: {
+          created_at: string
+          detail: string
+          id: number
+          project_id: string
+          rule_id: string
+          status: string
+          task_id: string | null
+        }
+        ComputedFields: never
+        Insert: Record<never, never>
+        Update: Record<never, never>
+        Relationships: [
+          {
+            foreignKeyName: "automation_runs_rule_id_project_id_fkey"
+            columns: ["rule_id", "project_id"]
+            referencedRelation: "automation_rules"
+            referencedColumns: ["id", "project_id"]
+          },
+          {
+            foreignKeyName: "automation_runs_task_id_fkey"
+            columns: ["task_id"]
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      project_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          name: string
+          snapshot: Json
+          summary: Json
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: Record<never, never>
+        Update: {
+          description?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_templates_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_templates_workspace_id_fkey"
+            columns: ["workspace_id"]
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       activity_logs: {
         Row: {
           action: string
@@ -372,6 +663,9 @@ export type Database = {
       }
       notification_preferences: {
         Row: {
+          reminder_lead_days: number
+          reminder_time: string
+          task_reminders: boolean
           auto_follow: boolean
           comment_added: boolean
           deadlines: boolean
@@ -386,6 +680,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          reminder_lead_days?: number
+          reminder_time?: string
+          task_reminders?: boolean
           auto_follow?: boolean
           comment_added?: boolean
           deadlines?: boolean
@@ -399,6 +696,9 @@ export type Database = {
           watched_updates?: boolean
         }
         Update: {
+          reminder_lead_days?: number
+          reminder_time?: string
+          task_reminders?: boolean
           auto_follow?: boolean
           comment_added?: boolean
           deadlines?: boolean
@@ -1291,6 +1591,8 @@ export type Database = {
       }
       user_preferences: {
         Row: {
+          dashboard: Json | null
+          locale: string | null
           date_format: string
           default_view: string
           density: string
@@ -1301,6 +1603,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          dashboard?: Json | null
+          locale?: string | null
           date_format?: string
           default_view?: string
           density?: string
@@ -1310,6 +1614,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          dashboard?: Json | null
+          locale?: string | null
           date_format?: string
           default_view?: string
           density?: string
@@ -1699,6 +2005,194 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      set_task_fields: {
+        Args: {
+          p_task: string
+          p_values: Json
+        }
+        Returns: undefined
+      }
+      reorder_custom_fields: {
+        Args: {
+          p_project: string
+          p_ids: string[]
+        }
+        Returns: undefined
+      }
+      get_project_fields: {
+        Args: {
+          p_project: string
+        }
+        Returns: Json
+      }
+      set_task_reminder: {
+        Args: {
+          p_task: string
+          p_kind: string
+          p_at?: string
+          p_days_before?: number
+          p_time?: string
+          p_timezone?: string
+          p_note?: string
+          p_id?: string
+        }
+        Returns: {
+          at_time: string | null
+          created_at: string
+          days_before: number | null
+          delivered_at: string | null
+          id: string
+          kind: string
+          note: string
+          project_id: string
+          remind_at: string | null
+          task_id: string
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+      }
+      run_task_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      deliver_my_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      get_my_reminders: {
+        Args: {
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      request_approval: {
+        Args: {
+          p_task: string
+          p_approvers: string[]
+          p_note?: string
+        }
+        Returns: string
+      }
+      decide_approval: {
+        Args: {
+          p_approval: string
+          p_approve: boolean
+          p_comment?: string
+        }
+        Returns: string
+      }
+      cancel_approval: {
+        Args: {
+          p_approval: string
+        }
+        Returns: undefined
+      }
+      get_task_approvals: {
+        Args: {
+          p_task: string
+        }
+        Returns: Json
+      }
+      get_my_approvals: {
+        Args: {
+          p_workspace: string
+        }
+        Returns: Json
+      }
+      record_task_view: {
+        Args: {
+          p_task: string
+        }
+        Returns: undefined
+      }
+      get_pending_notification_digest: {
+        Args: { p_user: string }
+        Returns: Database['public']['Tables']['notifications']['Row'][]
+      }
+      get_recent_tasks: {
+        Args: {
+          p_workspace: string
+          p_limit?: number
+        }
+        Returns: Json
+      }
+      get_workspace_timeline: {
+        Args: {
+          p_workspace: string
+          p_from: string
+          p_to: string
+          p_projects?: string[]
+          p_assignee?: string
+          p_priority?: Database["public"]["Enums"]["task_priority"]
+          p_category?: Database["public"]["Enums"]["column_category"]
+          p_milestone?: string
+          p_include_completed?: boolean
+        }
+        Returns: Json
+      }
+      get_weekly_summary: {
+        Args: {
+          p_workspace: string
+          p_from: string
+          p_to: string
+          p_timezone?: string
+        }
+        Returns: Json
+      }
+      run_due_automations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      move_tasks_to_project: {
+        Args: {
+          p_tasks: string[]
+          p_project: string
+          p_column?: string
+          p_options?: Json
+        }
+        Returns: Json
+      }
+      preview_task_move: {
+        Args: {
+          p_tasks: string[]
+          p_project: string
+          p_column?: string
+          p_options?: Json
+        }
+        Returns: Json
+      }
+      bulk_edit_tasks: {
+        Args: {
+          p_ids: string[]
+          p_changes: Json
+        }
+        Returns: number
+      }
+      save_project_as_template: {
+        Args: {
+          p_project: string
+          p_name: string
+          p_description?: string
+          p_include_tasks?: boolean
+          p_include_descriptions?: boolean
+        }
+        Returns: string
+      }
+      create_project_from_custom_template: {
+        Args: {
+          p_template: string
+          p_name: string
+          p_key: string
+          p_description?: string
+          p_icon?: string
+          p_color?: string
+          p_visibility?: Database["public"]["Enums"]["project_visibility"]
+          p_start_date?: string
+          p_due_date?: string
+        }
+        Returns: string
+      }
       bulk_update_tasks: {
         Args: {
           p_archive?: boolean
@@ -1920,6 +2414,10 @@ export type Database = {
       get_my_tasks: { Args: { p_workspace: string }; Returns: Json }
       get_task: { Args: { p_task: string }; Returns: Json }
       get_active_timer: { Args: Record<PropertyKey, never>; Returns: Json }
+      get_my_time_report: {
+        Args: { p_workspace: string; p_from: string; p_to: string }
+        Returns: Json
+      }
       get_my_time: {
         Args: { p_from: string; p_to: string; p_workspace: string }
         Returns: Json
@@ -2103,6 +2601,10 @@ export type Database = {
         | "task_overdue"
         | "sprint_update"
         | "task_updated"
+        | "task_reminder"
+        | "approval_requested"
+        | "approval_decided"
+        | "automation"
       project_visibility: "workspace" | "restricted"
       sprint_status: "planned" | "active" | "completed"
       task_priority: "none" | "low" | "medium" | "high" | "urgent"
@@ -2246,6 +2748,10 @@ export const Constants = {
         "task_overdue",
         "sprint_update",
         "task_updated",
+        "task_reminder",
+        "approval_requested",
+        "approval_decided",
+        "automation",
       ],
       project_visibility: ["workspace", "restricted"],
       sprint_status: ["planned", "active", "completed"],

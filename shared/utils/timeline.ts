@@ -1,3 +1,5 @@
+import { intlLocale } from './i18n'
+
 /**
  * Dates on the timeline are calendar days with no time attached, so they are counted as whole day numbers in UTC.
  * No time zone or daylight saving change can then move a bar by a day.
@@ -76,6 +78,18 @@ export function timelineRange(spans: Span[], today: number, zoom: Zoom) {
   return { from, to: Math.max(last, from + MINIMUM[zoom] - 1) }
 }
 
+/** The stretch of calendar the workspace roadmap loads around a day, and how far one step moves it. */
+export const ROADMAP: Record<Zoom, { days: number; lead: number; step: number }> = {
+  day: { days: 56, lead: 7, step: 14 },
+  week: { days: 182, lead: 28, step: 56 },
+  month: { days: 366, lead: 62, step: 182 },
+}
+export function roadmapWindow(anchor: number, zoom: Zoom) {
+  const { days, lead } = ROADMAP[zoom]
+  const from = zoom === 'month' ? monthStart(anchor - lead) : mondayOf(anchor - lead)
+  return { from, to: from + days - 1 }
+}
+
 export interface Segment {
   from: number
   days: number
@@ -83,8 +97,13 @@ export interface Segment {
 }
 
 const format = (options: Intl.DateTimeFormatOptions) => {
-  const formatter = new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' })
-  return (day: number) => formatter.format(day * DAY)
+  const formatters = new Map<string, Intl.DateTimeFormat>()
+  return (day: number) => {
+    const tag = intlLocale()
+    const formatter = formatters.get(tag) ?? new Intl.DateTimeFormat(tag, { ...options, timeZone: 'UTC' })
+    formatters.set(tag, formatter)
+    return formatter.format(day * DAY)
+  }
 }
 const monthAndYear = format({ month: 'long', year: 'numeric' })
 const shortMonth = format({ month: 'short' })

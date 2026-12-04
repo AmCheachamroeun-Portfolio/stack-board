@@ -4,6 +4,7 @@ import { Ellipsis, Flag, GripVertical, Pencil, Plus, Rocket, Trash2 } from '@luc
 import { VueDraggable, type DraggableEvent } from 'vue-draggable-plus'
 import type { Sprint, TaskCard as TaskCardModel } from '#shared/types/models'
 import { formatDate } from '#shared/utils/dates'
+import { t } from '#shared/utils/i18n'
 import { percent, taskKey } from '#shared/utils/tasks'
 import { useProjectActions } from '~/features/projects/queries'
 import { useProjectContext } from '~/features/projects/context'
@@ -94,18 +95,18 @@ function complete() {
 async function remove(sprint: Sprint) {
   if (
     await confirm({
-      title: `Delete ${sprint.name}?`,
-      description: 'Its tasks return to the backlog.',
-      confirmLabel: 'Delete sprint',
+      title: t('Delete {name}?', { name: sprint.name }),
+      description: t('Its tasks return to the backlog.'),
+      confirmLabel: t('Delete sprint'),
       destructive: true,
     })
   )
     sprintAction.mutate({ type: 'delete', id: sprint.id })
 }
 const sprintMenu = (sprint: Sprint): MenuItem[] => [
-  { label: 'Edit', icon: Pencil, onSelect: () => Object.assign(form, { open: true, sprint }) },
+  { label: t('Edit'), icon: Pencil, onSelect: () => Object.assign(form, { open: true, sprint }) },
   {
-    label: 'Delete',
+    label: t('Delete'),
     icon: Trash2,
     danger: true,
     disabled: sprint.status === 'active',
@@ -114,9 +115,9 @@ const sprintMenu = (sprint: Sprint): MenuItem[] => [
 ]
 const moveMenu = (task: TaskCardModel): MenuItem[] => [
   {
-    label: 'Move to sprint',
+    label: t('Move to sprint'),
     icon: Flag,
-    children: [{ id: null as string | null, name: 'Backlog' }, ...open.value].map((s) => ({
+    children: [{ id: null as string | null, name: t('Backlog') }, ...open.value].map((s) => ({
       label: s.name,
       checked: task.sprint_id === s.id,
       onSelect: () => tasks.update.mutate({ id: task.id, patch: { sprint_id: s.id } }),
@@ -139,15 +140,15 @@ const epics = computed(() =>
     <EmptyState
       v-if="!board.project.sprints_enabled"
       :icon="Rocket"
-      title="Sprints are off for this project"
-      description="Turn them on to plan a backlog, run time-boxed sprints and see burndown."
+      :title="t('Sprints are off for this project')"
+      :description="t('Turn them on to plan a backlog, run time-boxed sprints and see burndown.')"
     >
       <UiButton
         v-if="board.can_manage"
         variant="primary"
         :loading="projects.update.isPending.value"
         @click="projects.update.mutate({ id: projectId, patch: { sprints_enabled: true } })"
-        >Enable sprints</UiButton
+        >{{ t('Enable sprints') }}</UiButton
       >
     </EmptyState>
     <div v-else class="mx-auto flex max-w-5xl flex-col gap-4">
@@ -155,47 +156,55 @@ const epics = computed(() =>
         v-for="section in sections"
         :key="section.id"
         class="overflow-hidden rounded-xl bg-surface shadow-card"
-        :aria-label="section.sprint?.name ?? 'Backlog'"
+        :aria-label="section.sprint?.name ?? t('Backlog')"
       >
         <header class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-2">
-          <h2 class="font-semibold">{{ section.sprint?.name ?? 'Backlog' }}</h2>
+          <h2 class="font-semibold">{{ section.sprint?.name ?? t('Backlog') }}</h2>
           <template v-if="section.sprint">
             <span
               class="rounded-sm px-1.5 text-[0.6875rem] font-medium"
               :class="section.sprint.status === 'active' ? 'bg-primary-soft text-primary' : 'bg-active text-muted'"
-              >{{ section.sprint.status === 'active' ? 'Active' : 'Planned' }}</span
+              >{{ section.sprint.status === 'active' ? t('Active') : t('Planned') }}</span
             >
             <span v-if="section.sprint.start_date || section.sprint.end_date" class="text-xs text-muted"
               >{{ formatDate(section.sprint.start_date, dateStyle) || '…' }} –
               {{ formatDate(section.sprint.end_date, dateStyle) || '…' }}</span
             >
             <span class="text-xs text-subtle tabular-nums"
-              >{{ totals(section.id).done }}/{{ totals(section.id).count }} tasks ·
-              {{ totals(section.id).donePoints }}/{{ totals(section.id).points }} pts</span
+              >{{
+                t('{done}/{total} tasks · {donePoints}/{points} pts', {
+                  done: totals(section.id).done,
+                  total: totals(section.id).count,
+                  donePoints: totals(section.id).donePoints,
+                  points: totals(section.id).points,
+                })
+              }}</span
             >
-            <ProgressBar class="w-24" :value="totals(section.id).progress" :label="`${section.sprint.name} progress`" />
+            <ProgressBar class="w-24" :value="totals(section.id).progress" :label="t('{name} progress', { name: section.sprint.name })" />
           </template>
-          <span v-else class="text-xs text-subtle tabular-nums">{{ lanes.backlog?.length ?? 0 }} open</span>
+          <span v-else class="text-xs text-subtle tabular-nums">{{
+            t('{count} open', { count: lanes.backlog?.length ?? 0 })
+          }}</span>
           <div class="ml-auto flex items-center gap-1">
             <template v-if="board.can_edit && section.sprint">
               <UiButton
                 v-if="section.sprint.status === 'planned'"
                 size="sm"
                 :disabled="hasActive"
-                :title="hasActive ? 'Complete the active sprint first' : undefined"
+                :title="hasActive ? t('Complete the active sprint first') : undefined"
                 @click="sprintAction.mutate({ type: 'start', id: section.id })"
-                >Start sprint</UiButton
+                >{{ t('Start sprint') }}</UiButton
               >
               <UiButton v-else size="sm" variant="primary" @click="completing = { sprint: section.sprint, moveTo: '' }"
-                >Complete sprint</UiButton
+                >{{ t('Complete sprint') }}</UiButton
               >
               <ActionMenu :items="sprintMenu(section.sprint)" align="end"
-                ><UiButton variant="ghost" size="icon-sm" :aria-label="`${section.sprint.name} options`"
+                ><UiButton variant="ghost" size="icon-sm" :aria-label="t('{name} options', { name: section.sprint.name })"
                   ><Ellipsis /></UiButton
               ></ActionMenu>
             </template>
             <UiButton v-else-if="board.can_edit" size="sm" @click="Object.assign(form, { open: true, sprint: null })"
-              ><Plus />New sprint</UiButton
+              ><Plus />{{ t('New sprint') }}</UiButton
             >
           </div>
           <p v-if="section.sprint?.goal" class="basis-full text-xs text-muted">{{ section.sprint.goal }}</p>
@@ -241,19 +250,19 @@ const epics = computed(() =>
             <AvatarStack :ids="task.assignee_ids" :members="board.members" />
             <span
               class="w-8 text-right text-xs tabular-nums"
-              :title="task.story_points === null ? 'Not estimated' : 'Story points'"
+              :title="task.story_points === null ? t('Not estimated') : t('Story points')"
               >{{ task.story_points ?? '–' }}</span
             >
             <ActionMenu :items="moveMenu(task)" align="end"
-              ><UiButton variant="ghost" size="icon-sm" :aria-label="`Actions for ${task.title}`"><Ellipsis /></UiButton
+              ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for {name}', { name: task.title })"><Ellipsis /></UiButton
             ></ActionMenu>
           </li>
         </VueDraggable>
         <p v-if="!lanes[section.id]?.length" class="px-3 py-2 text-xs text-subtle">
           {{
             section.sprint
-              ? 'Drag tasks here from the backlog, or use “Move to sprint”.'
-              : 'Nothing waiting in the backlog.'
+              ? t('Drag tasks here from the backlog, or use “Move to sprint”.')
+              : t('Nothing waiting in the backlog.')
           }}
         </p>
         <div v-if="board.can_edit" class="max-w-md border-t px-2 py-1">
@@ -262,7 +271,7 @@ const epics = computed(() =>
       </section>
 
       <section v-if="epics.length" class="rounded-xl bg-surface p-3 shadow-card" aria-labelledby="epics-heading">
-        <h2 id="epics-heading" class="font-semibold">Epics</h2>
+        <h2 id="epics-heading" class="font-semibold">{{ t('Epics') }}</h2>
         <button
           v-for="item in epics"
           :key="item.epic.id"
@@ -272,7 +281,7 @@ const epics = computed(() =>
         >
           <TypeIcon type="epic" /><span class="min-w-0 flex-1 truncate">{{ item.epic.title }}</span>
           <span class="text-xs text-subtle tabular-nums">{{ item.done }}/{{ item.total }}</span
-          ><ProgressBar class="w-28" :value="percent(item.done, item.total)" :label="`${item.epic.title} progress`" />
+          ><ProgressBar class="w-28" :value="percent(item.done, item.total)" :label="t('{name} progress', { name: item.epic.title })" />
         </button>
       </section>
 
@@ -281,14 +290,14 @@ const epics = computed(() =>
         class="overflow-x-auto rounded-xl bg-surface p-3 shadow-card"
         aria-labelledby="history-heading"
       >
-        <h2 id="history-heading" class="font-semibold">Completed sprints</h2>
+        <h2 id="history-heading" class="font-semibold">{{ t('Completed sprints') }}</h2>
         <table class="mt-1 w-full text-left text-xs">
           <thead class="text-subtle">
             <tr>
-              <th class="py-1 font-medium">Sprint</th>
-              <th class="font-medium">Completed on</th>
-              <th class="text-right font-medium">Tasks done</th>
-              <th class="text-right font-medium">Points done</th>
+              <th class="py-1 font-medium">{{ t('Sprint') }}</th>
+              <th class="font-medium">{{ t('Completed on') }}</th>
+              <th class="text-right font-medium">{{ t('Tasks done') }}</th>
+              <th class="text-right font-medium">{{ t('Points done') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -306,25 +315,27 @@ const epics = computed(() =>
     <SprintForm v-model:open="form.open" :sprint="form.sprint" />
     <UiDialog
       :open="!!completing"
-      :title="`Complete ${completing?.sprint.name}?`"
+      :title="t('Complete {name}?', { name: completing?.sprint.name ?? '' })"
       :description="
         completing
-          ? `${totals(completing.sprint.id).count - totals(completing.sprint.id).done} unfinished task(s) will move.`
+          ? t('{count} unfinished task(s) will move.', {
+              count: totals(completing.sprint.id).count - totals(completing.sprint.id).done,
+            })
           : undefined
       "
       @update:open="completing = null"
     >
-      <UiField v-if="completing" v-slot="{ id }" label="Move unfinished work to">
+      <UiField v-if="completing" v-slot="{ id }" :label="t('Move unfinished work to')">
         <UiSelect :id="id" v-model="completing.moveTo"
-          ><option value="">Backlog</option>
+          ><option value="">{{ t('Backlog') }}</option>
           <option v-for="s in open.filter((x) => x.status === 'planned')" :key="s.id" :value="s.id">
             {{ s.name }}
           </option></UiSelect
         >
       </UiField>
       <template #footer
-        ><UiButton variant="ghost" @click="completing = null">Cancel</UiButton
-        ><UiButton variant="primary" @click="complete">Complete sprint</UiButton></template
+        ><UiButton variant="ghost" @click="completing = null">{{ t('Cancel') }}</UiButton
+        ><UiButton variant="primary" @click="complete">{{ t('Complete sprint') }}</UiButton></template
       >
     </UiDialog>
   </div>

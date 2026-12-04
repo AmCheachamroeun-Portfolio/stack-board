@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useDebounceFn } from '@vueuse/core'
 import type { Workload } from '#shared/types/workload'
 import { queryKeys } from '~/features/queryKeys'
+import { channelClosed, closeChannel } from '~/utils/realtime'
 
 let active: { workspaceId: string; channel: RealtimeChannel } | null = null
 
@@ -41,7 +42,7 @@ export function useWorkloadRealtime(options: {
   function relevant(change: Change, taskColumn: 'id' | 'task_id') {
     // A deletion carries only the primary key, and cannot be filtered by the server.
     if (change.eventType === 'DELETE') return onScreen(change.old[taskColumn])
-    return inScope(change.new.project_id)
+    return inScope(change.new.project_id) || onScreen(change.new[taskColumn])
   }
 
   let channel: RealtimeChannel | null = null
@@ -50,14 +51,14 @@ export function useWorkloadRealtime(options: {
     if (!channel) return
     const closing = channel
     channel = null
-    active = null
-    await db.removeChannel(closing)
+    if (active?.channel === closing) active = null
+    await closeChannel(db, closing)
   }
   async function connect(id: string | undefined) {
     const mine = ++attempt
     await disconnect()
     if (!id) return
-    await db.realtime.setAuth()
+    await Promise.all([db.realtime.setAuth().catch(() => {}), channelClosed(`workspace:${id}`)])
     if (mine !== attempt) return
     let dropped = false
     const next = db.channel(`workspace:${id}`, { config: { private: true } })
@@ -75,6 +76,7 @@ export function useWorkloadRealtime(options: {
       })
     }
     next.subscribe((state) => {
+      if (mine !== attempt || channel !== next) return
       if (state === 'SUBSCRIBED') {
         if (dropped) void flush() // catch up on anything missed while disconnected
         dropped = false

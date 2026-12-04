@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { fieldErrors, milestoneSchema } from '#shared/schemas'
 import type { Milestone } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { useMilestoneActions } from '~/features/projects/milestones'
 import { useProjectContext } from '~/features/projects/context'
 
@@ -38,31 +39,31 @@ async function submit() {
 </script>
 
 <template>
-  <UiDialog :open="true" :title="source ? 'Edit milestone' : 'New milestone'" @update:open="emit('close')">
+  <UiDialog :open="true" :title="source ? t('Edit milestone') : t('New milestone')" @update:open="emit('close')">
     <form id="milestone-form" class="flex flex-col gap-3" @submit.prevent="submit">
-      <UiField v-slot="{ id, invalid }" label="Name" :error="errors.name"
+      <UiField v-slot="{ id, invalid }" :label="t('Name')" :error="errors.name"
         ><UiInput :id="id" v-model="form.name" autofocus maxlength="80" :aria-invalid="invalid"
       /></UiField>
-      <UiField v-slot="{ id, invalid }" label="Description" :error="errors.description"
+      <UiField v-slot="{ id, invalid }" :label="t('Description')" :error="errors.description"
         ><UiTextarea :id="id" v-model="form.description" maxlength="2000" :aria-invalid="invalid"
       /></UiField>
       <div class="grid gap-3 sm:grid-cols-2">
-        <UiField v-slot="{ id }" label="Target date" hint="Optional"
+        <UiField v-slot="{ id }" :label="t('Target date')" :hint="t('Optional')"
           ><UiInput :id="id" v-model="form.targetDate" type="date"
         /></UiField>
-        <UiField v-slot="{ id }" label="Responsible" hint="Optional"
+        <UiField v-slot="{ id }" :label="t('Responsible')" :hint="t('Optional')"
           ><UiSelect :id="id" v-model="form.ownerId"
-            ><option value="">Nobody</option>
-            <option v-if="outsider" :value="form.ownerId">Someone without access</option>
+            ><option value="">{{ t('Nobody') }}</option>
+            <option v-if="outsider" :value="form.ownerId">{{ t('Someone without access') }}</option>
             <option v-for="m in board.members" :key="m.user_id" :value="m.user_id">{{ m.full_name }}</option></UiSelect
           ></UiField
         >
       </div>
     </form>
     <template #footer>
-      <UiButton variant="ghost" @click="emit('close')">Cancel</UiButton>
+      <UiButton variant="ghost" @click="emit('close')">{{ t('Cancel') }}</UiButton>
       <UiButton type="submit" form="milestone-form" variant="primary" :loading="saving">{{
-        source ? 'Save milestone' : 'Create milestone'
+        source ? t('Save milestone') : t('Create milestone')
       }}</UiButton>
     </template>
   </UiDialog>

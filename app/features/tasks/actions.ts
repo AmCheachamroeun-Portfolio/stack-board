@@ -6,6 +6,7 @@ import {
   Copy,
   ExternalLink,
   Flag,
+  FolderInput,
   LayoutTemplate,
   Link2,
   MoveRight,
@@ -15,6 +16,7 @@ import {
 import { toast } from 'vue-sonner'
 import { PRIORITIES } from '#shared/constants'
 import type { TaskCard } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { byPosition, neighbourTarget } from '#shared/utils/ordering'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
@@ -48,20 +50,20 @@ export function useTaskActions() {
         board.value.columns.find((c) => c.category !== 'completed'))
       : board.value.columns.find((c) => c.category === 'completed')
     if (target) tasks.move.mutate({ id: task.id, columnId: target.id, beforeId: null })
-    else toast.error('Add a column with the “Done” category to complete tasks.')
+    else toast.error(t('Add a column with the “Done” category to complete tasks.'))
   }
   async function copyLink(task: TaskCard) {
     await navigator.clipboard.writeText(panel.link(task.id))
-    toast.success(`Link to ${taskKey(board.value.project.key, task.number)} copied`)
+    toast.success(t('Link to {key} copied', { key: taskKey(board.value.project.key, task.number) }))
   }
   function archive(task: TaskCard) {
     tasks.update.mutate(
       { id: task.id, patch: { archived_at: new Date().toISOString() } },
       {
         onSuccess: () =>
-          toast('Task archived', {
+          toast(t('Task archived'), {
             action: {
-              label: 'Undo',
+              label: t('Undo'),
               onClick: () => tasks.update.mutate({ id: task.id, patch: { archived_at: null } }),
             },
           }),
@@ -71,9 +73,9 @@ export function useTaskActions() {
   }
   async function remove(task: TaskCard) {
     const ok = await confirm({
-      title: `Delete ${taskKey(board.value.project.key, task.number)}?`,
-      description: 'The task, its comments and attachments are permanently removed.',
-      confirmLabel: 'Delete task',
+      title: t('Delete {name}?', { name: taskKey(board.value.project.key, task.number) }),
+      description: t('The task, its comments and attachments are permanently removed.'),
+      confirmLabel: t('Delete task'),
       destructive: true,
     })
     if (!ok) return
@@ -83,8 +85,8 @@ export function useTaskActions() {
 
   function menu(task: TaskCard, options: { reorder?: boolean } = {}): MenuItem[] {
     const view: MenuItem[] = [
-      { label: 'Open', icon: ExternalLink, onSelect: () => void panel.open(task.id) },
-      { label: 'Copy link', icon: Link2, onSelect: () => void copyLink(task) },
+      { label: t('Open'), icon: ExternalLink, onSelect: () => void panel.open(task.id) },
+      { label: t('Copy link'), icon: Link2, onSelect: () => void copyLink(task) },
     ]
     if (!board.value.can_edit) return view
     const siblings = columnIds(task.column_id)
@@ -92,12 +94,12 @@ export function useTaskActions() {
       ...view,
       { separator: true },
       {
-        label: task.completed_at ? 'Reopen' : 'Mark as completed',
+        label: task.completed_at ? t('Reopen') : t('Mark as completed'),
         icon: CircleCheck,
         onSelect: () => toggleComplete(task),
       },
       {
-        label: 'Move to',
+        label: t('Move to'),
         icon: MoveRight,
         children: board.value.columns.map((c) => ({
           label: c.name,
@@ -111,14 +113,14 @@ export function useTaskActions() {
       ...(options.reorder
         ? [
             {
-              label: 'Move up',
+              label: t('Move up'),
               icon: ArrowUp,
               hint: '⌥⇧↑',
               disabled: siblings[0] === task.id,
               onSelect: () => step(task, -1),
             },
             {
-              label: 'Move down',
+              label: t('Move down'),
               icon: ArrowDown,
               hint: '⌥⇧↓',
               disabled: siblings.at(-1) === task.id,
@@ -127,16 +129,16 @@ export function useTaskActions() {
           ]
         : []),
       {
-        label: 'Priority',
+        label: t('Priority'),
         icon: Flag,
         children: PRIORITIES.map((p) => ({
-          label: p.label,
+          label: t(p.label),
           checked: task.priority === p.value,
           onSelect: () => tasks.update.mutate({ id: task.id, patch: { priority: p.value } }),
         })),
       },
       {
-        label: 'Assign',
+        label: t('Assign'),
         icon: UserPlus,
         children: board.value.members.map((m) => {
           const on = task.assignee_ids.includes(m.user_id)
@@ -148,17 +150,27 @@ export function useTaskActions() {
         }),
       },
       { separator: true },
-      { label: 'Duplicate', icon: Copy, onSelect: () => tasks.duplicate.mutate(task.id) },
+      { label: t('Duplicate'), icon: Copy, onSelect: () => tasks.duplicate.mutate(task.id) },
       {
-        label: 'Save as template…',
+        label: t('Save as template…'),
         icon: LayoutTemplate,
         onSelect: () => {
           ui.templateSource = { taskId: task.id, title: task.title }
         },
       },
-      { label: 'Archive', icon: Archive, onSelect: () => archive(task) },
+      {
+        label: t('Move to project…'),
+        icon: FolderInput,
+        onSelect: () => {
+          ui.moveSource = {
+            ids: [task.id],
+            label: t('Move {key} to another project', { key: taskKey(board.value.project.key, task.number) }),
+          }
+        },
+      },
+      { label: t('Archive'), icon: Archive, onSelect: () => archive(task) },
       ...(board.value.can_manage || task.reporter_id === tasks.userId.value
-        ? [{ label: 'Delete', icon: Trash2, danger: true, onSelect: () => void remove(task) }]
+        ? [{ label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void remove(task) }]
         : []),
     ]
   }

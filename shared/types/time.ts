@@ -26,6 +26,8 @@ export interface ActiveTimer {
 
 export interface TaskTime {
   total_seconds: number
+  /** All entries on the task; `entries` holds the most recent. Absent before the time totals migration. */
+  entry_count?: number
   people: { user_id: string | null; full_name: string | null; seconds: number }[]
   entries: Omit<TimeEntry, 'task_id' | 'project_id'>[]
 }
@@ -37,8 +39,19 @@ export type MyTimeEntry = Omit<TimeEntry, 'user_id' | 'full_name'> & {
   project_name: string
 }
 
+export interface MyTimeReport {
+  entry_count: number | null
+  running_day: string | null
+  running_id: string | null
+  days: Record<string, number>
+  projects: { id: string; name: string; seconds: number }[]
+  entries: MyTimeEntry[]
+}
+
 export interface ProjectTime {
   total_seconds: number
+  /** All tasks with time in the period; `tasks` holds the largest. Absent before the time totals migration. */
+  task_count?: number
   people: { user_id: string | null; full_name: string | null; seconds: number }[]
   tasks: {
     task_id: string

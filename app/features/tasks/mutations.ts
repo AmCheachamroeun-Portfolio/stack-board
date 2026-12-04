@@ -1,5 +1,7 @@
+import { t } from '#shared/utils/i18n'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { Priority, TaskType } from '#shared/constants'
+import type { BulkChanges } from '#shared/types/bulk'
 import type { Database, Json } from '#shared/types/database.types'
 import type { Board, Frequency, TaskCard } from '#shared/types/models'
 import { positionBefore } from '#shared/utils/ordering'
@@ -40,7 +42,8 @@ export function useTaskMutations(projectId: Ref<string>) {
   const userId = useUserId()
   const client = useQueryClient()
   const sync = useBoardSync(projectId)
-  const { announce } = useProjectChannel()
+  const { announce, announceChange } = useProjectChannel()
+  const rereadFields = () => client.invalidateQueries({ queryKey: queryKeys.fields.of(projectId.value) })
 
   // Writes to one board run one after another, so rapid edits cannot overtake each other.
   const scope = { id: `board:${projectId.value}` }
@@ -117,7 +120,7 @@ export function useTaskMutations(projectId: Ref<string>) {
     mutationKey: key(),
     scope,
     mutationFn: (v: { id: string; patch: TaskPatch }) =>
-      affected(db.from('tasks').update(v.patch).eq('id', v.id).select('id')),
+      affected(db.from('tasks').update(v.patch).eq('id', v.id).eq('project_id', projectId.value).select('id')),
     onMutate: async (v) => ({
       finish: await optimistic([v.id], (task) => ({ ...task, ...(v.patch as Partial<TaskCard>) })),
     }),
@@ -148,12 +151,13 @@ export function useTaskMutations(projectId: Ref<string>) {
             ...(v.description !== undefined && { description: v.description, description_text: v.text ?? '' }),
           })
           .eq('id', v.id)
+          .eq('project_id', projectId.value)
           .eq('content_version', version)
           .select('content_version'),
       )
       if (!rows.length)
         throw Object.assign(
-          new Error('Someone else changed this task while you were editing. Review their version, then save again.'),
+          new Error(t('Someone else changed this task while you were editing. Review their version, then save again.')),
           { code: 'P0001' },
         )
       const next = rows[0]!.content_version
@@ -224,7 +228,11 @@ export function useTaskMutations(projectId: Ref<string>) {
     mutationKey: key(),
     scope,
     mutationFn: (id: string) => unwrap(db.rpc('duplicate_task', { p_task: id })),
-    onSuccess: (task) => announce(projectId.value, [task.id]),
+    onSuccess: (task) => {
+      announce(projectId.value, [task.id])
+      // The copy carries its custom field values with it.
+      void rereadFields()
+    },
     onSettled: (task) => settle(task ? { ids: [task.id], column: task.column_id } : { full: true }),
   })
 
@@ -241,32 +249,41 @@ export function useTaskMutations(projectId: Ref<string>) {
     onSettled: () => settle({ full: true }),
   })
 
-  const bulk = useMutation({
+  /** All selected tasks change, or none does. Keep earlier actions available before the new SQL is applied. */
+  const bulkEdit = useMutation({
     mutationKey: key(),
     scope,
-    mutationFn: (v: {
-      ids: string[]
-      columnId?: string
-      priority?: Priority
-      archive?: boolean
-      assignee?: string
-      sprint?: string | null
-      milestone?: string | null
-    }) =>
-      unwrap(
-        db.rpc('bulk_update_tasks', {
-          p_ids: v.ids,
-          p_column: v.columnId,
-          p_priority: v.priority,
-          p_archive: v.archive,
-          p_assignee: v.assignee,
-          p_set_sprint: v.sprint !== undefined,
-          p_sprint: v.sprint ?? undefined,
-          p_set_milestone: v.milestone === undefined ? undefined : true,
-          p_milestone: v.milestone ?? undefined,
-        }),
-      ),
-    onSuccess: () => announce(projectId.value),
+    mutationFn: async (v: { ids: string[]; changes: BulkChanges }) => {
+      const { changes } = v
+      const { error, data } = await db.rpc('bulk_edit_tasks', {
+        p_ids: v.ids,
+        p_changes: { ...changes, source_project: projectId.value },
+      })
+      if (!error) return data
+      const previousActions = ['column', 'priority', 'assignees_add', 'milestone', 'sprint', 'archive']
+      if (error.code !== 'PGRST202' || !Object.keys(changes).every((key) => previousActions.includes(key))
+          || (changes.assignees_add?.length ?? 0) > 1) throw error
+      return unwrap(db.rpc('bulk_update_tasks', {
+        p_ids: v.ids,
+        p_column: changes.column,
+        p_priority: changes.priority,
+        p_archive: changes.archive,
+        p_assignee: changes.assignees_add?.[0],
+        p_set_sprint: changes.sprint !== undefined,
+        p_sprint: changes.sprint ?? undefined,
+        p_set_milestone: changes.milestone === undefined ? undefined : true,
+        p_milestone: changes.milestone ?? undefined,
+      }))
+    },
+    onSuccess: (_d, v) => {
+      if (v.changes.delete) v.ids.forEach((id) => client.removeQueries({ queryKey: queryKeys.task.of(id) }))
+      else v.ids.forEach((id) => void client.invalidateQueries({ queryKey: queryKeys.task.of(id) }))
+      announce(projectId.value)
+      if (v.changes.fields || v.changes.delete) {
+        announceChange(projectId.value, 'fields')
+        void rereadFields()
+      }
+    },
     onSettled: () => settle({ full: true }),
   })
 
@@ -359,7 +376,7 @@ export function useTaskMutations(projectId: Ref<string>) {
     label: setLink('label_ids'),
     duplicate,
     remove,
-    bulk,
+    bulkEdit,
     checklist,
     dependency,
     comment,

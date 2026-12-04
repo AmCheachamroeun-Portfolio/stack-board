@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Plus } from '@lucide/vue'
 import { taskTitleSchema } from '#shared/schemas'
+import { t } from '#shared/utils/i18n'
 import { assignableMilestones, defaultMilestone, milestoneOption } from '#shared/utils/milestones'
 import { useProjectContext } from '~/features/projects/context'
 
@@ -11,6 +12,7 @@ const props = defineProps<{
   dueDate?: string
   label?: string
 }>()
+const emit = defineEmits<{ added: [] }>()
 const { projectId, board, tasks } = useProjectContext()
 const ui = useUiStore()
 const open = ref(false)
@@ -33,6 +35,7 @@ function submit() {
   if (!parsed.success) return
   const pending = title.value
   title.value = ''
+  emit('added')
   tasks.create.mutate(
     {
       title: parsed.data,
@@ -71,22 +74,22 @@ function left(event: FocusEvent) {
     <UiInput
       ref="input"
       v-model="title"
-      :aria-label="label ?? 'New task title'"
-      placeholder="Task title, then Enter"
+      :aria-label="label ?? t('New task title')"
+      :placeholder="t('Task title, then Enter')"
       maxlength="200"
     />
     <UiSelect
       v-if="milestones.length"
       v-model="milestone"
-      aria-label="Milestone for the new task"
+      :aria-label="t('Milestone for the new task')"
       select-class="h-7 text-xs"
       @change="input?.focus()"
-      ><option value="">No milestone</option>
+      ><option value="">{{ t('No milestone') }}</option>
       <option v-for="m in milestones" :key="m.id" :value="m.id">{{ milestoneOption(m) }}</option></UiSelect
     >
-    <span v-if="tasks.create.isPending.value" class="px-1 text-[0.6875rem] text-subtle" role="status">Adding…</span>
+    <span v-if="tasks.create.isPending.value" class="px-1 text-[0.6875rem] text-subtle" role="status">{{ t('Adding…') }}</span>
   </form>
   <UiButton v-else variant="ghost" size="sm" class="w-full justify-start" @click="start"
-    ><Plus />{{ label ?? 'Add task' }}</UiButton
+    ><Plus />{{ label ?? t('Add task') }}</UiButton
   >
 </template>

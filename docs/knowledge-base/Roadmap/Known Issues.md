@@ -1,20 +1,21 @@
 # Known Issues
 
-- The newest work needs four new migrations; until they are applied, holidays, leave kinds, status on project lists,
-  milestone choice on import and templates, and server-side file checks are unavailable.
+- The productivity SQL is pending on the hosted project. Check whether the four earlier milestone, availability,
+  project list and attachment migrations are also pending. See [[Roadmap/Current Status|Current Status]].
 - Applying the attachment migration before deploying the new code leaves new uploads visible only to their uploader
   until the new code checks them.
 - File checks compare name, declared type, size and first bytes. They do not scan for malware.
 - A file whose check could not run stays "not checked" until someone presses **Check again** or the daily job runs.
-- No browser test was run for the newest work, and none of its screens has been looked at.
+- The continuation used static source review. Browser interactions and visual layout remain to be checked.
 - Live workload updates are untested against any Realtime server.
 - Capacity changes reach other open Workload pages through a broadcast message; a change made outside the app shows on
   the next visit.
-- Time lists are cut without saying so: a task shows its latest 100 entries, **My time** at most 1000 for a week, and
-  the project report works from the 100 tasks with most time and lists 10. Totals include everything.
+- Task time shows the latest 100 entries, personal weekly history and CSV show up to 1,000 entries, and project
+  time lists up to 100 tasks. With the time-report migration, totals cover all eligible rows. Older databases still
+  total the available personal history only.
 - Running timers on the overview refresh when the page is opened or the window regains focus.
 - One browser test of follower notices failed once in an earlier full run and then passed repeatedly.
-- A forgotten timer keeps counting until stopped; correct the entry afterwards.
+- A long-running timer is flagged in the interface and stays running until stopped. Correct the entry as needed.
 - A timer started on another device appears when the window gets focus again.
 - Tasks created before followers existed have none until someone follows them.
 - Database types for newer tables and functions were written by hand.
@@ -26,6 +27,17 @@
 - All unarchived tasks load with a board.
 - The timeline is untested on real Supabase, Safari, physical phones and very large projects; touch cannot drag bars.
 - Server rate limits do not coordinate between instances.
-- English only; no offline mode; no error tracking; no accessibility audit.
+- Khmer UI copy needs native review. User content and some database or operating-system messages appear in their original language.
+- Installed mode has an offline shell. Tasks, synchronization and editing need a connection.
+- Scheduled reminders and due-date automation depend on database cron for timely delivery. The maintenance fallback
+  runs on the existing schedule. A move preview runs the transactional move and rolls it back, so a large selection
+  can briefly contend with live edits.
+- Anyone in the workspace can see its saved templates. Source descriptions require explicit selection.
+  Names, checklist text and values included with starter tasks can contain information a manager should review.
+- Changing language refreshes the view. Finish editing any unsaved form before changing language.
+- Move history and files follow the task. Existing signed attachment URLs remain valid until they expire.
+- Workspace Roadmap shows up to 500 matching tasks at a time. Timeline dragging uses a pointer with keyboard support.
+- A very large Kanban column initially renders 60 cards. Reveal the rest before placing a card after the final task.
+- Error tracking and an accessibility audit remain open.
 
 Related: [AUDIT](../../AUDIT.md) · [[Roadmap/Improvement Roadmap|Improvement Roadmap]]

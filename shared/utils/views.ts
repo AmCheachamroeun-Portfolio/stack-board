@@ -9,6 +9,9 @@ export interface ViewSettings {
 const SORTS: SortKey[] = ['manual', 'priority', 'due', 'created', 'title', 'milestone']
 const GROUPS: GroupKey[] = ['none', 'status', 'priority', 'assignee', 'type', 'due', 'milestone']
 
+const isSort = (value: unknown): value is SortKey =>
+  typeof value === 'string' && (SORTS.includes(value as SortKey) || /^field:[0-9a-f-]{36}$/.test(value))
+
 /** Stored settings may come from an older version of the app, so every part is checked before use. */
 export function readView(stored: unknown): ViewSettings {
   const source = (stored ?? {}) as { filters?: Record<string, unknown>; sort?: SortKey; group?: GroupKey }
@@ -24,7 +27,7 @@ export function readView(stored: unknown): ViewSettings {
   }
   return {
     filters: filters as unknown as TaskFilters,
-    sort: SORTS.includes(source.sort!) ? source.sort! : 'manual',
+    sort: isSort(source.sort) ? source.sort : 'manual',
     group: GROUPS.includes(source.group!) ? source.group! : 'none',
   }
 }

@@ -3,6 +3,7 @@ import { Trash2 } from '@lucide/vue'
 import { allocationSchema, availabilitySchema, capacitySchema, fieldErrors } from '#shared/schemas'
 import type { AvailabilityKind, Workload } from '#shared/types/workload'
 import { formatDate } from '#shared/utils/dates'
+import { t, intlLocale } from '#shared/utils/i18n'
 import { exceptionText, hoursText } from '#shared/utils/workload'
 import { useCapacityActions } from '~/features/workload/queries'
 
@@ -11,10 +12,12 @@ const emit = defineEmits<{ close: [] }>()
 const actions = useCapacityActions(computed(() => props.workspaceId))
 const { dateStyle } = usePrefs()
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+const WEEKDAYS = [t('Monday'), t('Tuesday'), t('Wednesday'), t('Thursday'), t('Friday'), t('Saturday'), t('Sunday')]
 const toggled = (days: number[], day: number) =>
   days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b)
-const dayNames = (days: number[]) => days.map((d) => WEEKDAYS[d - 1]!.slice(0, 3)).join(', ')
+// 1 January 2024 was a Monday. Cutting a translated name would break Khmer syllables.
+const shortDay = new Intl.DateTimeFormat(intlLocale(), { weekday: 'short', timeZone: 'UTC' })
+const dayNames = (days: number[]) => days.map((d) => shortDay.format(new Date(Date.UTC(2024, 0, d)))).join(', ')
 
 // Workspace default. The dialog is mounted when opened, so starting values are read once.
 const base = reactive({ hours: String(props.data.default.weekly_hours), days: [...props.data.default.working_days] })
@@ -97,23 +100,23 @@ const heading = 'text-xs font-semibold'
   <UiDialog
     :open="true"
     wide
-    title="Capacity settings"
-    description="Hours people have for work. Each part is saved on its own."
+    :title="t('Capacity settings')"
+    :description="t('Hours people have for work. Each part is saved on its own.')"
     @update:open="emit('close')"
   >
     <div class="flex flex-col gap-5">
       <form
         v-if="data.can_configure"
         class="flex flex-col gap-2"
-        aria-label="Workspace default"
+        :aria-label="t('Workspace default')"
         @submit.prevent="saveDefault"
       >
-        <h3 :class="heading">Workspace default</h3>
-        <UiField v-slot="{ id, invalid }" label="Hours per week" :error="baseErrors.hours"
+        <h3 :class="heading">{{ t('Workspace default') }}</h3>
+        <UiField v-slot="{ id, invalid }" :label="t('Hours per week')" :error="baseErrors.hours"
           ><UiInput :id="id" v-model="base.hours" inputmode="decimal" class="w-32" :aria-invalid="invalid"
         /></UiField>
         <fieldset class="flex flex-wrap gap-x-3 gap-y-1">
-          <legend class="mb-1 text-xs font-medium text-muted">Working days</legend>
+          <legend class="mb-1 text-xs font-medium text-muted">{{ t('Working days') }}</legend>
           <label v-for="(name, i) in WEEKDAYS" :key="name" class="flex items-center gap-1.5 text-xs">
             <UiCheckbox
               :model-value="base.days.includes(i + 1)"
@@ -124,11 +127,11 @@ const heading = 'text-xs font-semibold'
         </fieldset>
         <p v-if="baseErrors.days" class="text-xs text-destructive" role="alert">{{ baseErrors.days }}</p>
         <UiButton type="submit" size="sm" class="self-start" :loading="actions.setDefault.isPending.value"
-          >Save default</UiButton
+          >{{ t('Save default') }}</UiButton
         >
       </form>
 
-      <UiField v-slot="{ id }" label="Person"
+      <UiField v-slot="{ id }" :label="t('Person')"
         ><UiSelect :id="id" v-model="personId" class="max-w-64"
           ><option v-for="m in data.members" :key="m.user_id" :value="m.user_id">{{ m.full_name }}</option></UiSelect
         ></UiField
@@ -138,27 +141,29 @@ const heading = 'text-xs font-semibold'
         <form
           v-if="data.can_configure"
           class="flex flex-col gap-2"
-          aria-label="Personal capacity"
+          :aria-label="t('Personal capacity')"
           @submit.prevent="savePerson"
         >
-          <h3 :class="heading">Hours and days</h3>
+          <h3 :class="heading">{{ t('Hours and days') }}</h3>
           <UiField
             v-slot="{ id, invalid }"
-            label="Own hours per week"
-            :hint="`Leave empty to use the default of ${hoursText(Number(data.default.weekly_hours))}.`"
+            :label="t('Own hours per week')"
+            :hint="t('Leave empty to use the default of {hours}.', { hours: hoursText(Number(data.default.weekly_hours)) })"
             :error="ownErrors.hours"
             ><UiInput :id="id" v-model="own.hours" inputmode="decimal" class="w-32" :aria-invalid="invalid"
           /></UiField>
           <label class="flex items-center gap-1.5 text-xs">
             <UiCheckbox
               :model-value="own.customDays"
-              label="Own working days"
+              :label="t('Own working days')"
               @update:model-value="own.customDays = $event === true"
-            />Own working days
-            <span v-if="!own.customDays" class="text-subtle">(now {{ dayNames(data.default.working_days) }})</span>
+            />{{ t('Own working days') }}
+            <span v-if="!own.customDays" class="text-subtle">{{
+              t('(now {days})', { days: dayNames(data.default.working_days) })
+            }}</span>
           </label>
           <fieldset v-if="own.customDays" class="flex flex-wrap gap-x-3 gap-y-1">
-            <legend class="sr-only">Their working days</legend>
+            <legend class="sr-only">{{ t('Their working days') }}</legend>
             <label v-for="(name, i) in WEEKDAYS" :key="name" class="flex items-center gap-1.5 text-xs">
               <UiCheckbox
                 :model-value="own.days.includes(i + 1)"
@@ -169,45 +174,55 @@ const heading = 'text-xs font-semibold'
           </fieldset>
           <p v-if="ownErrors.days" class="text-xs text-destructive" role="alert">{{ ownErrors.days }}</p>
           <UiButton type="submit" size="sm" class="self-start" :loading="actions.setMember.isPending.value"
-            >Save hours</UiButton
+            >{{ t('Save hours') }}</UiButton
           >
         </form>
 
         <form
           v-if="data.can_allocate && projectId"
           class="flex flex-col gap-2"
-          aria-label="Project share"
+          :aria-label="t('Project share')"
           @submit.prevent="saveShare"
         >
-          <h3 :class="heading">Share for this project</h3>
+          <h3 :class="heading">{{ t('Share for this project') }}</h3>
           <UiField
             v-slot="{ id, invalid }"
-            label="Percent of their time"
-            hint="Leave empty to compare this project's work with all of their time."
+            :label="t('Percent of their time')"
+            :hint="t('Leave empty to compare this project\'s work with all of their time.')"
             :error="shareErrors.percent"
             ><UiInput :id="id" v-model="own.percent" inputmode="numeric" class="w-32" :aria-invalid="invalid"
           /></UiField>
           <p v-if="(member.allocated_total ?? 0) > 100" class="text-xs text-warning">
-            Their shares across projects add up to {{ member.allocated_total }}%.
+            {{ t('Their shares across projects add up to {percent}%.', { percent: member.allocated_total ?? 0 }) }}
           </p>
           <UiButton type="submit" size="sm" class="self-start" :loading="actions.setAllocation.isPending.value"
-            >Save share</UiButton
+            >{{ t('Save share') }}</UiButton
           >
         </form>
 
         <section v-if="data.can_configure" class="flex flex-col gap-2" aria-labelledby="away-heading">
-          <h3 id="away-heading" :class="heading">Days with different hours</h3>
-          <p v-if="!exceptions.length" class="text-xs text-subtle">None current or coming.</p>
+          <h3 id="away-heading" :class="heading">{{ t('Days with different hours') }}</h3>
+          <p v-if="!exceptions.length" class="text-xs text-subtle">{{ t('None current or coming.') }}</p>
           <ul v-else class="flex flex-col gap-1">
             <li v-for="e in exceptions" :key="e.id" class="flex items-center gap-2 text-xs">
               <span class="min-w-0 flex-1 tabular-nums"
-                >{{ formatDate(e.start_date, dateStyle) }} to {{ formatDate(e.end_date, dateStyle) }}:
-                {{ exceptionText(e) }}</span
+                >{{
+                  t('{from} to {to}: {detail}', {
+                    from: formatDate(e.start_date, dateStyle),
+                    to: formatDate(e.end_date, dateStyle),
+                    detail: exceptionText(e),
+                  })
+                }}</span
               >
               <UiButton
                 variant="ghost"
                 size="icon-sm"
-                :aria-label="`Remove ${formatDate(e.start_date, dateStyle)} to ${formatDate(e.end_date, dateStyle)}`"
+                :aria-label="
+                  t('Remove {from} to {to}', {
+                    from: formatDate(e.start_date, dateStyle),
+                    to: formatDate(e.end_date, dateStyle),
+                  })
+                "
                 @click="actions.removeException.mutate(e.id)"
                 ><Trash2
               /></UiButton>
@@ -215,23 +230,23 @@ const heading = 'text-xs font-semibold'
           </ul>
           <form
             class="grid items-start gap-2 sm:grid-cols-[1fr_1fr_7rem_auto]"
-            aria-label="Add days"
+            :aria-label="t('Add days')"
             @submit.prevent="addAway"
           >
-            <UiField v-if="kinds" v-slot="{ id }" label="Kind" class="sm:col-span-4"
+            <UiField v-if="kinds" v-slot="{ id }" :label="t('Kind')" class="sm:col-span-4"
               ><UiSelect :id="id" v-model="away.kind" class="max-w-64"
-                ><option value="adjustment">Different hours</option>
-                <option value="leave">Leave</option>
-                <option value="unavailable">Unavailable</option></UiSelect
+                ><option value="adjustment">{{ t('Different hours') }}</option>
+                <option value="leave">{{ t('Leave') }}</option>
+                <option value="unavailable">{{ t('Unavailable') }}</option></UiSelect
               ></UiField
             >
-            <UiField v-slot="{ id, invalid }" label="First day" :error="awayErrors.from"
+            <UiField v-slot="{ id, invalid }" :label="t('First day')" :error="awayErrors.from"
               ><UiInput :id="id" v-model="away.from" type="date" :aria-invalid="invalid"
             /></UiField>
-            <UiField v-slot="{ id, invalid }" label="Last day" :error="awayErrors.to"
+            <UiField v-slot="{ id, invalid }" :label="t('Last day')" :error="awayErrors.to"
               ><UiInput :id="id" v-model="away.to" type="date" :aria-invalid="invalid"
             /></UiField>
-            <UiField v-slot="{ id, invalid }" label="Hours a day" :error="awayErrors.hours"
+            <UiField v-slot="{ id, invalid }" :label="t('Hours a day')" :error="awayErrors.hours"
               ><UiInput
                 :id="id"
                 :model-value="away.kind === 'leave' ? '0' : away.hours"
@@ -240,12 +255,12 @@ const heading = 'text-xs font-semibold'
                 :aria-invalid="invalid"
                 @update:model-value="away.hours = String($event)"
             /></UiField>
-            <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">Add</UiButton>
+            <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">{{ t('Add') }}</UiButton>
           </form>
-          <p class="text-xs text-subtle">0 means away. Only working days are affected. No reason is recorded.</p>
+          <p class="text-xs text-subtle">{{ t('0 means away. Only working days are affected. No reason is recorded.') }}</p>
         </section>
       </template>
     </div>
-    <template #footer><UiButton variant="ghost" @click="emit('close')">Done</UiButton></template>
+    <template #footer><UiButton variant="ghost" @click="emit('close')">{{ t('Done') }}</UiButton></template>
   </UiDialog>
 </template>

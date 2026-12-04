@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
 import { fieldErrors, templateSchema } from '#shared/schemas'
+import { t } from '#shared/utils/i18n'
 import { assignableMilestones } from '#shared/utils/milestones'
 import type { Json } from '#shared/types/database.types'
 import type { TaskTemplate } from '#shared/types/models'
@@ -59,7 +60,7 @@ async function submit() {
   const parsed = templateSchema.safeParse(form)
   errors.value = parsed.success ? {} : fieldErrors(parsed.error)
   const picked = labels.value.filter((l) => chosen.value.has(l.name.toLowerCase()))
-  if (picked.length > 20) errors.value.labels = 'Choose up to 20 labels'
+  if (picked.length > 20) errors.value.labels = t('Choose up to 20 labels')
   if (!parsed.success || picked.length > 20) return
   const v = parsed.data
   const fields = {
@@ -89,52 +90,52 @@ async function submit() {
 </script>
 
 <template>
-  <UiDialog :open="true" wide :title="source ? 'Edit template' : 'New task template'" @update:open="emit('close')">
+  <UiDialog :open="true" wide :title="source ? t('Edit template') : t('New task template')" @update:open="emit('close')">
     <form id="task-template" class="flex flex-col gap-3" @submit.prevent="submit">
       <div class="grid gap-3 sm:grid-cols-2">
-        <UiField v-slot="{ id, invalid }" label="Template name" :error="errors.name"
+        <UiField v-slot="{ id, invalid }" :label="t('Template name')" :error="errors.name"
           ><UiInput :id="id" v-model="form.name" autofocus maxlength="80" :aria-invalid="invalid"
         /></UiField>
-        <UiField v-if="!source && admin" v-slot="{ id }" label="Available in"
+        <UiField v-if="!source && admin" v-slot="{ id }" :label="t('Available in')"
           ><UiSelect :id="id" v-model="form.scope"
-            ><option value="project">This project</option>
-            <option value="workspace">Every project in the workspace</option></UiSelect
+            ><option value="project">{{ t('This project') }}</option>
+            <option value="workspace">{{ t('Every project in the workspace') }}</option></UiSelect
           ></UiField
         >
       </div>
-      <UiField v-slot="{ id, invalid }" label="Task title" :error="errors.title"
+      <UiField v-slot="{ id, invalid }" :label="t('Task title')" :error="errors.title"
         ><UiInput :id="id" v-model="form.title" maxlength="200" :aria-invalid="invalid"
       /></UiField>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <UiField v-slot="{ id }" label="Priority"
+        <UiField v-slot="{ id }" :label="t('Priority')"
           ><UiSelect :id="id" v-model="form.priority"
-            ><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option></UiSelect
+            ><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ t(p.label) }}</option></UiSelect
           ></UiField
         >
-        <UiField v-slot="{ id }" label="Type"
+        <UiField v-slot="{ id }" :label="t('Type')"
           ><UiSelect :id="id" v-model="form.type"
-            ><option v-for="t in TASK_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option></UiSelect
+            ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">{{ t(item.label) }}</option></UiSelect
           ></UiField
         >
-        <UiField v-slot="{ id, invalid }" label="Estimate (h)" :error="errors.estimate"
+        <UiField v-slot="{ id, invalid }" :label="t('Estimate (h)')" :error="errors.estimate"
           ><UiInput :id="id" v-model="form.estimate" inputmode="decimal" :aria-invalid="invalid"
         /></UiField>
-        <UiField v-slot="{ id, invalid }" label="Story points" :error="errors.points"
+        <UiField v-slot="{ id, invalid }" :label="t('Story points')" :error="errors.points"
           ><UiInput :id="id" v-model="form.points" inputmode="numeric" :aria-invalid="invalid"
         /></UiField>
       </div>
       <UiField
         v-if="milestoneNames.length"
         v-slot="{ id }"
-        label="Milestone"
-        hint="Used when the project has an open milestone with this name. Nothing is created otherwise."
+        :label="t('Milestone')"
+        :hint="t('Used when the project has an open milestone with this name. Nothing is created otherwise.')"
         ><UiSelect :id="id" v-model="form.milestone"
-          ><option value="">None</option>
+          ><option value="">{{ t('None') }}</option>
           <option v-for="name in milestoneNames" :key="name" :value="name">{{ name }}</option></UiSelect
         ></UiField
       >
       <fieldset v-if="labels.length">
-        <legend class="mb-1 text-xs font-medium text-muted">Labels</legend>
+        <legend class="mb-1 text-xs font-medium text-muted">{{ t('Labels') }}</legend>
         <div class="flex flex-wrap gap-x-4 gap-y-1.5">
           <label v-for="l in labels" :key="l.name" class="flex cursor-pointer items-center gap-1.5 text-xs">
             <UiCheckbox
@@ -150,29 +151,29 @@ async function submit() {
         <p v-if="errors.labels" class="mt-1 text-xs text-destructive" role="alert">{{ errors.labels }}</p>
       </fieldset>
       <div class="grid gap-3 sm:grid-cols-2">
-        <UiField v-slot="{ id, invalid }" label="Checklist" hint="One item per line" :error="errors.checklist"
+        <UiField v-slot="{ id, invalid }" :label="t('Checklist')" :hint="t('One item per line')" :error="errors.checklist"
           ><UiTextarea :id="id" v-model="form.checklist" :aria-invalid="invalid"
         /></UiField>
-        <UiField v-slot="{ id, invalid }" label="Subtasks" hint="One title per line" :error="errors.subtasks"
+        <UiField v-slot="{ id, invalid }" :label="t('Subtasks')" :hint="t('One title per line')" :error="errors.subtasks"
           ><UiTextarea :id="id" v-model="form.subtasks" :aria-invalid="invalid"
         /></UiField>
       </div>
       <div>
-        <p class="mb-1 text-xs font-medium text-muted">Description</p>
+        <p class="mb-1 text-xs font-medium text-muted">{{ t('Description') }}</p>
         <LazyRichEditor
           :content="source?.description ?? null"
           :members="board.members"
-          label="Template description"
-          placeholder="What every task made from this should say…"
+          :label="t('Template description')"
+          :placeholder="t('What every task made from this should say…')"
           @change="description = { json: $event.empty ? null : $event.json, text: $event.text }"
           @submit="submit"
         />
       </div>
     </form>
     <template #footer>
-      <UiButton variant="ghost" @click="emit('close')">Cancel</UiButton>
+      <UiButton variant="ghost" @click="emit('close')">{{ t('Cancel') }}</UiButton>
       <UiButton type="submit" form="task-template" variant="primary" :loading="saving">{{
-        source ? 'Save template' : 'Create template'
+        source ? t('Save template') : t('Create template')
       }}</UiButton>
     </template>
   </UiDialog>

@@ -17,10 +17,16 @@ export default defineEventHandler(async (event) => {
   // Idempotent: the database de-duplicates, so overlapping with pg_cron is harmless.
   const deadlines = await admin.rpc('run_deadline_notifications')
   if (deadlines.error) throw createError({ statusCode: 500, statusMessage: 'Deadline notifications failed' })
+  // A fallback for installations without pg_cron. Null means the job did not run: either its migration has not
+  // been applied or it failed, and neither should hold up the cleanup below.
+  const reminders = await optionalJob('run_task_reminders', admin.rpc('run_task_reminders'))
+  const automations = await optionalJob('run_due_automations', admin.rpc('run_due_automations'))
   const filesChecked = await checkWaitingAttachments(admin)
   const orphansRemoved = await removeOrphanUploads(admin)
   return {
     deadlines: deadlines.data,
+    reminders,
+    automations,
     filesChecked,
     orphansRemoved,
     filesRemoved: await drainStorageQueue(admin),

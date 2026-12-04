@@ -14,6 +14,7 @@
  *    Leave and unavailability can only lower the normal day. An adjustment sets the hours, up or down. Where
  *    entries overlap, the lowest result wins.
  */
+import { msg, t, tp } from './i18n'
 import { addDays, differenceInCalendarDays, getISODay, parseISO, startOfISOWeek } from 'date-fns'
 import type { ColumnCategory, Priority } from '../constants'
 import type {
@@ -27,6 +28,8 @@ import type {
 import { toDateKey } from './dates'
 
 export const NEAR_CAPACITY = 0.85
+/** Below this share of their available hours, someone has clear room for more. */
+export const UNDER_CAPACITY = 0.5
 export const MAX_PERIOD_DAYS = 184
 export const MAX_DAY_COLUMNS = 31
 const UPCOMING_DAYS = 7
@@ -36,10 +39,10 @@ const SLACK = 0.005
 
 export type LoadStatus = 'over' | 'near' | 'within' | 'idle'
 export const LOAD_STATUS: Record<LoadStatus, string> = {
-  over: 'Over capacity',
-  near: 'Near capacity',
-  within: 'Within capacity',
-  idle: 'Nothing planned',
+  over: msg('Over capacity'),
+  near: msg('Near capacity'),
+  within: msg('Within capacity'),
+  idle: msg('Nothing planned'),
 }
 
 export interface WorkloadFilters {
@@ -107,9 +110,10 @@ export function calendarFor(...args: Parameters<typeof dayFor>) {
 /** An availability entry in a few words. */
 export function exceptionText(e: Pick<AvailabilityException, 'kind' | 'hours_per_day'>) {
   const hours = Number(e.hours_per_day)
-  if (e.kind === 'leave') return 'leave'
-  if (e.kind === 'unavailable') return hours ? `unavailable, ${hoursText(hours)} a day left` : 'unavailable'
-  return hours ? `${hoursText(hours)} a day` : 'away'
+  if (e.kind === 'leave') return t('leave')
+  if (e.kind === 'unavailable')
+    return hours ? t('unavailable, {hours} a day left', { hours: hoursText(hours) }) : t('unavailable')
+  return hours ? t('{hours} a day', { hours: hoursText(hours) }) : t('away')
 }
 
 export function remainingHours(task: Pick<WorkloadTask, 'estimate_hours' | 'tracked_seconds'>) {
@@ -163,6 +167,13 @@ export function loadStatus(planned: number, capacity: number): LoadStatus {
   if (planned <= SLACK) return 'idle'
   return planned >= capacity * NEAR_CAPACITY - SLACK ? 'near' : 'within'
 }
+
+/**
+ * Whether someone clearly has room. Undated work counts against them, and anyone with unestimated work is left
+ * out, because what is not known cannot be called free.
+ */
+export const isUnderAllocated = (load: { capacity: number; planned: number; undated: number; unestimated: number }) =>
+  load.capacity > SLACK && !load.unestimated && load.planned + load.undated < load.capacity * UNDER_CAPACITY - SLACK
 
 export interface LoadItem {
   task: WorkloadTask
@@ -229,18 +240,33 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
   const start = from > today ? from : today
   const soon = shift(today, UPCOMING_DAYS)
   const open: WorkloadTask[] = []
-  const done: WorkloadTask[] = []
+  const openByMember = new Map<string, WorkloadTask[]>()
+  const completedByMember = new Map<string, number>()
+  const loggedByMember = new Map<string, number>()
   for (const task of data.tasks) {
     if (!passes(task, filters)) continue
-    if (!task.completed_at) open.push(task)
-    else {
+    if (!task.completed_at) {
+      open.push(task)
+      for (const id of task.assignee_ids) {
+        const assigned = openByMember.get(id)
+        if (assigned) assigned.push(task)
+        else openByMember.set(id, [task])
+      }
+    } else {
       // The calendar day it was finished on, where the reader is.
       const day = toDateKey(new Date(task.completed_at))
-      if (day >= from && day <= to) done.push(task)
+      if (day >= from && day <= to)
+        for (const id of task.assignee_ids) completedByMember.set(id, (completedByMember.get(id) ?? 0) + 1)
     }
   }
+  for (const row of data.time)
+    if (passes(row, filters)) loggedByMember.set(row.user_id, (loggedByMember.get(row.user_id) ?? 0) + row.seconds)
 
   const members: MemberLoad[] = []
+  const slotForDay = new Map<string, number>()
+  columns.forEach((column, i) => {
+    for (const day of dates(column.from, column.to)) slotForDay.set(day, i)
+  })
   for (const member of data.members) {
     if (filters.member && member.user_id !== filters.member) continue
     const available = calendarFor(member, data.default, data.exceptions, data.holidays)
@@ -255,7 +281,7 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
       items: [] as LoadItem[],
       open: 0,
       inProgress: 0,
-      completed: done.filter((t) => t.assignee_ids.includes(member.user_id)).length,
+      completed: completedByMember.get(member.user_id) ?? 0,
       overdue: 0,
       upcoming: 0,
       estimated: 0,
@@ -263,12 +289,11 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
       planned: 0,
       undated: 0,
       outside: 0,
-      tracked: 0,
+      tracked: (loggedByMember.get(member.user_id) ?? 0) / 3600,
       unestimated: 0,
       overEstimate: 0,
     }
-    for (const task of open) {
-      if (!task.assignee_ids.includes(member.user_id)) continue
+    for (const task of openByMember.get(member.user_id) ?? []) {
       const assignees = task.assignee_ids.length
       const left = remainingHours(task)
       const item: LoadItem = {
@@ -298,15 +323,13 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
               continue
             }
             item.planned += hours
-            slots.find((s) => day >= s.from && day <= s.to)!.planned += hours
+            const slot = slotForDay.get(day)
+            if (slot !== undefined) slots[slot]!.planned += hours
           }
         load.planned += item.planned
       }
       load.items.push(item)
     }
-    for (const row of data.time)
-      if (row.user_id === member.user_id && passes(row, filters)) load.tracked += row.seconds / 3600
-
     // A viewer with nothing assigned and nothing logged is not part of the plan.
     if (member.role === 'viewer' && !load.items.length && !load.completed && !load.tracked) continue
     load.items.sort(
@@ -332,7 +355,7 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
     overdue: loose.filter((t) => t.due_date && t.due_date < today).length,
   }
   // Each task once, whoever and however many it is assigned to.
-  const relevant = filters.member ? open.filter((t) => t.assignee_ids.includes(filters.member!)) : open
+  const relevant = filters.member ? openByMember.get(filters.member) ?? [] : open
   const estimated = relevant.filter((t) => t.estimate_hours !== null)
   const effort = {
     /** Whole estimates and all time logged on open tasks that have one. Not limited to the period. */
@@ -351,38 +374,59 @@ export const byPressure = (members: MemberLoad[]) =>
 
 /** One decimal at most. Something small is never shown as nothing. */
 export function hoursText(hours: number) {
-  if (Math.abs(hours) < SLACK) return '0h'
-  if (hours > 0 && hours < 0.05) return '<0.1h'
-  return `${Math.round(hours * 10) / 10}h`
+  if (Math.abs(hours) < SLACK) return t('{count}h', { count: 0 })
+  if (hours > 0 && hours < 0.05) return t('<{count}h', { count: 0.1 })
+  return t('{count}h', { count: Math.round(hours * 10) / 10 })
 }
 
 /** Plain sentences saying why someone is over, or nearly. */
 export function daysOver(load: MemberLoad, mode: 'day' | 'week') {
   const count = load.buckets.filter((b) => b.status === 'over').length
-  return { count, text: `${count} ${mode}${count === 1 ? '' : 's'} over` }
+  const text =
+    mode === 'day' ? tp(count, '{count} day over', '{count} days over') : tp(count, '{count} week over', '{count} weeks over')
+  return { count, text }
 }
 
 export function loadReasons(load: MemberLoad, project: boolean, mode: 'day' | 'week' = 'day') {
   const reasons: string[] = []
   if (load.status === 'over')
-    reasons.push(`${hoursText(load.planned)} is planned against ${hoursText(load.capacity)} available.`)
+    reasons.push(
+      t('{planned} is planned against {capacity} available.', {
+        planned: hoursText(load.planned),
+        capacity: hoursText(load.capacity),
+      }),
+    )
   if (load.capacity <= SLACK && load.planned > SLACK)
     reasons.push(
       project && load.member.allocation === 0
-        ? 'None of their time is allocated to this project.'
-        : 'They have no available time in this period.',
+        ? t('None of their time is allocated to this project.')
+        : t('They have no available time in this period.'),
     )
   const late = load.items.filter((i) => i.overdue && i.planned > SLACK)
   if (late.length)
-    reasons.push(`${hoursText(late.reduce((s, i) => s + i.planned, 0))} is overdue work, counted as due now.`)
+    reasons.push(
+      t('{hours} is overdue work, counted as due now.', { hours: hoursText(late.reduce((s, i) => s + i.planned, 0)) }),
+    )
   const over = daysOver(load, mode).count
   if (over && load.buckets.length > 1)
-    reasons.push(`${over} of ${load.buckets.length} ${mode}s ${over === 1 ? 'is' : 'are'} over capacity.`)
+    reasons.push(
+      mode === 'day'
+        ? tp(over, '{count} of {total} days is over capacity.', '{count} of {total} days are over capacity.', {
+            total: load.buckets.length,
+          })
+        : tp(over, '{count} of {total} weeks is over capacity.', '{count} of {total} weeks are over capacity.', {
+            total: load.buckets.length,
+          }),
+    )
   if (project && load.member.allocation !== null && load.member.allocation < 100)
-    reasons.push(`Only ${load.member.allocation}% of their time is allocated to this project.`)
+    reasons.push(t('Only {percent}% of their time is allocated to this project.', { percent: load.member.allocation }))
   if (load.unestimated)
     reasons.push(
-      `${load.unestimated} open ${load.unestimated === 1 ? 'task has' : 'tasks have'} no estimate and ${load.unestimated === 1 ? 'is' : 'are'} not in these hours.`,
+      tp(
+        load.unestimated,
+        '{count} open task has no estimate and is not in these hours.',
+        '{count} open tasks have no estimate and are not in these hours.',
+      ),
     )
   return reasons
 }

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Pencil, Timer, Trash2 } from '@lucide/vue'
+import { formatDate } from '#shared/utils/dates'
+import { t } from '#shared/utils/i18n'
 import { formatDuration } from '#shared/utils/time'
 import { useTimeEntryActions, type EntryInput } from '~/features/time/queries'
 
@@ -32,9 +34,12 @@ async function save(value: EntryInput) {
 async function remove() {
   if (
     await confirm({
-      title: 'Delete time entry?',
-      description: `${formatDuration(props.entry.duration_seconds ?? 0)} on ${props.entry.work_date} is removed from every total.`,
-      confirmLabel: 'Delete',
+      title: t('Delete time entry?'),
+      description: t('{duration} on {date} is removed from every total.', {
+        duration: formatDuration(props.entry.duration_seconds ?? 0),
+        date: formatDate(props.entry.work_date),
+      }),
+      confirmLabel: t('Delete'),
       destructive: true,
     })
   )
@@ -46,7 +51,7 @@ async function remove() {
   <li class="py-1">
     <TimeEntryForm
       v-if="editing && !running"
-      label="Edit time entry"
+      :label="t('Edit time entry')"
       :initial="{
         work_date: entry.work_date,
         duration_seconds: entry.duration_seconds!,
@@ -62,7 +67,7 @@ async function remove() {
         <p v-if="entry.description" class="truncate text-xs text-muted">{{ entry.description }}</p>
       </div>
       <span v-if="running" class="flex items-center gap-1 text-xs font-medium text-primary"
-        ><Timer class="size-3.5" aria-hidden="true" />Running</span
+        ><Timer class="size-3.5" aria-hidden="true" />{{ t('Running') }}</span
       >
       <!-- A timer stopped within its first second still ran, so it reads "<1m" rather than nothing. -->
       <span v-else class="text-xs font-medium tabular-nums">{{ formatDuration(entry.duration_seconds || 1) }}</span>
@@ -70,7 +75,7 @@ async function remove() {
         v-if="canEdit && !running"
         variant="ghost"
         size="icon-sm"
-        :aria-label="`Edit ${name}`"
+        :aria-label="t('Edit {name}', { name })"
         @click="editing = true"
         ><Pencil
       /></UiButton>
@@ -78,7 +83,7 @@ async function remove() {
         v-if="canDelete && !running"
         variant="ghost"
         size="icon-sm"
-        :aria-label="`Delete ${name}`"
+        :aria-label="t('Delete {name}', { name })"
         @click="remove"
         ><Trash2
       /></UiButton>

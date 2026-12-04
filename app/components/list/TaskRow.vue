@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
 import { Circle, CircleCheck, Ellipsis, UserPlus } from '@lucide/vue'
 import { PRIORITIES, type Priority } from '#shared/constants'
 import type { TaskCard } from '#shared/types/models'
@@ -37,7 +38,7 @@ const quiet = 'h-7 border-transparent bg-transparent text-xs hover:border-border
         type="button"
         class="shrink-0 text-subtle hover:text-primary disabled:pointer-events-none"
         :disabled="!board.can_edit"
-        :aria-label="task.completed_at ? `Reopen ${key}` : `Complete ${key}`"
+        :aria-label="task.completed_at ? t('Reopen {name}', { name: key }) : t('Complete {name}', { name: key })"
         :aria-pressed="!!task.completed_at"
         @click="actions.toggleComplete(task)"
       >
@@ -50,12 +51,13 @@ const quiet = 'h-7 border-transparent bg-transparent text-xs hover:border-border
       <TypeIcon :type="task.type" />
       <span class="w-18 shrink-0 text-xs text-subtle tabular-nums max-sm:hidden">{{ key }}</span>
       <InlineTitle :task="task" />
+      <FieldChips :task-id="task.id" inline class="max-w-72 shrink-0 max-xl:hidden" />
       <UiSelect
         :model-value="task.column_id"
         :select-class="quiet"
         class="w-32 shrink-0 max-lg:hidden"
         :disabled="!board.can_edit"
-        :aria-label="`Status of ${key}`"
+        :aria-label="t('Status of {name}', { name: key })"
         @update:model-value="tasks.move.mutate({ id: task.id, columnId: String($event), beforeId: null })"
         ><option v-for="c in board.columns" :key="c.id" :value="c.id">{{ c.name }}</option></UiSelect
       >
@@ -66,9 +68,9 @@ const quiet = 'h-7 border-transparent bg-transparent text-xs hover:border-border
           :select-class="quiet"
           class="w-28 max-xl:hidden"
           :disabled="!board.can_edit"
-          :aria-label="`Priority of ${key}`"
+          :aria-label="t('Priority of {name}', { name: key })"
           @update:model-value="tasks.update.mutate({ id: task.id, patch: { priority: $event as Priority } })"
-          ><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option></UiSelect
+          ><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ t(p.label) }}</option></UiSelect
         >
       </div>
       <div class="w-16 shrink-0 max-sm:hidden">
@@ -77,7 +79,7 @@ const quiet = 'h-7 border-transparent bg-transparent text-xs hover:border-border
             type="button"
             class="flex h-7 w-full items-center justify-end rounded-md px-1 hover:bg-active"
             :disabled="!board.can_edit"
-            :aria-label="`Assignees of ${key}`"
+            :aria-label="t('Assignees of {name}', { name: key })"
           >
             <AvatarStack
               v-if="task.assignee_ids.length"
@@ -95,12 +97,12 @@ const quiet = 'h-7 border-transparent bg-transparent text-xs hover:border-border
         :class="quiet"
         class="w-32 shrink-0 max-md:hidden"
         :disabled="!board.can_edit"
-        :aria-label="`Due date of ${key}`"
+        :aria-label="t('Due date of {name}', { name: key })"
         @change="tasks.update.mutate({ id: task.id, patch: { due_date: value($event) || null } })"
       />
       <DueChip v-if="task.due_date" :due="task.due_date" :completed-at="task.completed_at" class="text-xs md:hidden" />
       <ActionMenu :items="menu" align="end"
-        ><UiButton variant="ghost" size="icon-sm" :aria-label="`Actions for ${key}`"><Ellipsis /></UiButton
+        ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for {name}', { name: key })"><Ellipsis /></UiButton
       ></ActionMenu>
     </li>
   </ContextActions>

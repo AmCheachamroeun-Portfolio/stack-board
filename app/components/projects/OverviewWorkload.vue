@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { addDays } from 'date-fns'
 import { toDateKey } from '#shared/utils/dates'
+import { t, msg } from '#shared/utils/i18n'
 import { buildWorkload, byPressure, hoursText, noFilters } from '#shared/utils/workload'
 import { useProjectContext } from '~/features/projects/context'
 import { useWorkload } from '~/features/workload/queries'
@@ -44,28 +45,32 @@ const figures = computed(() => {
     aria-labelledby="overview-workload-heading"
   >
     <header class="flex flex-wrap items-center gap-2">
-      <h2 id="overview-workload-heading" class="font-semibold">Workload, next 2 weeks</h2>
-      <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline">Details</NuxtLink>
+      <h2 id="overview-workload-heading" class="font-semibold">{{ t('Workload, next 2 weeks') }}</h2>
+      <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline">{{ t('Details') }}</NuxtLink>
     </header>
     <p v-if="query.error.value && !query.data.value" class="mt-2 text-xs text-destructive" role="alert">
-      Workload could not be loaded.
-      <button type="button" class="underline" @click="query.refetch()">Retry</button>
+      {{ t('Workload could not be loaded.') }}
+      <button type="button" class="underline" @click="query.refetch()">{{ t('Retry') }}</button>
     </p>
     <UiSkeleton v-else-if="!figures" class="mt-2 h-10" />
     <template v-else>
       <p class="mt-2 text-xs text-muted tabular-nums">
-        <span class="font-semibold text-foreground">{{ hoursText(figures.planned) }}</span> planned of
-        {{ hoursText(figures.capacity) }} available
+        <TransText :source="msg('{planned} planned of {capacity} available')">
+          <template #planned>
+            <span class="font-semibold text-foreground">{{ hoursText(figures.planned) }}</span>
+          </template>
+          <template #capacity>{{ hoursText(figures.capacity) }}</template>
+        </TransText>
       </p>
       <p v-if="figures.over.length" class="mt-1 text-xs">
-        <span class="font-semibold text-destructive">Over capacity:</span>
+        <span class="font-semibold text-destructive">{{ t('Over capacity:') }}</span>
         {{ figures.over.map((m) => m.member.full_name).join(', ') }}
       </p>
-      <p v-else class="mt-1 text-xs text-muted">Nobody is over capacity.</p>
+      <p v-else class="mt-1 text-xs text-muted">{{ t('Nobody is over capacity.') }}</p>
       <p v-if="figures.unestimated || figures.unassigned" class="mt-1 text-xs text-subtle tabular-nums">
-        <template v-if="figures.unassigned">{{ figures.unassigned }} open unassigned</template>
+        <template v-if="figures.unassigned">{{ t('{count} open unassigned', { count: figures.unassigned }) }}</template>
         <template v-if="figures.unassigned && figures.unestimated"> · </template>
-        <template v-if="figures.unestimated">{{ figures.unestimated }} open without estimate</template>
+        <template v-if="figures.unestimated">{{ t('{count} open without estimate', { count: figures.unestimated }) }}</template>
       </p>
     </template>
   </section>

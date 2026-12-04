@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
   Bell,
+  CalendarCheck,
+  ChartGantt,
   CircleCheckBig,
   FolderPlus,
   Gauge,
@@ -20,6 +22,7 @@ import { refDebounced } from '@vueuse/core'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import type { Component } from 'vue'
 import type { SearchResults } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { canCreateProjects } from '#shared/utils/permissions'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjects } from '~/features/projects/queries'
@@ -65,7 +68,7 @@ const search = useQuery({
 const staticCommands = computed<Command[]>(() => {
   const go = (id: string, label: string, to: string, icon: Component): Command => ({
     id,
-    group: 'Go to',
+    group: t('Go to'),
     label,
     icon,
     run: () => navigateTo(to),
@@ -74,8 +77,8 @@ const staticCommands = computed<Command[]>(() => {
   if (route.params.projectId)
     items.push({
       id: 'new-task',
-      group: 'Actions',
-      label: 'Create task in this project',
+      group: t('Actions'),
+      label: t('Create task in this project'),
       detail: 'C',
       icon: Plus,
       run: () => {
@@ -85,8 +88,8 @@ const staticCommands = computed<Command[]>(() => {
   if (canCreateProjects(role.value))
     items.push({
       id: 'new-project',
-      group: 'Actions',
-      label: 'Create project',
+      group: t('Actions'),
+      label: t('Create project'),
       icon: FolderPlus,
       run: () => {
         ui.newProject = true
@@ -95,8 +98,8 @@ const staticCommands = computed<Command[]>(() => {
   items.push(
     {
       id: 'new-ws',
-      group: 'Actions',
-      label: 'Create workspace',
+      group: t('Actions'),
+      label: t('Create workspace'),
       icon: Layers,
       run: () => {
         ui.newWorkspace = true
@@ -104,26 +107,28 @@ const staticCommands = computed<Command[]>(() => {
     },
     {
       id: 'sidebar',
-      group: 'Actions',
-      label: 'Toggle sidebar',
+      group: t('Actions'),
+      label: t('Toggle sidebar'),
       detail: '[',
       icon: PanelLeft,
       run: () => {
         ui.sidebarCollapsed = !ui.sidebarCollapsed
       },
     },
-    go('home', 'Home', '/', House),
-    go('mine', 'My Tasks', '/my-tasks', CircleCheckBig),
-    go('workload', 'Workload', '/workload', Gauge),
-    go('inbox', 'Inbox', '/inbox', Bell),
-    go('projects', 'Projects', '/projects', Layers),
-    go('ws', 'Workspace settings', '/settings/workspace', Settings),
-    go('account', 'Account settings', '/settings/account', UserRound),
+    go('home', t('Home'), '/', House),
+    go('mine', t('My Tasks'), '/my-tasks', CircleCheckBig),
+    go('workload', t('Workload'), '/workload', Gauge),
+    go('roadmap', t('Roadmap'), '/roadmap', ChartGantt),
+    go('weekly', t('Weekly summary'), '/weekly', CalendarCheck),
+    go('inbox', t('Inbox'), '/inbox', Bell),
+    go('projects', t('Projects'), '/projects', Layers),
+    go('ws', t('Workspace settings'), '/settings/workspace', Settings),
+    go('account', t('Account settings'), '/settings/account', UserRound),
     ...(projects.data.value ?? [])
       .filter((p) => !p.archived_at)
       .map((p) => ({
         id: `p-${p.id}`,
-        group: 'Projects',
+        group: t('Projects'),
         label: p.name,
         detail: p.key,
         color: p.color,
@@ -133,7 +138,7 @@ const staticCommands = computed<Command[]>(() => {
       .filter((w) => w.id !== workspace.value?.id)
       .map((w) => ({
         id: `w-${w.id}`,
-        group: 'Switch workspace',
+        group: t('Switch workspace'),
         label: w.name,
         color: w.color,
         run: async () => {
@@ -141,32 +146,32 @@ const staticCommands = computed<Command[]>(() => {
           await navigateTo('/')
         },
       })),
-    { id: 't-light', group: 'Theme', label: 'Use light theme', icon: Sun, run: () => setTheme('light') },
-    { id: 't-dark', group: 'Theme', label: 'Use dark theme', icon: Moon, run: () => setTheme('dark') },
-    { id: 't-system', group: 'Theme', label: 'Match system theme', icon: Monitor, run: () => setTheme('system') },
+    { id: 't-light', group: t('Theme'), label: t('Use light theme'), icon: Sun, run: () => setTheme('light') },
+    { id: 't-dark', group: t('Theme'), label: t('Use dark theme'), icon: Moon, run: () => setTheme('dark') },
+    { id: 't-system', group: t('Theme'), label: t('Match system theme'), icon: Monitor, run: () => setTheme('system') },
   )
   return items
 })
 
 const results = computed<Command[]>(() => {
   const text = query.value.trim().toLowerCase()
-  if (!text) return staticCommands.value.filter((c) => c.group !== 'Theme')
+  if (!text) return staticCommands.value.filter((c) => c.group !== t('Theme'))
   const matched = staticCommands.value.filter(
-    (c) => c.group !== 'Projects' && `${c.label} ${c.group}`.toLowerCase().includes(text),
+    (c) => c.group !== t('Projects') && `${c.label} ${c.group}`.toLowerCase().includes(text),
   )
   const found = text.length >= 2 ? search.data.value : undefined
   return [
-    ...(found?.tasks.map((t) => ({
-      id: t.id,
-      group: 'Tasks',
-      label: t.title,
-      detail: taskKey(t.project_key, t.number),
-      color: t.project_color,
-      run: () => navigateTo(`/p/${t.project_id}/board?task=${t.id}`),
+    ...(found?.tasks.map((task) => ({
+      id: task.id,
+      group: t('Tasks'),
+      label: task.title,
+      detail: taskKey(task.project_key, task.number),
+      color: task.project_color,
+      run: () => navigateTo(`/p/${task.project_id}/board?task=${task.id}`),
     })) ?? []),
     ...(found?.projects.map((p) => ({
       id: p.id,
-      group: 'Projects',
+      group: t('Projects'),
       label: p.name,
       detail: p.key,
       color: p.color,
@@ -174,7 +179,7 @@ const results = computed<Command[]>(() => {
     })) ?? []),
     ...(found?.members.map((m) => ({
       id: m.id,
-      group: 'People',
+      group: t('People'),
       label: m.full_name,
       detail: m.email,
       icon: UserRound,
@@ -233,10 +238,10 @@ function onKey(event: KeyboardEvent) {
     <DialogPortal>
       <DialogOverlay class="anim-overlay fixed inset-0 z-(--z-modal) bg-(--overlay)" />
       <DialogContent
-        class="anim-pop glass-float fixed inset-x-3 top-[12vh] z-(--z-modal) mx-auto flex max-h-[64vh] max-w-xl flex-col overflow-hidden rounded-xl"
+        class="anim-pop glass-float fixed inset-x-3 top-[12dvh] z-(--z-modal) mx-auto flex max-h-[64dvh] max-w-xl flex-col overflow-hidden rounded-xl"
         :aria-describedby="undefined"
       >
-        <DialogTitle class="sr-only">Search and commands</DialogTitle>
+        <DialogTitle class="sr-only">{{ t('Search and commands') }}</DialogTitle>
         <div class="flex items-center gap-2.5 border-b px-3.5">
           <Search class="size-4 text-subtle" aria-hidden="true" />
           <input
@@ -246,12 +251,12 @@ function onKey(event: KeyboardEvent) {
             aria-expanded="true"
             aria-controls="palette-list"
             :aria-activedescendant="ordered[index] ? `cmd-${ordered[index]!.id}` : undefined"
-            aria-label="Search tasks, projects and people, or run a command"
-            placeholder="Search or run a command…"
+            :aria-label="t('Search tasks, projects and people, or run a command')"
+            :placeholder="t('Search or run a command…')"
             class="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle max-sm:text-base"
             @keydown="onKey"
           />
-          <span v-if="search.isFetching.value" class="text-[0.6875rem] text-subtle" role="status">Searching…</span>
+          <span v-if="search.isFetching.value" class="text-[0.6875rem] text-subtle" role="status">{{ t('Searching…') }}</span>
         </div>
         <div id="palette-list" ref="list" role="listbox" class="min-h-0 overflow-y-auto p-1.5">
           <div v-for="group in grouped" :key="group.group" role="group" :aria-label="group.group">
@@ -285,7 +290,7 @@ function onKey(event: KeyboardEvent) {
             {{ toMessage(search.error.value) }}
           </p>
           <p v-else-if="!ordered.length && !search.isFetching.value" class="px-2 py-8 text-center text-muted">
-            No matches for “{{ query }}”.
+            {{ t('No matches for “{query}”.', { query }) }}
           </p>
         </div>
       </DialogContent>

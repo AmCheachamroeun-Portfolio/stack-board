@@ -22,24 +22,18 @@ optional GitHub sign-in, optional Resend email.
 
 ## Dependency graph (4 December 2026)
 
-Generated with Graphify 0.9.125, code only, on a copy without environment files or `docs/`: 311 files, 2,586 nodes,
-4,524 links, no import cycles reported (previous round: 290, 2,416, 4,072). Local output is in `graphify-out/`
-(`graph.html` opens in a browser). It is not committed to Git.
+Graphify 0.9.125 mapped 390 code files, 3,344 nodes, 6,047 links and 229 communities. The code-only source copy
+excluded environment files, Git metadata and documentation. The report, JSON graph and interactive HTML are in the
+ignored `graphify-out/` directory.
 
-- Most imported app files include `UiButton.vue`, `shared/types/models.ts`, `useDb.ts`,
-  `features/projects/context.ts`, `shared/constants`, `UiInput.vue` and `shared/utils/tasks.ts` (earlier count).
-- Newest modules: `features/workload/realtime.ts`, `server/utils/attachments.ts`, `components/workload/AvailabilityView.vue`
-  and the three `components/projects/Overview*.vue` panels. Workload reads through one function, `get_workload`.
-- Coupling to watch: board screens depend on the project context; changes there reach every view.
-- Timeline: `pages/p/[projectId]/timeline.vue` depends on the project context, `features/tasks/board.ts`
-  (dependency pairs) and `shared/utils/timeline.ts`; `features/tasks/sync.ts` refreshes the pairs. At about 590 lines
-  it is the largest screen file: split the chart from the dragging before adding to it.
-- Unused: `UiPopover.vue`, `UiTooltip.vue`. The second check also lists `stores/ui.ts`, wrongly: it does not follow
-  auto-imported stores.
-- Largest files: `database.types.ts` (types), `timeline.vue`, `overview.vue`, `features/tasks/mutations.ts`,
-  `KanbanBoard.vue`, `settings/account.vue`.
-- Limit: the graph tool finds no symbols in many template-only `.vue` files and does not follow Nuxt's automatically
-  imported components, so the second check covers imports.
+- Project screens share the project context and board cache. Cross-project moves invalidate both projects and the
+  related task, approval, reminder, time and planning queries.
+- Workload builds on `get_workload` and the shared calculator. Workload, Overview and Home use the same rules.
+- Task templates use their existing RPC and shared helpers. Workspace project templates use a separate snapshot
+  table and create new project, task and field IDs.
+- The app shell owns the notification subscription. Project views own their private board channels.
+- The graph has limited coverage for template-only Vue files and Nuxt auto-imports. Read those source dependencies
+  directly when reviewing a change.
 
-To refresh: `pipx install "graphifyy[sql]"` (without the `sql` extra the database files are left out), then in the
-project folder `graphify extract . --code-only` and `graphify cluster-only . --no-label`.
+For a local refresh, install `graphifyy[sql]` in an isolated environment. Run `graphify extract . --code-only`
+and `graphify cluster-only . --no-label` on a source-only copy.

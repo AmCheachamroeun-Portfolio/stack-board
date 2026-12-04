@@ -16,15 +16,20 @@ import {
 } from '@tanstack/vue-table'
 import { useLocalStorage } from '@vueuse/core'
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
+import type { CustomField } from '#shared/types/fields'
 import type { TaskCard } from '#shared/types/models'
 import { formatDate } from '#shared/utils/dates'
+import { compareValues } from '#shared/utils/fields'
+import { t, tp } from '#shared/utils/i18n'
 import { assignableMilestones, milestoneOption } from '#shared/utils/milestones'
 import { milestoneRank, priorityRank, taskKey } from '#shared/utils/tasks'
+import { useFieldActions } from '~/features/fields/queries'
 import { useProjectContext } from '~/features/projects/context'
 import InlineTitle from '~/components/tasks/InlineTitle.vue'
 import type { MenuItem } from '~/utils/menu'
 
-const { board, visible, tasks } = useProjectContext()
+const { projectId, board, visible, tasks, fields } = useProjectContext()
+const fieldActions = useFieldActions(projectId)
 const { dateStyle } = usePrefs()
 
 const sorting = ref<SortingState>([])
@@ -53,39 +58,53 @@ const milestoneChoices = (task: TaskCard) => {
 }
 const milestoneColumn = helper.accessor((t) => milestoneRank(board.value.milestones ?? [])(t), {
   id: 'milestone',
-  header: 'Milestone',
+  header: t('Milestone'),
   size: 160,
 })
 const columns = [
-  helper.accessor('number', { id: 'key', header: 'Key', size: 96 }),
-  helper.accessor('title', { id: 'title', header: 'Title', size: 320, minSize: 180, enableHiding: false }),
+  helper.accessor('number', { id: 'key', header: t('Key'), size: 96 }),
+  helper.accessor('title', { id: 'title', header: t('Title'), size: 320, minSize: 180, enableHiding: false }),
   helper.accessor((t) => board.value.columns.findIndex((c) => c.id === t.column_id), {
     id: 'status',
-    header: 'Status',
+    header: t('Status'),
     size: 140,
   }),
-  helper.accessor((t) => priorityRank(t.priority), { id: 'priority', header: 'Priority', size: 130 }),
-  helper.accessor('type', { id: 'type', header: 'Type', size: 130 }),
-  helper.accessor((t) => memberNames(t.assignee_ids), { id: 'assignees', header: 'Assignees', size: 180 }),
-  helper.accessor((t) => t.due_date ?? undefined, { id: 'due', header: 'Due', size: 150, sortUndefined: 'last' }),
+  helper.accessor((t) => priorityRank(t.priority), { id: 'priority', header: t('Priority'), size: 130 }),
+  helper.accessor('type', { id: 'type', header: t('Type'), size: 130 }),
+  helper.accessor((t) => memberNames(t.assignee_ids), { id: 'assignees', header: t('Assignees'), size: 180 }),
+  helper.accessor((t) => t.due_date ?? undefined, { id: 'due', header: t('Due'), size: 150, sortUndefined: 'last' }),
   helper.accessor((t) => t.story_points ?? undefined, {
     id: 'points',
-    header: 'Points',
+    header: t('Points'),
     size: 80,
     sortUndefined: 'last',
   }),
   helper.accessor((t) => t.estimate_hours ?? undefined, {
     id: 'estimate',
-    header: 'Estimate',
+    header: t('Estimate'),
     size: 90,
     sortUndefined: 'last',
   }),
-  helper.accessor('created_at', { id: 'created', header: 'Created', size: 120 }),
+  helper.accessor('created_at', { id: 'created', header: t('Created'), size: 120 }),
 ]
+const fieldValue = (taskId: string, fieldId: string) => fields.value.values[taskId]?.[fieldId]
+const fieldColumn = (field: CustomField) =>
+  helper.accessor((t) => fieldValue(t.id, field.id), {
+    id: `field:${field.id}`,
+    header: field.name,
+    size: field.kind === 'checkbox' ? 100 : 170,
+    sortUndefined: 'last',
+    sortingFn: (a, b, id) => compareValues(field, a.getValue(id), b.getValue(id)),
+  })
+const fieldById = computed(() => new Map(fields.value.fields.map((f) => [`field:${f.id}`, f])))
 // Offered only where there is something to show in it.
-const shownColumns = computed(() =>
-  board.value.milestones?.length ? columns.toSpliced(6, 0, milestoneColumn as (typeof columns)[number]) : columns,
-)
+const shownColumns = computed(() => {
+  const base = board.value.milestones?.length
+    ? columns.toSpliced(6, 0, milestoneColumn as (typeof columns)[number])
+    : columns
+  // Custom fields sit before the creation date, in the order the project gives them.
+  return base.toSpliced(-1, 0, ...fields.value.fields.map((f) => fieldColumn(f) as (typeof columns)[number]))
+})
 
 const table = useVueTable({
   get data() {
@@ -158,7 +177,7 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
   <div class="relative flex h-full min-h-0 flex-col">
     <div class="flex justify-end px-3 py-1.5 sm:px-4">
       <ActionMenu :items="columnMenu" align="end" keep-open
-        ><UiButton variant="ghost" size="sm"><Columns3 />Columns</UiButton></ActionMenu
+        ><UiButton variant="ghost" size="sm"><Columns3 />{{ t('Columns') }}</UiButton></ActionMenu
       >
     </div>
     <div class="min-h-0 flex-1 overflow-auto border-t bg-surface">
@@ -171,7 +190,7 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
             <th class="w-10 border-b px-3" scope="col">
               <UiCheckbox
                 :model-value="headerState"
-                label="Select all rows on this page"
+                :label="t('Select all rows on this page')"
                 :disabled="!board.can_edit"
                 @update:model-value="table.toggleAllPageRowsSelected($event === true)"
               />
@@ -207,7 +226,7 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                 type="button"
                 class="absolute top-1 right-0 bottom-1 w-1.5 cursor-col-resize touch-none rounded-full hover:bg-border-strong focus-visible:bg-ring"
                 :class="header.column.getIsResizing() && 'bg-ring'"
-                :aria-label="`Resize ${header.column.columnDef.header} column. Use left and right arrow keys.`"
+                :aria-label="t('Resize {name} column. Use left and right arrow keys.', { name: String(header.column.columnDef.header) })"
                 @mousedown="header.getResizeHandler()($event)"
                 @touchstart="header.getResizeHandler()($event)"
                 @dblclick="header.column.resetSize()"
@@ -227,7 +246,7 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
             <td class="px-3">
               <UiCheckbox
                 :model-value="row.getIsSelected()"
-                :label="`Select ${row.original.title}`"
+                :label="t('Select {name}', { name: row.original.title })"
                 :disabled="!board.can_edit"
                 @update:model-value="row.toggleSelected($event === true)"
               />
@@ -245,7 +264,7 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                 class="w-full"
                 :select-class="quiet"
                 :disabled="!board.can_edit"
-                aria-label="Status"
+                :aria-label="t('Status')"
                 :title="columnName(row.original.column_id)"
                 @update:model-value="tasks.move.mutate({ id: row.id, columnId: String($event), beforeId: null })"
                 ><option v-for="c in board.columns" :key="c.id" :value="c.id">{{ c.name }}</option></UiSelect
@@ -256,9 +275,9 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                   class="w-full"
                   :select-class="quiet"
                   :disabled="!board.can_edit"
-                  aria-label="Priority"
+                  :aria-label="t('Priority')"
                   @update:model-value="tasks.update.mutate({ id: row.id, patch: { priority: $event as Priority } })"
-                  ><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ p.label }}</option></UiSelect
+                  ><option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ t(p.label) }}</option></UiSelect
                 >
               </div>
               <div v-else-if="cell.column.id === 'type'" class="flex items-center gap-1">
@@ -267,9 +286,9 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                   class="w-full"
                   :select-class="quiet"
                   :disabled="!board.can_edit"
-                  aria-label="Type"
+                  :aria-label="t('Type')"
                   @update:model-value="tasks.update.mutate({ id: row.id, patch: { type: $event as TaskType } })"
-                  ><option v-for="t in TASK_TYPES" :key="t.value" :value="t.value">{{ t.label }}</option></UiSelect
+                  ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">{{ t(item.label) }}</option></UiSelect
                 >
               </div>
               <div v-else-if="cell.column.id === 'assignees'" class="flex min-w-0 items-center gap-1.5">
@@ -284,7 +303,7 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                 class="w-full"
                 :select-class="quiet"
                 :disabled="!board.can_edit"
-                aria-label="Milestone"
+                :aria-label="t('Milestone')"
                 @update:model-value="
                   tasks.update.mutate({ id: row.id, patch: { milestone_id: String($event) || null } })
                 "
@@ -299,8 +318,23 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                 type="date"
                 :class="quiet"
                 :disabled="!board.can_edit"
-                aria-label="Due date"
+                :aria-label="t('Due date')"
                 @change="tasks.update.mutate({ id: row.id, patch: { due_date: value($event) || null } })"
+              />
+              <FieldValueEditor
+                v-else-if="fieldById.has(cell.column.id)"
+                :key="`${row.id}:${cell.column.id}`"
+                :field="fieldById.get(cell.column.id)!"
+                :value="fieldValue(row.id, fieldById.get(cell.column.id)!.id)"
+                :disabled="!board.can_edit"
+                compact
+                @change="
+                  fieldActions.setValue.mutate({
+                    taskId: row.id,
+                    fieldId: fieldById.get(cell.column.id)!.id,
+                    value: $event,
+                  })
+                "
               />
               <span v-else-if="cell.column.id === 'created'" class="text-xs text-muted">{{
                 formatDate(row.original.created_at, dateStyle)
@@ -313,17 +347,17 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
       <EmptyState
         v-if="!visible.length"
         :icon="Table2"
-        title="No tasks to show"
-        description="Create a task or clear the filters."
+        :title="t('No tasks to show')"
+        :description="t('Create a task or clear the filters.')"
       />
     </div>
     <div v-if="selected.length" class="absolute inset-x-0 bottom-14 z-(--z-popover) flex justify-center px-3">
       <BulkBar :ids="selected" @clear="selection = {}" />
     </div>
     <footer class="flex flex-wrap items-center gap-2 border-t px-3 py-1.5 text-xs text-muted sm:px-4">
-      <span>{{ visible.length }} task{{ visible.length === 1 ? '' : 's' }}</span>
+      <span>{{ tp(visible.length, '{count} task', '{count} tasks') }}</span>
       <label class="ml-auto flex items-center gap-1.5"
-        >Rows
+        >{{ t('Rows') }}
         <select
           :value="pagination.pageSize"
           class="h-6 rounded-sm border border-border-strong bg-surface px-1"
@@ -332,11 +366,13 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
           <option v-for="size in [25, 50, 100]" :key="size" :value="size">{{ size }}</option>
         </select>
       </label>
-      <span class="tabular-nums">Page {{ pagination.pageIndex + 1 }} of {{ Math.max(table.getPageCount(), 1) }}</span>
+      <span class="tabular-nums">{{
+        t('Page {page} of {total}', { page: pagination.pageIndex + 1, total: Math.max(table.getPageCount(), 1) })
+      }}</span>
       <UiButton
         variant="ghost"
         size="icon-sm"
-        aria-label="Previous page"
+        :aria-label="t('Previous page')"
         :disabled="!table.getCanPreviousPage()"
         @click="table.previousPage()"
         ><ChevronLeft
@@ -344,7 +380,7 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
       <UiButton
         variant="ghost"
         size="icon-sm"
-        aria-label="Next page"
+        :aria-label="t('Next page')"
         :disabled="!table.getCanNextPage()"
         @click="table.nextPage()"
         ><ChevronRight

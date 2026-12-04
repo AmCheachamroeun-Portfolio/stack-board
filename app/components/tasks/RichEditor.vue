@@ -8,6 +8,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor, VueRenderer } from '@tiptap/vue-3'
 import type { Json } from '#shared/types/database.types'
 import type { Member } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { docToText, isSafeUrl, type DocNode } from '#shared/utils/richtext'
 import MentionList from './MentionList.vue'
 
@@ -125,46 +126,46 @@ function applyLink() {
   else if (isSafeUrl(`https://${url}`)) chain.setLink({ href: `https://${url}` }).run()
 }
 const tools = [
-  { label: 'Bold', icon: Bold, active: 'bold', run: () => editor.value!.chain().focus().toggleBold().run() },
-  { label: 'Italic', icon: Italic, active: 'italic', run: () => editor.value!.chain().focus().toggleItalic().run() },
+  { label: t('Bold'), icon: Bold, active: 'bold', run: () => editor.value!.chain().focus().toggleBold().run() },
+  { label: t('Italic'), icon: Italic, active: 'italic', run: () => editor.value!.chain().focus().toggleItalic().run() },
   {
-    label: 'Heading',
+    label: t('Heading'),
     icon: Heading2,
     active: 'heading',
     run: () => editor.value!.chain().focus().toggleHeading({ level: 2 }).run(),
   },
   {
-    label: 'Bulleted list',
+    label: t('Bulleted list'),
     icon: List,
     active: 'bulletList',
     run: () => editor.value!.chain().focus().toggleBulletList().run(),
   },
   {
-    label: 'Numbered list',
+    label: t('Numbered list'),
     icon: ListOrdered,
     active: 'orderedList',
     run: () => editor.value!.chain().focus().toggleOrderedList().run(),
   },
   {
-    label: 'Checklist',
+    label: t('Checklist'),
     icon: ListChecks,
     active: 'taskList',
     run: () => editor.value!.chain().focus().toggleTaskList().run(),
   },
   {
-    label: 'Quote',
+    label: t('Quote'),
     icon: Quote,
     active: 'blockquote',
     run: () => editor.value!.chain().focus().toggleBlockquote().run(),
   },
   {
-    label: 'Code block',
+    label: t('Code block'),
     icon: Code,
     active: 'codeBlock',
     run: () => editor.value!.chain().focus().toggleCodeBlock().run(),
   },
   {
-    label: 'Link',
+    label: t('Link'),
     icon: Link2,
     active: 'link',
     run: () => {
@@ -186,7 +187,7 @@ const tools = [
       v-if="editable && editor"
       class="flex flex-wrap items-center gap-px border-b px-1 py-0.5"
       role="toolbar"
-      :aria-label="`${label} formatting`"
+      :aria-label="t('{name} formatting', { name: label })"
     >
       <UiButton
         v-for="tool in tools"
@@ -205,11 +206,11 @@ const tools = [
           v-model="linking"
           autofocus
           class="h-7"
-          placeholder="https://… (empty removes the link)"
-          aria-label="Link address"
+          :placeholder="t('https://… (empty removes the link)')"
+          :aria-label="t('Link address')"
           @keydown.esc.stop.prevent="linking = null"
         />
-        <UiButton type="submit" size="sm">Apply</UiButton>
+        <UiButton type="submit" size="sm">{{ t('Apply') }}</UiButton>
       </form>
     </div>
     <EditorContent

@@ -32,7 +32,24 @@ export function useProjectActions() {
 
   return {
     create: useMutation({
-      mutationFn: (v: z.output<typeof projectSchema> & { workspaceId: string; template?: string }) => {
+      mutationFn: (
+        v: z.output<typeof projectSchema> & { workspaceId: string; template?: string; customTemplate?: string },
+      ) => {
+        // A saved template already belongs to one workspace, so it is not passed again.
+        if (v.customTemplate)
+          return unwrap(
+            db.rpc('create_project_from_custom_template', {
+              p_template: v.customTemplate,
+              p_name: v.name,
+              p_key: v.key,
+              p_description: v.description,
+              p_icon: v.icon,
+              p_color: v.color,
+              p_visibility: v.visibility,
+              p_start_date: v.startDate ?? undefined,
+              p_due_date: v.dueDate ?? undefined,
+            }),
+          )
         const args = {
           p_workspace: v.workspaceId,
           p_name: v.name,

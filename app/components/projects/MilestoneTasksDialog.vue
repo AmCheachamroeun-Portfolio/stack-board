@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Milestone } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { taskKey } from '#shared/utils/tasks'
 import { useMilestoneActions } from '~/features/projects/milestones'
 import { useProjectContext } from '~/features/projects/context'
@@ -57,12 +58,12 @@ async function save() {
   <UiDialog
     :open="true"
     wide
-    :title="`Tasks in ${milestone.name}`"
-    description="A task can be under one milestone at a time."
+    :title="t('Tasks in {name}', { name: milestone.name })"
+    :description="t('A task can be under one milestone at a time.')"
     @update:open="emit('close')"
   >
     <div class="flex flex-col gap-2">
-      <UiInput v-model="text" type="search" placeholder="Find a task by title or key" aria-label="Find a task" />
+      <UiInput v-model="text" type="search" :placeholder="t('Find a task by title or key')" :aria-label="t('Find a task')" />
       <ul class="max-h-[45vh] overflow-y-auto">
         <li v-for="task in matches.slice(0, SHOWN)" :key="task.id" class="border-b last:border-b-0">
           <label class="flex min-h-9 cursor-pointer items-center gap-2 px-1 text-xs">
@@ -76,23 +77,23 @@ async function save() {
               task.title
             }}</span>
             <span v-if="elsewhere(task.milestone_id)" class="max-w-32 shrink-0 truncate text-subtle"
-              >in {{ elsewhere(task.milestone_id) }}</span
+              >{{ t('in {milestone}', { milestone: elsewhere(task.milestone_id) ?? '' }) }}</span
             >
           </label>
         </li>
       </ul>
-      <p v-if="!matches.length" class="text-xs text-subtle">No task matches.</p>
+      <p v-if="!matches.length" class="text-xs text-subtle">{{ t('No task matches.') }}</p>
       <p v-else-if="matches.length > SHOWN" class="text-xs text-subtle">
-        Showing {{ SHOWN }} of {{ matches.length }}. Search to find the others.
+        {{ t('Showing {shown} of {total}. Search to find the others.', { shown: SHOWN, total: matches.length }) }}
       </p>
     </div>
     <template #footer>
       <span class="mr-auto self-center text-xs text-subtle" role="status"
-        >{{ changes.add.length }} to add, {{ changes.remove.length }} to remove</span
+        >{{ t('{add} to add, {remove} to remove', { add: changes.add.length, remove: changes.remove.length }) }}</span
       >
-      <UiButton variant="ghost" @click="emit('close')">Cancel</UiButton>
+      <UiButton variant="ghost" @click="emit('close')">{{ t('Cancel') }}</UiButton>
       <UiButton variant="primary" :disabled="!changes.total" :loading="actions.assign.isPending.value" @click="save"
-        >Save</UiButton
+        >{{ t('Save') }}</UiButton
       >
     </template>
   </UiDialog>

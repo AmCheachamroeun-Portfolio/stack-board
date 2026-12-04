@@ -1,6 +1,9 @@
+import { t } from './i18n'
 import { PRIORITIES, TASK_TYPES, type Priority } from '../constants'
+import type { ProjectFields } from '../types/fields'
 import type { Board, Milestone, TaskCard } from '../types/models'
 import { DUE_GROUPS, dueState } from './dates'
+import { byField, fieldMatcher, NO_FIELDS } from './fields'
 import { byPosition } from './ordering'
 
 export const taskKey = (projectKey: string, number: number) => `${projectKey}-${String(number).padStart(3, '0')}`
@@ -30,6 +33,8 @@ export interface TaskFilters {
   /** A milestone id, or 'none' for tasks under no milestone. */
   milestone: string | null
   hideCompleted: boolean
+  /** Custom field choices, each written as `fieldId=choice`. */
+  fields: string[]
 }
 
 export const emptyFilters = (): TaskFilters => ({
@@ -41,6 +46,7 @@ export const emptyFilters = (): TaskFilters => ({
   sprint: null,
   milestone: null,
   hideCompleted: false,
+  fields: [],
 })
 
 export const countFilters = (f: TaskFilters) =>
@@ -50,12 +56,20 @@ export const countFilters = (f: TaskFilters) =>
   f.labels.length +
   (f.sprint ? 1 : 0) +
   (f.milestone ? 1 : 0) +
-  (f.hideCompleted ? 1 : 0)
+  (f.hideCompleted ? 1 : 0) +
+  f.fields.length
 
-export function filterTasks(tasks: TaskCard[], filters: TaskFilters, projectKey: string) {
+export function filterTasks(
+  tasks: TaskCard[],
+  filters: TaskFilters,
+  projectKey: string,
+  fields: ProjectFields = NO_FIELDS,
+) {
   const text = filters.text.trim().toLowerCase()
+  const byFields = fieldMatcher(filters.fields, fields)
   return tasks.filter(
     (task) =>
+      byFields(task.id) &&
       (!text ||
         task.title.toLowerCase().includes(text) ||
         taskKey(projectKey, task.number).toLowerCase().includes(text)) &&
@@ -73,7 +87,9 @@ export function filterTasks(tasks: TaskCard[], filters: TaskFilters, projectKey:
   )
 }
 
-export type SortKey = 'manual' | 'priority' | 'due' | 'created' | 'title' | 'milestone'
+export type BaseSortKey = 'manual' | 'priority' | 'due' | 'created' | 'title' | 'milestone'
+/** `field:<id>` orders by a custom field. */
+export type SortKey = BaseSortKey | `field:${string}`
 export type GroupKey = 'status' | 'priority' | 'assignee' | 'type' | 'due' | 'milestone' | 'none'
 
 /** Nearest target date first, undated after them, then by name. */
@@ -88,9 +104,20 @@ export function milestoneRank(list: Milestone[]) {
   return (task: Pick<TaskCard, 'milestone_id'>) => rank.get(task.milestone_id ?? '') ?? list.length
 }
 
-export function sortTasks(tasks: TaskCard[], sort: SortKey, milestones: Milestone[] = []) {
+export function sortTasks(
+  tasks: TaskCard[],
+  sort: SortKey,
+  milestones: Milestone[] = [],
+  fields: ProjectFields = NO_FIELDS,
+) {
+  if (sort.startsWith('field:')) {
+    const field = fields.fields.find((f) => `field:${f.id}` === sort)
+    if (!field) return [...tasks].sort(byPosition)
+    const compareField = byField(field, fields)
+    return [...tasks].sort((a, b) => compareField(a, b) || byPosition(a, b))
+  }
   const rank = milestoneRank(milestones)
-  const compare: Record<SortKey, (a: TaskCard, b: TaskCard) => number> = {
+  const compare: Record<BaseSortKey, (a: TaskCard, b: TaskCard) => number> = {
     manual: byPosition,
     priority: (a, b) => priorityRank(b.priority) - priorityRank(a.priority) || byPosition(a, b),
     due: (a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') || byPosition(a, b),
@@ -98,7 +125,7 @@ export function sortTasks(tasks: TaskCard[], sort: SortKey, milestones: Mileston
     title: (a, b) => a.title.localeCompare(b.title),
     milestone: (a, b) => rank(a) - rank(b) || byPosition(a, b),
   }
-  return [...tasks].sort(compare[sort])
+  return [...tasks].sort(compare[sort as BaseSortKey])
 }
 
 export interface TaskGroup {
@@ -121,13 +148,13 @@ export function groupTasks(
     case 'status':
       return board.columns.map((c) => make(c.id, c.name, (t) => t.column_id === c.id))
     case 'priority':
-      return PRIORITIES.map((p) => make(p.value, p.label, (t) => t.priority === p.value))
+      return PRIORITIES.map((p) => make(p.value, t(p.label), (task) => task.priority === p.value))
     case 'type':
-      return TASK_TYPES.map((x) => make(x.value, x.label, (t) => t.type === x.value))
+      return TASK_TYPES.map((x) => make(x.value, t(x.label), (task) => task.type === x.value))
     case 'assignee':
       return [
         ...board.members.map((m) => make(m.user_id, m.full_name, (t) => t.assignee_ids.includes(m.user_id))),
-        make('unassigned', 'Unassigned', (t) => !t.assignee_ids.length),
+        make('unassigned', t('Unassigned'), (task) => !task.assignee_ids.length),
       ]
     case 'milestone':
       return [
@@ -135,12 +162,12 @@ export function groupTasks(
           // An archived milestone is listed only while tasks are still under it.
           .filter((m) => !m.archived_at || tasks.some((t) => t.milestone_id === m.id))
           .map((m) => make(m.id, m.name, (t) => t.milestone_id === m.id)),
-        make('none', 'No milestone', (t) => !t.milestone_id),
+        make('none', t('No milestone'), (task) => !task.milestone_id),
       ]
     case 'due':
-      return DUE_GROUPS.map((g) => make(g.state, g.label, (t) => dueState(t) === g.state))
+      return DUE_GROUPS.map((g) => make(g.state, t(g.label), (task) => dueState(task) === g.state))
     default:
-      return [{ id: 'all', label: 'All tasks', tasks }]
+      return [{ id: 'all', label: t('All tasks'), tasks }]
   }
 }
 

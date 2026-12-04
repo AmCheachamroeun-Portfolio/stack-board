@@ -3,7 +3,13 @@
 Last run: 4 December 2026 (Milestone A round, starting from commit `56e3e93`), in a Linux cloud workspace. Nothing
 from this round is committed, deployed or applied to a hosted database.
 
-## Results
+## Continuation from `cdf35eb`
+
+Static source review only. No app, browser, database, test suite, linter, type checker, production build or benchmark
+was run for this round. The results below describe the earlier Milestone A source. See the
+[current status](knowledge-base/Roadmap/Current%20Status.md) and [manual checklist](MANUAL_TASKS.md).
+
+## Historical results
 
 | Check                        | Result                                                                 | Environment                                      |
 | ---------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------ |

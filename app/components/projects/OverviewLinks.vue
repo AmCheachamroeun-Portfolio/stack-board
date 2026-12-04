@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
 import { Github } from '~/utils/brandIcons'
 import { LINK_KINDS, linkReference, parseGitHubUrl, type LinkKind } from '#shared/utils/github'
 import { taskKey } from '#shared/utils/tasks'
@@ -15,7 +16,7 @@ const rows = computed(() =>
     const task = board.value.tasks.find((t) => t.id === link.task_id)
     return {
       link,
-      kind: LINK_KINDS[link.kind as LinkKind],
+      kind: t(LINK_KINDS[link.kind as LinkKind]),
       // Only an address that still reads as GitHub is ever made clickable.
       href: parseGitHubUrl(link.url)?.url,
       name: link.title || linkReference(link),
@@ -31,7 +32,7 @@ const rows = computed(() =>
     class="rounded-xl bg-surface p-3 shadow-card sm:p-4"
     aria-labelledby="overview-links-heading"
   >
-    <h2 id="overview-links-heading" class="font-semibold">Recent GitHub links</h2>
+    <h2 id="overview-links-heading" class="font-semibold">{{ t('Recent GitHub links') }}</h2>
     <ul class="mt-2 flex flex-col gap-2">
       <li v-for="row in rows" :key="row.link.id" class="flex items-start gap-1.5 text-xs">
         <Github class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -48,7 +49,7 @@ const rows = computed(() =>
           <span class="text-[0.6875rem] text-subtle"
             >{{ row.kind
             }}<template v-if="row.task">
-              on
+              {{ t('on') }}
               <NuxtLink :to="{ query: { ...route.query, task: row.link.task_id } }" class="hover:underline">{{
                 row.task
               }}</NuxtLink></template

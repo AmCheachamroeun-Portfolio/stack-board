@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
+
 const props = defineProps<{
   items: { id: string; label: string }[]
   command: (item: { id: string; label: string }) => void
@@ -28,7 +30,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="glass-float w-56 rounded-lg p-1 text-[0.8125rem]" role="listbox" aria-label="Mention someone">
+  <div class="glass-float w-56 rounded-lg p-1 text-[0.8125rem]" role="listbox" :aria-label="t('Mention someone')">
     <button
       v-for="(item, at) in items"
       :key="item.id"
@@ -41,6 +43,6 @@ defineExpose({
     >
       {{ item.label }}
     </button>
-    <p v-if="!items.length" class="px-2 py-1 text-xs text-subtle">No one with access matches.</p>
+    <p v-if="!items.length" class="px-2 py-1 text-xs text-subtle">{{ t('No one with access matches.') }}</p>
   </div>
 </template>

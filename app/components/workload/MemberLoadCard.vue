@@ -1,9 +1,18 @@
 <script setup lang="ts">
-import { Check, ChevronDown, Gauge, Minus, SlidersHorizontal, TriangleAlert } from '@lucide/vue'
+import { ArrowDownToLine, Check, ChevronDown, Gauge, Minus, SlidersHorizontal, TriangleAlert } from '@lucide/vue'
 import { format, parseISO } from 'date-fns'
 import { formatDate } from '#shared/utils/dates'
 import { taskKey } from '#shared/utils/tasks'
-import { daysOver, hoursText, LOAD_STATUS, loadReasons, type LoadStatus, type MemberLoad } from '#shared/utils/workload'
+import { t, msg, tp } from '#shared/utils/i18n'
+import {
+  daysOver,
+  hoursText,
+  isUnderAllocated,
+  LOAD_STATUS,
+  loadReasons,
+  type LoadStatus,
+  type MemberLoad,
+} from '#shared/utils/workload'
 import type { Workload } from '#shared/types/workload'
 import type { RouteLocationRaw } from 'vue-router'
 
@@ -31,6 +40,7 @@ const filled = (planned: number, capacity: number) =>
   capacity ? Math.min(100, (planned / capacity) * 100) : planned ? 100 : 0
 const free = computed(() => props.load.capacity - props.load.planned)
 const reasons = computed(() => loadReasons(props.load, props.project, props.mode))
+const under = computed(() => isUnderAllocated(props.load))
 // The period can add up while single days or weeks do not, so those are named next to the total.
 const busy = computed(() => daysOver(props.load, props.mode))
 
@@ -46,24 +56,24 @@ const projectName = (id: string) => props.projects.find((p) => p.id === id)?.nam
 
 const counts = computed(() =>
   [
-    `${props.load.open} open`,
-    props.load.overdue ? `${props.load.overdue} overdue` : '',
-    props.load.upcoming ? `${props.load.upcoming} due within 7 days` : '',
-    props.load.unestimated ? `${props.load.unestimated} without estimate` : '',
+    t('{count} open', { count: props.load.open }),
+    props.load.overdue ? t('{count} overdue', { count: props.load.overdue }) : '',
+    props.load.upcoming ? t('{count} due within 7 days', { count: props.load.upcoming }) : '',
+    props.load.unestimated ? t('{count} without estimate', { count: props.load.unestimated }) : '',
   ]
     .filter(Boolean)
     .join(' · '),
 )
 const figures = computed(() => [
-  ['Open tasks', String(props.load.open)],
-  ['In progress', String(props.load.inProgress)],
-  ['Completed in period', String(props.load.completed)],
-  ['Estimated, their share', hoursText(props.load.estimated)],
-  ['Remaining, their share', hoursText(props.load.remaining)],
-  ['Logged in period', hoursText(props.load.tracked)],
-  ['No due date, not placed', hoursText(props.load.undated)],
-  ['Falls outside period', hoursText(props.load.outside)],
-  ['Past their estimate', `${props.load.overEstimate} ${props.load.overEstimate === 1 ? 'task' : 'tasks'}`],
+  [t('Open tasks'), String(props.load.open)],
+  [t('In progress'), String(props.load.inProgress)],
+  [t('Completed in period'), String(props.load.completed)],
+  [t('Estimated, their share'), hoursText(props.load.estimated)],
+  [t('Remaining, their share'), hoursText(props.load.remaining)],
+  [t('Logged in period'), hoursText(props.load.tracked)],
+  [t('No due date, not placed'), hoursText(props.load.undated)],
+  [t('Falls outside period'), hoursText(props.load.outside)],
+  [t('Past their estimate'), tp(props.load.overEstimate, '{count} task', '{count} tasks')],
 ])
 const detailsId = useId()
 /** Time logged on the whole task, by anyone, next to its whole estimate. */
@@ -71,8 +81,8 @@ function logged(task: MemberLoad['items'][number]['task']) {
   if (!task.tracked_seconds) return ''
   const spent = hoursText(task.tracked_seconds / 3600)
   return task.estimate_hours === null
-    ? `${spent} logged`
-    : `${spent} logged of ${hoursText(Number(task.estimate_hours))}`
+    ? t('{hours} logged', { hours: spent })
+    : t('{hours} logged of {estimate}', { hours: spent, estimate: hoursText(Number(task.estimate_hours)) })
 }
 </script>
 
@@ -86,29 +96,43 @@ function logged(task: MemberLoad['items'][number]['task']) {
         :class="STYLE[load.status].chip"
         :data-status="load.status"
         ><component :is="STYLE[load.status].icon" class="size-3" aria-hidden="true" />{{
-          LOAD_STATUS[load.status]
+          t(LOAD_STATUS[load.status])
         }}</span
+      >
+      <span
+        v-if="under"
+        class="flex items-center gap-1 rounded-sm border px-1.5 text-[0.6875rem] font-medium text-muted"
+        data-under
+        ><ArrowDownToLine class="size-3" aria-hidden="true" />{{ t('Under-allocated') }}</span
       >
       <div class="ml-auto flex items-center gap-1">
         <UiButton
           v-if="adjustable"
           variant="ghost"
           size="icon-sm"
-          :aria-label="`Adjust ${load.member.full_name}`"
+          :aria-label="t('Adjust {name}', { name: load.member.full_name })"
           @click="$emit('adjust')"
           ><SlidersHorizontal
         /></UiButton>
         <UiButton variant="ghost" size="sm" :aria-expanded="open" :aria-controls="detailsId" @click="$emit('toggle')"
-          >Details<ChevronDown :class="open && 'rotate-180'"
+          >{{ t('Details') }}<ChevronDown :class="open && 'rotate-180'"
         /></UiButton>
       </div>
     </header>
     <p class="mt-2 text-xs text-muted tabular-nums">
-      <span class="font-semibold text-foreground">{{ hoursText(load.planned) }}</span> planned of
-      {{ hoursText(load.capacity) }} available ·
-      <span :class="free < -0.005 ? 'font-semibold text-destructive' : ''">{{
-        free < -0.005 ? `${hoursText(-free)} over` : `${hoursText(Math.max(free, 0))} free`
-      }}</span>
+      <TransText :source="msg('{planned} planned of {capacity} available · {balance}')">
+        <template #planned>
+          <span class="font-semibold text-foreground">{{ hoursText(load.planned) }}</span>
+        </template>
+        <template #capacity>{{ hoursText(load.capacity) }}</template>
+        <template #balance>
+          <span :class="free < -0.005 ? 'font-semibold text-destructive' : ''">{{
+            free < -0.005
+              ? t('{hours} over', { hours: hoursText(-free) })
+              : t('{hours} free', { hours: hoursText(Math.max(free, 0)) })
+          }}</span>
+        </template>
+      </TransText>
       <template v-if="busy.count">
         · <span class="font-semibold text-destructive">{{ busy.text }}</span></template
       >
@@ -125,7 +149,11 @@ function logged(task: MemberLoad['items'][number]['task']) {
     <ul
       v-if="load.buckets.length"
       class="mt-2 grid grid-cols-[repeat(auto-fill,minmax(5.25rem,1fr))] gap-1"
-      :aria-label="`${load.member.full_name}, planned against available by ${mode}`"
+      :aria-label="
+        mode === 'day'
+          ? t('{name}, planned against available by day', { name: load.member.full_name })
+          : t('{name}, planned against available by week', { name: load.member.full_name })
+      "
     >
       <li
         v-for="b in load.buckets"
@@ -139,9 +167,9 @@ function logged(task: MemberLoad['items'][number]['task']) {
           class="block text-[0.6875rem] tabular-nums"
           :class="b.status === 'over' ? 'font-semibold text-destructive' : ''"
         >
-          <template v-if="!b.capacity && !b.planned">Off</template>
+          <template v-if="!b.capacity && !b.planned">{{ t('Off') }}</template>
           <template v-else>{{ hoursText(b.planned) }} / {{ hoursText(b.capacity) }}</template>
-          <span v-if="b.status === 'over'" class="sr-only"> over capacity</span>
+          <span v-if="b.status === 'over'" class="sr-only"> {{ t('over capacity') }}</span>
         </span>
         <span class="mt-0.5 block h-1 overflow-hidden rounded-full bg-border" aria-hidden="true"
           ><span
@@ -154,7 +182,7 @@ function logged(task: MemberLoad['items'][number]['task']) {
 
     <div v-if="open" :id="detailsId" class="mt-3 border-t pt-3">
       <template v-if="reasons.length">
-        <h4 class="text-xs font-semibold">{{ load.status === 'over' ? 'Why they are over' : 'Worth knowing' }}</h4>
+        <h4 class="text-xs font-semibold">{{ load.status === 'over' ? t('Why they are over') : t('Worth knowing') }}</h4>
         <ul class="mt-1 list-disc pl-4 text-xs text-muted">
           <li v-for="r in reasons" :key="r">{{ r }}</li>
         </ul>
@@ -165,8 +193,8 @@ function logged(task: MemberLoad['items'][number]['task']) {
           <dd class="text-xs font-medium tabular-nums">{{ value }}</dd>
         </div>
       </dl>
-      <p v-if="!load.items.length" class="mt-3 text-xs text-subtle">No open task is assigned to them.</p>
-      <ul v-else class="mt-3 flex flex-col divide-y" aria-label="Their open tasks">
+      <p v-if="!load.items.length" class="mt-3 text-xs text-subtle">{{ t('No open task is assigned to them.') }}</p>
+      <ul v-else class="mt-3 flex flex-col divide-y" :aria-label="t('Their open tasks')">
         <li
           v-for="item in load.items.slice(0, SHOWN)"
           :key="item.task.id"
@@ -183,19 +211,30 @@ function logged(task: MemberLoad['items'][number]['task']) {
             v-if="item.task.due_date"
             class="tabular-nums"
             :class="item.overdue ? 'text-destructive' : 'text-subtle'"
-            >{{ item.overdue ? 'Overdue ' : 'Due ' }}{{ formatDate(item.task.due_date, dateStyle) }}</span
+            >{{
+              item.overdue
+                ? t('Overdue {date}', { date: formatDate(item.task.due_date, dateStyle) })
+                : t('Due {date}', { date: formatDate(item.task.due_date, dateStyle) })
+            }}</span
           >
-          <span v-else class="text-subtle">No due date</span>
-          <span v-if="item.assignees > 1" class="text-subtle">shared by {{ item.assignees }}</span>
+          <span v-else class="text-subtle">{{ t('No due date') }}</span>
+          <span v-if="item.assignees > 1" class="text-subtle">{{ t('shared by {count}', { count: item.assignees }) }}</span>
           <span v-if="logged(item.task)" class="text-subtle tabular-nums">{{ logged(item.task) }}</span>
-          <span v-if="item.overEstimate" class="text-warning">past estimate</span>
+          <span v-if="item.overEstimate" class="text-warning">{{ t('past estimate') }}</span>
           <span class="w-24 text-right font-medium tabular-nums">{{
-            item.remaining === null ? 'No estimate' : `${hoursText(item.planned)} of ${hoursText(item.remaining)}`
+            item.remaining === null
+              ? t('No estimate')
+              : t('{planned} of {remaining}', { planned: hoursText(item.planned), remaining: hoursText(item.remaining) })
           }}</span>
         </li>
       </ul>
       <p v-if="load.items.length > SHOWN" class="mt-1 text-xs text-subtle">
-        Showing {{ SHOWN }} of {{ load.items.length }} tasks. The figures above include all of them.
+        {{
+          t('Showing {shown} of {total} tasks. The figures above include all of them.', {
+            shown: SHOWN,
+            total: load.items.length,
+          })
+        }}
       </p>
     </div>
   </article>

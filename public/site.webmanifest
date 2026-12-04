@@ -1,9 +1,21 @@
 {
+  "id": "/",
   "name": "StackBoard",
   "short_name": "StackBoard",
+  "description": "A calm, real-time project management workspace.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f4f2ee",
   "theme_color": "#1f7a69",
-  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My Tasks", "url": "/my-tasks" },
+    { "name": "Inbox", "url": "/inbox" }
+  ]
 }

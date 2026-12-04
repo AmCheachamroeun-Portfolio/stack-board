@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CheckSquare, Ellipsis, ListTree, MessageSquare, OctagonAlert, Paperclip } from '@lucide/vue'
 import type { TaskCard } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 import { useTaskActions } from '~/features/tasks/actions'
@@ -52,8 +53,8 @@ function onKey(event: KeyboardEvent) {
         <span
           v-if="task.blocked_by"
           class="inline-flex items-center gap-0.5 text-warning"
-          :title="`Blocked by ${task.blocked_by} open task(s)`"
-          ><OctagonAlert class="size-3" aria-hidden="true" />Blocked</span
+          :title="t('Blocked by {count} open task(s)', { count: task.blocked_by })"
+          ><OctagonAlert class="size-3" aria-hidden="true" />{{ t('Blocked') }}</span
         >
         <span class="ml-auto" @click.stop>
           <ActionMenu :items="menu" align="end">
@@ -61,7 +62,7 @@ function onKey(event: KeyboardEvent) {
               variant="ghost"
               size="icon-sm"
               class="-my-1 -mr-1 size-5 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 max-md:opacity-100"
-              :aria-label="`Actions for ${key}`"
+              :aria-label="t('Actions for {name}', { name: key })"
               ><Ellipsis
             /></UiButton>
           </ActionMenu>
@@ -73,12 +74,13 @@ function onKey(event: KeyboardEvent) {
       <ul
         v-if="labels.length"
         class="mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5 text-[0.6875rem] text-muted"
-        aria-label="Labels"
+        :aria-label="t('Labels')"
       >
         <li v-for="label in labels" :key="label.id" class="flex items-center gap-1">
           <span class="size-1.5 rounded-full" :style="{ background: colorVar(label.color) }" />{{ label.name }}
         </li>
       </ul>
+      <FieldChips :task-id="task.id" class="mt-1.5" />
       <div v-if="progress" class="mt-2 flex items-center gap-1.5 text-[0.6875rem] text-muted">
         <ListTree class="size-3 shrink-0" aria-hidden="true" />
         <span class="h-1 flex-1 overflow-hidden rounded-full bg-active" aria-hidden="true"
@@ -87,7 +89,7 @@ function onKey(event: KeyboardEvent) {
             :style="{ width: `${(progress.done / progress.total) * 100}%` }"
         /></span>
         <span class="tabular-nums"
-          >{{ progress.done }}/{{ progress.total }}<span class="sr-only"> subtasks done</span></span
+          >{{ progress.done }}/{{ progress.total }}<span class="sr-only"> {{ t('subtasks done') }}</span></span
         >
       </div>
       <div class="mt-2 flex min-h-5 items-center gap-2.5 text-[0.6875rem] text-muted">
@@ -95,21 +97,21 @@ function onKey(event: KeyboardEvent) {
         <DueChip v-if="task.due_date" :due="task.due_date" :completed-at="task.completed_at" />
         <span v-if="task.checklist_total" class="inline-flex items-center gap-0.5 tabular-nums"
           ><CheckSquare class="size-3" aria-hidden="true" />{{ task.checklist_done }}/{{ task.checklist_total
-          }}<span class="sr-only"> checklist items done</span></span
+          }}<span class="sr-only"> {{ t('checklist items done') }}</span></span
         >
         <span v-if="task.comment_count" class="inline-flex items-center gap-0.5 tabular-nums"
           ><MessageSquare class="size-3" aria-hidden="true" />{{ task.comment_count
-          }}<span class="sr-only"> comments</span></span
+          }}<span class="sr-only"> {{ t('comments') }}</span></span
         >
         <span v-if="task.attachment_count" class="inline-flex items-center gap-0.5 tabular-nums"
           ><Paperclip class="size-3" aria-hidden="true" />{{ task.attachment_count
-          }}<span class="sr-only"> attachments</span></span
+          }}<span class="sr-only"> {{ t('attachments') }}</span></span
         >
         <span class="ml-auto flex items-center gap-1.5">
           <span
             v-if="task.story_points !== null"
             class="rounded-sm bg-active px-1 font-medium tabular-nums"
-            :title="`${task.story_points} story points`"
+            :title="t('{count} story points', { count: task.story_points })"
             >{{ task.story_points }}</span
           >
           <AvatarStack :ids="task.assignee_ids" :members="board.members" :online="online" />

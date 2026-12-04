@@ -16,6 +16,7 @@ import { useMutation } from '@tanstack/vue-query'
 import { VueDraggable, type DraggableEvent } from 'vue-draggable-plus'
 import { CATEGORY_LABELS, COLORS, type ColumnCategory } from '#shared/constants'
 import type { Column, ColumnPatch, TaskCard as TaskCardModel } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { neighbourTarget } from '#shared/utils/ordering'
 import { useProjectContext } from '~/features/projects/context'
 import { useBoardCache } from '~/features/tasks/board'
@@ -49,16 +50,44 @@ function sync() {
   }
   missed = false
   order.value = [...board.value.columns]
-  lanes.value = Object.fromEntries(
-    board.value.columns.map((c) => [c.id, visible.value.filter((t) => t.column_id === c.id)]),
+  const grouped: Record<string, TaskCardModel[]> = Object.fromEntries(
+    order.value.map((column) => [column.id, []]),
   )
+  for (const task of visible.value) grouped[task.column_id]?.push(task)
+  lanes.value = grouped
 }
 watch([visible, () => board.value.columns], sync, { immediate: true })
 watch(dragging, (value) => {
   if (!value && missed) sync()
 })
 
-const total = (columnId: string) => board.value.tasks.filter((t) => t.column_id === columnId).length
+const totals = computed(() => {
+  const counts = new Map<string, number>()
+  for (const task of board.value.tasks) counts.set(task.column_id, (counts.get(task.column_id) ?? 0) + 1)
+  return counts
+})
+const total = (columnId: string) => totals.value.get(columnId) ?? 0
+
+/*
+ * A long column draws its first cards only; the rest follow on request. What is drawn is always the
+ * start of the lane, so the drag library's indexes still match the model.
+ */
+const PAGE = 60
+const limits = ref<Record<string, number>>({})
+// The card just dragged stays drawn, even when it lands further down than the column reaches.
+const landed = ref<string | null>(null)
+const drawn = computed(() =>
+  Object.fromEntries(
+    Object.entries(lanes.value).map(([columnId, lane]) => {
+      const kept = landed.value ? lane.findIndex((task) => task.id === landed.value) + 1 : 0
+      const limit = Math.max(limits.value[columnId] ?? PAGE, kept)
+      return [columnId, lane.length > limit ? lane.slice(0, limit) : lane]
+    }),
+  ),
+)
+const waiting = (columnId: string) => (lanes.value[columnId]?.length ?? 0) - (drawn.value[columnId]?.length ?? 0)
+const showMore = (columnId: string) => (limits.value[columnId] = (drawn.value[columnId]?.length ?? 0) + PAGE)
+const showAll = (columnId: string) => (limits.value[columnId] = Number.MAX_SAFE_INTEGER)
 
 // Nothing is written while dragging; one mutation is sent on release.
 function drop(event: DraggableEvent) {
@@ -66,6 +95,7 @@ function drop(event: DraggableEvent) {
   const id = (event.item as HTMLElement).dataset.id
   const to = (event.to as HTMLElement).dataset.column
   const from = (event.from as HTMLElement).dataset.column
+  landed.value = id ?? null
   // newDraggableIndex/oldDraggableIndex count only `.task-item` elements, skipping the footer that holds "+ Add task".
   if (!id || !to || (to === from && event.newDraggableIndex === event.oldDraggableIndex)) return sync()
   const beforeId = manual.value ? (lanes.value[to]?.[(event.newDraggableIndex ?? 0) + 1]?.id ?? null) : null
@@ -136,7 +166,7 @@ function addColumn() {
 function columnMenu(column: Column): MenuItem[] {
   const ids = board.value.columns.map((c) => c.id)
   const collapse: MenuItem = {
-    label: 'Collapse column',
+    label: t('Collapse column'),
     icon: ChevronsRightLeft,
     onSelect: () => ui.toggleColumn(column.id),
   }
@@ -144,14 +174,14 @@ function columnMenu(column: Column): MenuItem[] {
   const move = (step: -1 | 1) => columns.mutate({ id: column.id, before: neighbourTarget(ids, column.id, step) })
   return [
     {
-      label: 'Rename',
+      label: t('Rename'),
       icon: Pencil,
       onSelect: () => {
         renaming.value = { id: column.id, name: column.name }
       },
     },
     {
-      label: 'Colour',
+      label: t('Colour'),
       icon: Palette,
       children: COLORS.map((color) => ({
         label: color[0]!.toUpperCase() + color.slice(1),
@@ -161,16 +191,16 @@ function columnMenu(column: Column): MenuItem[] {
       })),
     },
     {
-      label: 'Category',
+      label: t('Category'),
       icon: Shapes,
       children: (Object.keys(CATEGORY_LABELS) as ColumnCategory[]).map((category) => ({
-        label: CATEGORY_LABELS[category],
+        label: t(CATEGORY_LABELS[category]),
         checked: column.category === category,
         onSelect: () => columns.mutate({ id: column.id, patch: { category } }),
       })),
     },
     {
-      label: 'Work-in-progress limit',
+      label: t('Work-in-progress limit'),
       icon: Gauge,
       onSelect: () => {
         limit.value = { id: column.id, value: String(column.wip_limit ?? '') }
@@ -178,10 +208,10 @@ function columnMenu(column: Column): MenuItem[] {
     },
     { separator: true },
     collapse,
-    { label: 'Move left', icon: ArrowLeft, disabled: ids[0] === column.id, onSelect: () => move(-1) },
-    { label: 'Move right', icon: ArrowRight, disabled: ids.at(-1) === column.id, onSelect: () => move(1) },
+    { label: t('Move left'), icon: ArrowLeft, disabled: ids[0] === column.id, onSelect: () => move(-1) },
+    { label: t('Move right'), icon: ArrowRight, disabled: ids.at(-1) === column.id, onSelect: () => move(1) },
     { separator: true },
-    { label: 'Delete column', icon: Trash2, danger: true, disabled: ids.length < 2, onSelect: () => askRemove(column) },
+    { label: t('Delete column'), icon: Trash2, danger: true, disabled: ids.length < 2, onSelect: () => askRemove(column) },
   ]
 }
 </script>
@@ -204,7 +234,7 @@ function columnMenu(column: Column): MenuItem[] {
         v-for="column in order"
         :key="column.id"
         :data-column-id="column.id"
-        :aria-label="`${column.name} column`"
+        :aria-label="t('{name} column', { name: column.name })"
         class="flex min-h-0 shrink-0 snap-start flex-col rounded-xl bg-sunken/70"
         :class="ui.collapsedColumns.includes(column.id) ? 'w-10' : 'w-68 max-sm:w-[82vw]'"
       >
@@ -212,7 +242,7 @@ function columnMenu(column: Column): MenuItem[] {
           v-if="ui.collapsedColumns.includes(column.id)"
           type="button"
           class="column-handle flex h-full flex-col items-center gap-2 py-2.5"
-          :aria-label="`Expand ${column.name}`"
+          :aria-label="t('Expand {name}', { name: column.name })"
           @click="ui.toggleColumn(column.id)"
         >
           <ChevronsLeftRight class="size-3.5 text-subtle" />
@@ -236,7 +266,7 @@ function columnMenu(column: Column): MenuItem[] {
                 autofocus
                 class="h-6"
                 maxlength="40"
-                aria-label="Column name"
+                :aria-label="t('Column name')"
                 @blur="saveName"
                 @keydown.esc="renaming = null"
               />
@@ -255,13 +285,13 @@ function columnMenu(column: Column): MenuItem[] {
                   ? 'font-semibold text-destructive'
                   : 'text-subtle'
               "
-              :title="column.wip_limit ? `Limit ${column.wip_limit}` : 'Tasks'"
+              :title="column.wip_limit ? t('Limit {limit}', { limit: column.wip_limit }) : t('Tasks')"
             >
               {{ total(column.id) }}<template v-if="column.wip_limit">/{{ column.wip_limit }}</template>
-              <span v-if="column.wip_limit && total(column.id) > column.wip_limit"> over limit</span>
+              <span v-if="column.wip_limit && total(column.id) > column.wip_limit"> {{ t('over limit') }}</span>
             </span>
             <ActionMenu :items="columnMenu(column)" align="end"
-              ><UiButton variant="ghost" size="icon-sm" class="ml-auto" :aria-label="`${column.name} column options`"
+              ><UiButton variant="ghost" size="icon-sm" class="ml-auto" :aria-label="t('{name} column options', { name: column.name })"
                 ><Ellipsis /></UiButton
             ></ActionMenu>
           </header>
@@ -290,14 +320,20 @@ function columnMenu(column: Column): MenuItem[] {
               @start="dragging = true"
               @end="drop"
             >
-              <div v-for="task in lanes[column.id]" :key="task.id" :data-id="task.id" class="task-item rounded-lg">
+              <div v-for="task in drawn[column.id]" :key="task.id" :data-id="task.id" class="task-item rounded-lg">
                 <TaskCard :task="task" />
               </div>
               <div v-for="id in [column.id]" :key="`${id}-footer`" class="shrink-0">
                 <p v-if="!lanes[column.id]?.length && total(column.id)" class="px-2 py-1 text-xs text-subtle">
-                  {{ total(column.id) }} hidden by filters
+                  {{ t('{count} hidden by filters', { count: total(column.id) }) }}
                 </p>
-                <div v-if="board.can_edit" class="mt-1.5"><QuickAdd :column-id="column.id" /></div>
+                <UiButton v-if="waiting(column.id)" variant="ghost" size="sm" class="mt-1.5 w-full" @click="showMore(column.id)">
+                  {{ t('Show {count} more', { count: Math.min(PAGE, waiting(column.id)) }) }}
+                </UiButton>
+                <!-- A new task goes to the end of the column, so the whole column is shown to keep it in sight. -->
+                <div v-if="board.can_edit" class="mt-1.5">
+                  <QuickAdd :column-id="column.id" @added="showAll(column.id)" />
+                </div>
               </div>
             </VueDraggable>
           </div>
@@ -309,38 +345,40 @@ function columnMenu(column: Column): MenuItem[] {
         <UiInput
           v-model="adding"
           autofocus
-          placeholder="Column name"
+          :placeholder="t('Column name')"
           maxlength="40"
-          aria-label="New column name"
+          :aria-label="t('New column name')"
           @blur="addColumn"
           @keydown.esc="adding = null"
         />
       </form>
-      <UiButton v-else variant="ghost" class="w-full justify-start" @click="adding = ''"><Plus />Add column</UiButton>
+      <UiButton v-else variant="ghost" class="w-full justify-start" @click="adding = ''"><Plus />{{ t('Add column') }}</UiButton>
     </div>
 
     <UiDialog
       :open="!!limit"
-      title="Work-in-progress limit"
-      description="The column is flagged when it holds more tasks than this. Leave empty for no limit."
+      :title="t('Work-in-progress limit')"
+      :description="t('The column is flagged when it holds more tasks than this. Leave empty for no limit.')"
       @update:open="limit = null"
     >
       <form id="wip" @submit.prevent="saveLimit">
-        <UiInput v-if="limit" v-model="limit.value" type="number" min="1" max="999" aria-label="Limit" />
+        <UiInput v-if="limit" v-model="limit.value" type="number" min="1" max="999" :aria-label="t('Limit')" />
       </form>
-      <template #footer><UiButton type="submit" form="wip" variant="primary">Save</UiButton></template>
+      <template #footer><UiButton type="submit" form="wip" variant="primary">{{ t('Save') }}</UiButton></template>
     </UiDialog>
     <UiDialog
       :open="!!removing"
-      :title="`Delete “${removing?.column.name}”?`"
+      :title="t('Delete “{name}”?', { name: removing?.column.name ?? '' })"
       :description="
         removing && total(removing.column.id)
-          ? `Its ${total(removing.column.id)} task(s), including archived ones, move to the column you choose.`
-          : 'This column has no active tasks.'
+          ? t('Its {count} task(s), including archived ones, move to the column you choose.', {
+              count: total(removing.column.id),
+            })
+          : t('This column has no active tasks.')
       "
       @update:open="removing = null"
     >
-      <UiField v-if="removing" v-slot="{ id }" label="Move tasks to">
+      <UiField v-if="removing" v-slot="{ id }" :label="t('Move tasks to')">
         <UiSelect :id="id" v-model="removing.target"
           ><option v-for="c in board.columns.filter((x) => x.id !== removing!.column.id)" :key="c.id" :value="c.id">
             {{ c.name }}
@@ -348,8 +386,8 @@ function columnMenu(column: Column): MenuItem[] {
         >
       </UiField>
       <template #footer
-        ><UiButton variant="ghost" @click="removing = null">Cancel</UiButton
-        ><UiButton variant="destructive" @click="confirmRemove">Delete column</UiButton></template
+        ><UiButton variant="ghost" @click="removing = null">{{ t('Cancel') }}</UiButton
+        ><UiButton variant="destructive" @click="confirmRemove">{{ t('Delete column') }}</UiButton></template
       >
     </UiDialog>
   </div>

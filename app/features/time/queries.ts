@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useIntervalFn } from '@vueuse/core'
-import type { ActiveTimer, MyTimeEntry, ProjectTime, TaskTime } from '#shared/types/time'
-import { elapsedSeconds } from '#shared/utils/time'
+import type { ActiveTimer, MyTimeEntry, MyTimeReport, ProjectTime, TaskTime } from '#shared/types/time'
+import { elapsedSeconds, totalByDay, totalByProject } from '#shared/utils/time'
 import { queryKeys } from '~/features/queryKeys'
 import { useWorkspace } from '~/features/workspaces/queries'
 
@@ -119,12 +119,23 @@ export function useMyTime(from: Ref<string>, to: Ref<string>) {
   const { id } = useWorkspace()
   return useQuery({
     queryKey: queryKeys.time.mine(id, from, to),
-    queryFn: async () =>
-      (await unwrap(
-        db.rpc('get_my_time', { p_workspace: id.value!, p_from: from.value, p_to: to.value }),
-      )) as unknown as MyTimeEntry[],
+    queryFn: async (): Promise<MyTimeReport> => {
+      const args = { p_workspace: id.value!, p_from: from.value, p_to: to.value }
+      const { data, error } = await db.rpc('get_my_time_report', { ...args })
+      if (!error) return data as unknown as MyTimeReport
+      if (error.code !== 'PGRST202') throw error
+      const entries = (await unwrap(db.rpc('get_my_time', { ...args }))) as unknown as MyTimeEntry[]
+      const running = entries.find((entry) => entry.duration_seconds === null)
+      return {
+        entries,
+        entry_count: null,
+        running_day: running?.work_date ?? null,
+        running_id: running?.id ?? null,
+        days: totalByDay(entries),
+        projects: totalByProject(entries),
+      }
+    },
     enabled: () => !!id.value,
-    placeholderData: (previous) => previous,
     staleTime: 30_000,
   })
 }
@@ -137,7 +148,7 @@ export function useProjectTime(projectId: Ref<string>, from: Ref<string | null>)
       (await unwrap(
         db.rpc('get_project_time', { p_project: projectId.value, p_from: from.value ?? undefined }),
       )) as unknown as ProjectTime,
-    placeholderData: (previous) => previous,
+    placeholderData: (previous, query) => (query?.queryKey[2] === projectId.value ? previous : undefined),
     staleTime: 30_000,
   })
 }

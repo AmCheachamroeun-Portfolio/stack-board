@@ -1,10 +1,18 @@
 import type { H3Event } from 'h3'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '#shared/types/database.types'
-import type { Notification } from '#shared/types/models'
+import { translatorFor } from '#shared/utils/i18n'
 import { describeNotification, notificationPath } from '#shared/utils/notifications'
 
 type Admin = SupabaseClient<Database>
+
+/** The result of a job that may not exist yet. Only the error code is logged, never any data. */
+export async function optionalJob<T>(name: string, job: PromiseLike<{ data: T; error: { code?: string } | null }>) {
+  const { data, error } = await job
+  if (!error) return data
+  if (error.code !== 'PGRST202') console.error(`Scheduled job ${name} failed with code ${error.code ?? 'unknown'}`)
+  return null
+}
 
 /** Removes storage objects whose database rows are already gone. Safe to run repeatedly. */
 export async function drainStorageQueue(admin: Admin, limit = 500) {
@@ -43,29 +51,26 @@ export async function sendDigests(event: H3Event, admin: Admin) {
   if (error) throw error
   let sent = 0
   for (const { user_id } of opted ?? []) {
-    const { data: pending } = await admin
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user_id)
-      .is('read_at', null)
-      .is('emailed_at', null)
-      .gte('created_at', new Date(Date.now() - 48 * 3_600_000).toISOString())
-      .order('created_at', { ascending: false })
-      .limit(20)
-    if (!pending?.length) continue
-    const { data: profile } = await admin.from('profiles').select('email').eq('id', user_id).single()
+    const { data: items, error: digestError } = await admin.rpc('get_pending_notification_digest', { p_user: user_id })
+    if (digestError?.code === 'PGRST202') return sent
+    if (digestError || !items?.length) continue
+    const [{ data: profile }, { data: prefs }] = await Promise.all([
+      admin.from('profiles').select('email').eq('id', user_id).single(),
+      admin.from('user_preferences').select('locale').eq('user_id', user_id).maybeSingle(),
+    ])
     if (!profile) continue
-    const items = pending as Notification[]
+    const translate = await translatorFor(prefs?.locale === 'km' ? 'km' : 'en')
+    const subject = items.length === 1 ? 'StackBoard: {count} unread notification' : 'StackBoard: {count} unread notifications'
     const ok = await sendEmail(event, {
       to: profile.email,
-      subject: `StackBoard: ${items.length} unread notification${items.length === 1 ? '' : 's'}`,
-      heading: 'While you were away',
+      subject: translate(subject, { count: items.length }),
+      heading: translate('While you were away'),
       lines: items.map((n) => {
-        const d = describeNotification(n)
+        const d = describeNotification(n, translate)
         return d.detail ? `${d.headline}: ${d.detail}` : d.headline
       }),
       action: {
-        label: 'Open your inbox',
+        label: translate('Open your inbox'),
         url: `${base}${items.length === 1 ? notificationPath(items[0]!) : '/inbox'}`,
       },
       idempotencyKey: `digest-${user_id}-${items[0]!.id}`,

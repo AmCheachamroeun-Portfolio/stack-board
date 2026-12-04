@@ -1,5 +1,7 @@
 import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '../constants'
 import type { Board } from '../types/models'
+import type { MyTimeEntry } from '../types/time'
+import { t } from './i18n'
 import { byTargetDate, taskKey } from './tasks'
 
 export const MAX_IMPORT_ROWS = 200
@@ -47,7 +49,7 @@ export function parseCsv(input: string) {
       endRow()
     } else field += char
   }
-  if (quoted) throw new Error('A quoted value is never closed. Check the file for a stray quotation mark.')
+  if (quoted) throw new Error(t('A quoted value is never closed. Check the file for a stray quotation mark.'))
   endRow()
   return rows
 }
@@ -68,6 +70,25 @@ const HEADERS = [
   'Completed at',
   'Milestone',
 ]
+
+/** One row per finished entry. A running clock has no duration yet and is left out. */
+export function exportTime(entries: MyTimeEntry[]) {
+  return toCsv([
+    ['Date', 'Project', 'Task', 'Title', 'Minutes', 'Hours', 'Source', 'Note'],
+    ...entries
+      .filter((entry) => entry.duration_seconds !== null)
+      .map((entry) => [
+        entry.work_date,
+        entry.project_name,
+        taskKey(entry.project_key, entry.task_number),
+        entry.task_title,
+        Math.round(entry.duration_seconds! / 60),
+        Math.round(entry.duration_seconds! / 36) / 100,
+        entry.source,
+        entry.description,
+      ]),
+  ])
+}
 
 export function exportTasks(board: Board) {
   const names = <T extends { id: string; name: string }>(list: T[]) => new Map(list.map((x) => [x.id, x.name]))
@@ -156,10 +177,10 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
   })
   const ignored = header.filter((name, i) => !fields[i] && name.trim()).map((name) => name.trim())
   const fail = (message: string): ImportPreview => ({ rows: [], errors: [message], ignored })
-  if (!fields.includes('title')) return fail('The first line must name the columns, including “Title”.')
-  if (!body.length) return fail('The file has no tasks.')
+  if (!fields.includes('title')) return fail(t('The first line must name the columns, including “Title”.'))
+  if (!body.length) return fail(t('The file has no tasks.'))
   if (body.length > MAX_IMPORT_ROWS)
-    return fail(`Import up to ${MAX_IMPORT_ROWS} tasks at a time. This file has ${body.length}.`)
+    return fail(t('Import up to {max} tasks at a time. This file has {count}.', { max: MAX_IMPORT_ROWS, count: body.length }))
 
   const byName = <T extends { name: string; id: string }>(list: T[]) =>
     new Map(list.map((x) => [x.name.toLowerCase(), x.id]))
@@ -176,16 +197,16 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
       // Undo the export's formula guard.
       return value.startsWith("'") && FORMULA.test(value.slice(1)) ? value.slice(1) : value
     }
-    const wrong = (message: string) => errors.push(`Row ${line}: ${message}`)
+    const wrong = (message: string) => errors.push(t('Row {line}: {problem}', { line, problem: message }))
     const row: ImportRow = { title: get('title') }
-    if (!row.title) wrong('the title is empty.')
-    else if (row.title.length > 200) wrong('the title is longer than 200 characters.')
+    if (!row.title) wrong(t('the title is empty.'))
+    else if (row.title.length > 200) wrong(t('the title is longer than 200 characters.'))
     const status = get('status')
-    if (status && !(row.column_id = columns.get(status.toLowerCase()))) wrong(`there is no column named “${status}”.`)
+    if (status && !(row.column_id = columns.get(status.toLowerCase()))) wrong(t('there is no column named “{name}”.', { name: status }))
     const priority = get('priority')
-    if (priority && !(row.priority = match(PRIORITIES, priority))) wrong(`“${priority}” is not a priority.`)
+    if (priority && !(row.priority = match(PRIORITIES, priority))) wrong(t('“{value}” is not a priority.', { value: priority }))
     const type = get('type')
-    if (type && !(row.type = match(TASK_TYPES, type))) wrong(`“${type}” is not a task type.`)
+    if (type && !(row.type = match(TASK_TYPES, type))) wrong(t('“{value}” is not a task type.', { value: type }))
     for (const [field, key] of [
       ['start', 'start_date'],
       ['due', 'due_date'],
@@ -193,24 +214,24 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
       const value = get(field)
       if (!value) continue
       if (isDate(value)) row[key] = value
-      else wrong(`“${value}” is not a date written as YYYY-MM-DD.`)
+      else wrong(t('“{value}” is not a date written as YYYY-MM-DD.', { value }))
     }
-    if (row.start_date && row.due_date && row.due_date < row.start_date) wrong('the due date is before the start date.')
+    if (row.start_date && row.due_date && row.due_date < row.start_date) wrong(t('the due date is before the start date.'))
     const points = get('points')
     if (points) {
       if (/^\d+$/.test(points) && Number(points) <= 100) row.story_points = Number(points)
-      else wrong('story points must be a whole number from 0 to 100.')
+      else wrong(t('story points must be a whole number from 0 to 100.'))
     }
     const estimate = get('estimate')
     if (estimate) {
       if (/^\d+(\.\d{1,2})?$/.test(estimate) && Number(estimate) < 100_000) row.estimate_hours = Number(estimate)
-      else wrong('the estimate must be a number of hours.')
+      else wrong(t('the estimate must be a number of hours.'))
     }
     const wanted = get('labels')
       .split(';')
       .map((x) => x.trim())
       .filter(Boolean)
-    const ids = wanted.map((name) => labels.get(name.toLowerCase()) ?? wrong(`there is no label named “${name}”.`))
+    const ids = wanted.map((name) => labels.get(name.toLowerCase()) ?? wrong(t('there is no label named “{name}”.', { name })))
     if (ids.length) row.label_ids = ids.filter((id): id is string => typeof id === 'string')
     const goal = get('milestone')
     if (goal) {
@@ -219,8 +240,8 @@ export function readImport(text: string, board: Pick<Board, 'columns' | 'labels'
       const usable = named.filter((m) => !m.archived_at)
       const found = usable.find((m) => !m.completed_at) ?? usable[0]
       if (found) row.milestone_id = found.id
-      else if (named.length) wrong(`the milestone “${goal}” is archived.`)
-      else wrong(`there is no milestone named “${goal}”.`)
+      else if (named.length) wrong(t('the milestone “{name}” is archived.', { name: goal }))
+      else wrong(t('there is no milestone named “{name}”.', { name: goal }))
     }
     return row
   })

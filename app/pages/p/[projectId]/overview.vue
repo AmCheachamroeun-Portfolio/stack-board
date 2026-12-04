@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t, msg, tp } from '#shared/utils/i18n'
 import { Github } from '~/utils/brandIcons'
 import { CATEGORY_LABELS, PROJECT_HEALTH, ROLE_LABELS, type ProjectHealth } from '#shared/constants'
 import { formatDate, formatDateTime, toDateKey } from '#shared/utils/dates'
@@ -37,10 +38,10 @@ const canSetHealth = computed(() => board.value.can_manage && !project.value.arc
 const editingHealth = ref(false)
 
 const figures = computed(() => [
-  { label: 'Not completed', value: totals.value.active },
-  { label: 'Overdue', value: totals.value.overdue },
-  { label: `Due within ${UPCOMING_DAYS} days`, value: totals.value.upcoming },
-  { label: 'Completed', value: totals.value.completed },
+  { label: t('Not completed'), value: totals.value.active },
+  { label: t('Overdue'), value: totals.value.overdue },
+  { label: t('Due within {count} days', { count: UPCOMING_DAYS }), value: totals.value.upcoming },
+  { label: t('Completed'), value: totals.value.completed },
 ])
 
 const milestones = computed(() => {
@@ -67,19 +68,19 @@ const timeMissing = computed(() => (time.error.value as { code?: string } | null
 
 const running = useRunningTimers(projectId)
 const timers = computed(() =>
-  (running.data.value ?? []).map((t) => ({
-    id: t.id,
-    who: person(t.user_id)?.full_name ?? 'Someone',
-    task: board.value.tasks.find((x) => x.id === t.task_id),
-    started: t.started_at,
+  (running.data.value ?? []).map((timer) => ({
+    id: timer.id,
+    who: person(timer.user_id)?.full_name ?? t('Someone'),
+    task: board.value.tasks.find((x) => x.id === timer.task_id),
+    started: timer.started_at,
   })),
 )
 /** Time against the tasks that carry an estimate, so the two figures describe the same work. */
 const compared = computed(() => {
-  const t = time.data.value
-  if (!t || !Number(t.estimated_hours)) return null
-  const spent = t.spent_on_estimated
-  const planned = Number(t.estimated_hours) * 3600
+  const data = time.data.value
+  if (!data || !Number(data.estimated_hours)) return null
+  const spent = data.spent_on_estimated
+  const planned = Number(data.estimated_hours) * 3600
   return { spent, planned, percent: Math.round((spent / planned) * 100) }
 })
 
@@ -89,8 +90,8 @@ const statuses = computed(() =>
   board.value.columns.map((c) => ({
     id: c.id,
     name: c.name,
-    category: CATEGORY_LABELS[c.category],
-    count: board.value.tasks.filter((t) => t.column_id === c.id && !t.archived_at).length,
+    category: t(CATEGORY_LABELS[c.category]),
+    count: board.value.tasks.filter((task) => task.column_id === c.id && !task.archived_at).length,
   })),
 )
 
@@ -103,59 +104,67 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
       <div class="flex min-w-0 flex-col gap-3">
         <section :class="card" aria-labelledby="health-heading">
           <header class="flex flex-wrap items-center gap-2">
-            <h2 id="health-heading" class="font-semibold">Status</h2>
-            <span class="text-xs text-subtle">Set by a person</span>
+            <h2 id="health-heading" class="font-semibold">{{ t('Status') }}</h2>
+            <span class="text-xs text-subtle">{{ t('Set by a person') }}</span>
             <UiButton v-if="healthAvailable && canSetHealth" size="sm" class="ml-auto" @click="editingHealth = true">{{
-              health ? 'Update status' : 'Set status'
+              health ? t('Update status') : t('Set status')
             }}</UiButton>
           </header>
           <p v-if="!healthAvailable" class="mt-2 text-xs text-muted">
-            This database needs the project status update before a status can be recorded.
+            {{ t('This database needs the project status update before a status can be recorded.') }}
           </p>
           <template v-else-if="health">
             <p class="mt-2">
               <span class="rounded-md px-2 py-0.5 text-xs font-semibold" :class="TONE[health.value]" data-health>{{
-                health.label
+                t(health.label)
               }}</span>
             </p>
             <p v-if="project.health_note" class="mt-2 text-[0.8125rem] whitespace-pre-line wrap-anywhere">
               {{ project.health_note }}
             </p>
             <p v-if="project.health_updated_at" class="mt-2 text-xs text-subtle">
-              Updated {{ formatDateTime(project.health_updated_at, dateStyle, timeFormat) }} by
-              {{ person(project.health_updated_by)?.full_name ?? 'a former member' }}
+              {{
+                t('Updated {date} by {name}', {
+                  date: formatDateTime(project.health_updated_at, dateStyle, timeFormat),
+                  name: person(project.health_updated_by)?.full_name ?? t('a former member'),
+                })
+              }}
             </p>
           </template>
           <p v-else class="mt-2 text-xs text-muted">
-            No status has been set.
-            <template v-if="!canSetHealth">A project manager can set one.</template>
+            {{ t('No status has been set.') }}
+            <template v-if="!canSetHealth">{{ t('A project manager can set one.') }}</template>
           </p>
         </section>
 
         <section :class="card" aria-labelledby="progress-heading">
           <header class="flex flex-wrap items-center gap-2">
-            <h2 id="progress-heading" class="font-semibold">Progress</h2>
-            <span class="text-xs text-subtle">Counted from tasks, including subtasks</span>
+            <h2 id="progress-heading" class="font-semibold">{{ t('Progress') }}</h2>
+            <span class="text-xs text-subtle">{{ t('Counted from tasks, including subtasks') }}</span>
             <NuxtLink :to="`/p/${projectId}/analytics`" class="ml-auto text-xs text-primary hover:underline"
-              >Analytics</NuxtLink
+              >{{ t('Analytics') }}</NuxtLink
             >
           </header>
-          <p v-if="totals.percent === null" class="mt-2 text-xs text-muted">This project has no tasks yet.</p>
+          <p v-if="totals.percent === null" class="mt-2 text-xs text-muted">{{ t('This project has no tasks yet.') }}</p>
           <template v-else>
             <p class="mt-2 text-xs text-muted">
               <span class="text-xl font-semibold tracking-tight text-foreground tabular-nums"
                 >{{ totals.percent }}%</span
               >
-              {{ totals.completed }} of {{ totals.total }} {{ totals.total === 1 ? 'task' : 'tasks' }} completed
+              {{
+                tp(totals.total, '{done} of {count} task completed', '{done} of {count} tasks completed', {
+                  done: totals.completed,
+                })
+              }}
             </p>
-            <ProgressBar class="mt-2" :value="totals.percent" label="Project progress" />
+            <ProgressBar class="mt-2" :value="totals.percent" :label="t('Project progress')" />
             <dl class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div v-for="f in figures" :key="f.label" class="rounded-lg bg-active px-2.5 py-2">
                 <dt class="text-[0.6875rem] text-muted">{{ f.label }}</dt>
                 <dd class="text-base font-semibold tabular-nums">{{ f.value }}</dd>
               </div>
             </dl>
-            <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Tasks by column">
+            <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" :aria-label="t('Tasks by column')">
               <li v-for="s in statuses" :key="s.id" :title="s.category">
                 {{ s.name }} <span class="font-medium text-foreground tabular-nums">{{ s.count }}</span>
               </li>
@@ -167,15 +176,15 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
 
         <section v-if="board.milestones" :class="card" aria-labelledby="overview-milestones-heading">
           <header class="flex flex-wrap items-center gap-2">
-            <h2 id="overview-milestones-heading" class="font-semibold">Milestones</h2>
+            <h2 id="overview-milestones-heading" class="font-semibold">{{ t('Milestones') }}</h2>
             <span v-if="board.milestones.length" class="text-xs text-subtle tabular-nums"
-              >{{ milestones.length }} open · {{ completedMilestones }} completed</span
+              >{{ t('{open} open · {completed} completed', { open: milestones.length, completed: completedMilestones }) }}</span
             >
             <NuxtLink :to="`/p/${projectId}/milestones`" class="ml-auto text-xs text-primary hover:underline"
-              >All milestones</NuxtLink
+              >{{ t('All milestones') }}</NuxtLink
             >
           </header>
-          <p v-if="!milestones.length" class="mt-2 text-xs text-muted">No open milestones.</p>
+          <p v-if="!milestones.length" class="mt-2 text-xs text-muted">{{ t('No open milestones.') }}</p>
           <ul v-else class="mt-2 flex flex-col gap-3">
             <li v-for="row in milestones.slice(0, MILESTONES_SHOWN)" :key="row.milestone.id">
               <div class="flex flex-wrap items-baseline gap-x-2">
@@ -186,50 +195,56 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
                 >
                 <span class="text-xs" :class="row.state === 'late' ? 'text-destructive' : 'text-subtle'">{{
                   row.milestone.target_date
-                    ? `${row.state === 'late' ? `${MILESTONE_STATES.late}: ` : ''}${formatDate(row.milestone.target_date, dateStyle)}`
-                    : MILESTONE_STATES.undated
+                    ? `${row.state === 'late' ? `${t(MILESTONE_STATES.late)}: ` : ''}${formatDate(row.milestone.target_date, dateStyle)}`
+                    : t(MILESTONE_STATES.undated)
                 }}</span>
               </div>
               <ProgressBar
                 v-if="row.progress.percent !== null"
                 class="mt-1"
                 :value="row.progress.percent"
-                :label="`${row.milestone.name} progress`"
+                :label="t('{name} progress', { name: row.milestone.name })"
               />
               <p class="mt-1 text-xs text-muted">{{ progressText(row.progress) }}</p>
             </li>
           </ul>
           <p v-if="milestones.length > MILESTONES_SHOWN" class="mt-2 text-xs text-subtle">
-            {{ milestones.length - MILESTONES_SHOWN }} more on the milestones page.
+            {{ t('{count} more on the milestones page.', { count: milestones.length - MILESTONES_SHOWN }) }}
           </p>
         </section>
 
         <section v-if="project.sprints_enabled" :class="card" aria-labelledby="overview-sprint-heading">
           <header class="flex flex-wrap items-center gap-2">
-            <h2 id="overview-sprint-heading" class="font-semibold">Active sprint</h2>
+            <h2 id="overview-sprint-heading" class="font-semibold">{{ t('Active sprint') }}</h2>
             <NuxtLink :to="`/p/${projectId}/backlog`" class="ml-auto text-xs text-primary hover:underline"
-              >Backlog</NuxtLink
+              >{{ t('Backlog') }}</NuxtLink
             >
           </header>
-          <p v-if="!sprint || !sprintFigures" class="mt-2 text-xs text-muted">No sprint is running.</p>
+          <p v-if="!sprint || !sprintFigures" class="mt-2 text-xs text-muted">{{ t('No sprint is running.') }}</p>
           <template v-else>
             <div class="mt-2 flex flex-wrap items-baseline gap-x-2">
               <span class="font-medium wrap-anywhere">{{ sprint.name }}</span>
               <span v-if="sprint.end_date" class="text-xs" :class="sprintLate ? 'text-destructive' : 'text-subtle'"
-                >{{ sprintLate ? 'Was due to end' : 'Ends' }} {{ formatDate(sprint.end_date, dateStyle) }}</span
+                >{{
+                  sprintLate
+                    ? t('Was due to end {date}', { date: formatDate(sprint.end_date, dateStyle) })
+                    : t('Ends {date}', { date: formatDate(sprint.end_date, dateStyle) })
+                }}</span
               >
             </div>
             <ProgressBar
               v-if="sprintFigures.percent !== null"
               class="mt-1"
               :value="sprintFigures.percent"
-              :label="`${sprint.name} progress`"
+              :label="t('{name} progress', { name: sprint.name })"
             />
             <p class="mt-1 text-xs text-muted">
               {{
                 sprintFigures.total
-                  ? `${sprintFigures.completed} of ${sprintFigures.total} ${sprintFigures.total === 1 ? 'task' : 'tasks'} done`
-                  : 'No tasks in this sprint yet'
+                  ? tp(sprintFigures.total, '{done} of {count} task done', '{done} of {count} tasks done', {
+                      done: sprintFigures.completed,
+                    })
+                  : t('No tasks in this sprint yet')
               }}
             </p>
           </template>
@@ -237,60 +252,67 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
 
         <section :class="card" aria-labelledby="effort-heading">
           <header class="flex flex-wrap items-center gap-2">
-            <h2 id="effort-heading" class="font-semibold">Hours</h2>
+            <h2 id="effort-heading" class="font-semibold">{{ t('Hours') }}</h2>
             <NuxtLink :to="`/p/${projectId}/analytics`" class="ml-auto text-xs text-primary hover:underline"
-              >Time by person and task</NuxtLink
+              >{{ t('Time by person and task') }}</NuxtLink
             >
           </header>
           <dl class="mt-2 grid gap-2 sm:grid-cols-2">
             <div class="rounded-lg bg-active px-2.5 py-2">
-              <dt class="text-[0.6875rem] text-muted">Estimated</dt>
+              <dt class="text-[0.6875rem] text-muted">{{ t('Estimated') }}</dt>
               <dd class="text-base font-semibold tabular-nums">
-                {{ totals.estimated ? `${totals.estimatedHours}h` : 'No estimates' }}
+                {{ totals.estimated ? t('{count}h', { count: totals.estimatedHours }) : t('No estimates') }}
               </dd>
               <dd class="text-[0.6875rem] text-subtle">
                 <template v-if="totals.estimated"
-                  >From {{ totals.estimated }} {{ totals.estimated === 1 ? 'task' : 'tasks' }}.
+                  >{{ tp(totals.estimated, 'From {count} task.', 'From {count} tasks.') }}
                 </template>
-                <template v-if="totals.openWithoutEstimate"
-                  >{{ totals.openWithoutEstimate }} open
-                  {{ totals.openWithoutEstimate === 1 ? 'task has' : 'tasks have' }} none.</template
-                >
+                <template v-if="totals.openWithoutEstimate">{{
+                  tp(totals.openWithoutEstimate, '{count} open task has none.', '{count} open tasks have none.')
+                }}</template>
               </dd>
             </div>
             <div class="rounded-lg bg-active px-2.5 py-2">
-              <dt class="text-[0.6875rem] text-muted">Tracked</dt>
+              <dt class="text-[0.6875rem] text-muted">{{ t('Tracked') }}</dt>
               <dd class="text-base font-semibold tabular-nums">
                 <template v-if="time.data.value">{{ formatDuration(time.data.value.total_seconds) }}</template>
-                <template v-else-if="timeMissing">Not available</template>
+                <template v-else-if="timeMissing">{{ t('Not available') }}</template>
                 <button v-else-if="time.error.value" type="button" class="underline" @click="time.refetch()">
-                  Retry
+                  {{ t('Retry') }}
                 </button>
                 <UiSkeleton v-else class="h-6 w-16" />
               </dd>
               <dd class="text-[0.6875rem] text-subtle">
                 {{
                   timeMissing
-                    ? 'This database needs the time tracking update.'
-                    : 'All finished time entries. Running timers are not included.'
+                    ? t('This database needs the time tracking update.')
+                    : t('All finished time entries. Running timers are not included.')
                 }}
               </dd>
             </div>
           </dl>
           <p v-if="compared" class="mt-2 text-xs text-muted tabular-nums" data-compared>
-            On the tasks that have an estimate,
-            <span class="font-medium text-foreground">{{ formatDuration(compared.spent) }}</span> has been logged of
-            <span class="font-medium text-foreground">{{ formatDuration(compared.planned) }}</span> estimated ({{
-              compared.percent
-            }}%).
+            <TransText
+              :source="msg('On the tasks that have an estimate, {spent} has been logged of {planned} estimated ({percent}%).')"
+            >
+              <template #spent>
+                <span class="font-medium text-foreground">{{ formatDuration(compared.spent) }}</span>
+              </template>
+              <template #planned>
+                <span class="font-medium text-foreground">{{ formatDuration(compared.planned) }}</span>
+              </template>
+              <template #percent>{{ compared.percent }}</template>
+            </TransText>
           </p>
           <template v-if="timers.length">
-            <h3 class="mt-3 text-xs font-medium text-muted">Running now, not yet counted</h3>
-            <ul class="mt-1 flex flex-col gap-1" aria-label="Running timers">
-              <li v-for="t in timers" :key="t.id" class="text-xs text-muted wrap-anywhere">
-                <span class="font-medium text-foreground">{{ t.who }}</span>
-                <template v-if="t.task"> on {{ t.task.title }}</template>
-                <span class="text-subtle"> since {{ formatDateTime(t.started, dateStyle, timeFormat) }}</span>
+            <h3 class="mt-3 text-xs font-medium text-muted">{{ t('Running now, not yet counted') }}</h3>
+            <ul class="mt-1 flex flex-col gap-1" :aria-label="t('Running timers')">
+              <li v-for="item in timers" :key="item.id" class="text-xs text-muted wrap-anywhere">
+                <span class="font-medium text-foreground">{{ item.who }}</span>
+                <template v-if="item.task"> {{ t('on {title}', { title: item.task.title }) }}</template>
+                <span class="text-subtle">
+                  {{ t('since {date}', { date: formatDateTime(item.started, dateStyle, timeFormat) }) }}</span
+                >
               </li>
             </ul>
           </template>
@@ -300,20 +322,20 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
       <div class="flex min-w-0 flex-col gap-3">
         <section :class="card" aria-labelledby="details-heading">
           <header class="flex items-center gap-2">
-            <h2 id="details-heading" class="font-semibold">Details</h2>
+            <h2 id="details-heading" class="font-semibold">{{ t('Details') }}</h2>
             <NuxtLink
               v-if="board.can_manage"
               :to="`/p/${projectId}/settings`"
               class="ml-auto text-xs text-primary hover:underline"
-              >Settings</NuxtLink
+              >{{ t('Settings') }}</NuxtLink
             >
           </header>
           <p v-if="project.description" class="mt-2 text-xs whitespace-pre-line text-muted wrap-anywhere">
             {{ project.description }}
           </p>
-          <p v-else class="mt-2 text-xs text-subtle">No description.</p>
+          <p v-else class="mt-2 text-xs text-subtle">{{ t('No description.') }}</p>
           <dl class="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-xs">
-            <dt class="text-subtle">Owner</dt>
+            <dt class="text-subtle">{{ t('Owner') }}</dt>
             <dd class="flex items-center gap-1.5 wrap-anywhere">
               <template v-if="person(project.owner_id)"
                 ><UserAvatar
@@ -322,21 +344,21 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
                   :size="16"
                 />{{ person(project.owner_id)!.full_name }}</template
               >
-              <template v-else>Nobody</template>
+              <template v-else>{{ t('Nobody') }}</template>
             </dd>
-            <dt class="text-subtle">State</dt>
-            <dd>{{ project.archived_at ? 'Archived, read only' : 'Active' }}</dd>
-            <dt class="text-subtle">Starts</dt>
+            <dt class="text-subtle">{{ t('State') }}</dt>
+            <dd>{{ project.archived_at ? t('Archived, read only') : t('Active') }}</dd>
+            <dt class="text-subtle">{{ t('Starts') }}</dt>
             <dd class="tabular-nums">
-              {{ project.start_date ? formatDate(project.start_date, dateStyle) : 'Not set' }}
+              {{ project.start_date ? formatDate(project.start_date, dateStyle) : t('Not set') }}
             </dd>
-            <dt class="text-subtle">Target completion</dt>
-            <dd class="tabular-nums">{{ project.due_date ? formatDate(project.due_date, dateStyle) : 'Not set' }}</dd>
-            <dt class="text-subtle">Access</dt>
-            <dd>{{ project.visibility === 'restricted' ? 'Restricted' : 'Everyone in the workspace' }}</dd>
+            <dt class="text-subtle">{{ t('Target completion') }}</dt>
+            <dd class="tabular-nums">{{ project.due_date ? formatDate(project.due_date, dateStyle) : t('Not set') }}</dd>
+            <dt class="text-subtle">{{ t('Access') }}</dt>
+            <dd>{{ project.visibility === 'restricted' ? t('Restricted') : t('Everyone in the workspace') }}</dd>
           </dl>
           <template v-if="board.repositories?.length">
-            <h3 class="mt-3 text-xs font-medium text-muted">GitHub repositories</h3>
+            <h3 class="mt-3 text-xs font-medium text-muted">{{ t('GitHub repositories') }}</h3>
             <ul class="mt-1 flex flex-col gap-1">
               <li v-for="r in board.repositories" :key="r.id">
                 <a
@@ -359,29 +381,29 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
 
         <section :class="card" aria-labelledby="members-heading">
           <h2 id="members-heading" class="font-semibold">
-            Members <span class="text-xs font-normal text-subtle tabular-nums">{{ board.members.length }}</span>
+            {{ t('Members') }} <span class="text-xs font-normal text-subtle tabular-nums">{{ board.members.length }}</span>
           </h2>
           <ul class="mt-2 flex max-h-56 flex-col gap-1.5 overflow-y-auto">
             <li v-for="m in board.members" :key="m.user_id" class="flex items-center gap-2 text-xs">
               <UserAvatar :name="m.full_name" :path="m.avatar_path" :size="20" />
               <span class="min-w-0 flex-1 truncate">{{ m.full_name }}</span>
-              <span class="text-subtle">{{ ROLE_LABELS[m.role] }}</span>
+              <span class="text-subtle">{{ t(ROLE_LABELS[m.role]) }}</span>
             </li>
           </ul>
         </section>
 
         <section :class="card" aria-labelledby="overview-activity-heading">
-          <h2 id="overview-activity-heading" class="font-semibold">Recent activity</h2>
+          <h2 id="overview-activity-heading" class="font-semibold">{{ t('Recent activity') }}</h2>
           <p v-if="activity.error.value && !activity.data.value" class="mt-2 text-xs text-destructive" role="alert">
-            Activity could not be loaded.
-            <button type="button" class="underline" @click="activity.refetch()">Retry</button>
+            {{ t('Activity could not be loaded.') }}
+            <button type="button" class="underline" @click="activity.refetch()">{{ t('Retry') }}</button>
           </p>
           <UiSkeleton v-else-if="!activity.data.value" class="mt-2 h-24" />
-          <p v-else-if="!activity.data.value.length" class="mt-2 text-xs text-subtle">Nothing has happened yet.</p>
+          <p v-else-if="!activity.data.value.length" class="mt-2 text-xs text-subtle">{{ t('Nothing has happened yet.') }}</p>
           <ol v-else class="mt-2 flex flex-col gap-2">
             <li v-for="entry in activity.data.value" :key="entry.id" class="text-xs text-muted wrap-anywhere">
               <strong class="font-medium text-foreground">{{
-                person(entry.actor_id)?.full_name ?? 'Someone'
+                person(entry.actor_id)?.full_name ?? t('Someone')
               }}</strong>{{ ' ' }}
               <NuxtLink
                 v-if="entry.task_id"

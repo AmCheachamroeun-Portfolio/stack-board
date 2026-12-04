@@ -5,6 +5,7 @@ import { ChartNoAxesColumn } from '@lucide/vue'
 import { PRIORITIES, type Priority } from '#shared/constants'
 import type { Analytics, BurndownPoint } from '#shared/types/models'
 import { burndownSeries } from '#shared/utils/burndown'
+import { t } from '#shared/utils/i18n'
 import { percent } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 import { queryKeys } from '~/features/queryKeys'
@@ -54,16 +55,16 @@ const burndown = computed(() =>
 const figures = computed(() =>
   data.value
     ? [
-        { label: 'Tasks', value: data.value.total },
-        { label: 'Completed', value: data.value.completed },
-        { label: 'Completion', value: `${percent(data.value.completed, data.value.total)}%` },
-        { label: 'Overdue', value: data.value.overdue },
+        { label: t('Tasks'), value: data.value.total },
+        { label: t('Completed'), value: data.value.completed },
+        { label: t('Completion'), value: `${percent(data.value.completed, data.value.total)}%` },
+        { label: t('Overdue'), value: data.value.overdue },
       ]
     : [],
 )
 const byStatus = computed(() => data.value?.by_status.map((s) => ({ id: s.name, label: s.name, value: s.count })) ?? [])
 const byPriority = computed(() =>
-  PRIORITIES.map((p) => ({ id: p.value, label: p.label, value: data.value?.by_priority[p.value] ?? 0 })),
+  PRIORITIES.map((p) => ({ id: p.value, label: t(p.label), value: data.value?.by_priority[p.value] ?? 0 })),
 )
 const workload = computed(
   () =>
@@ -71,10 +72,10 @@ const workload = computed(
       id: w.user_id,
       label: w.full_name,
       value: w.open,
-      detail: board.value.project.sprints_enabled ? `${w.points} pts` : undefined,
+      detail: board.value.project.sprints_enabled ? t('{count} pts', { count: w.points }) : undefined,
     })) ?? [],
 )
-const weeks = computed(() => data.value?.trend.map((t) => format(parseISO(t.week), 'd MMM')) ?? [])
+const weeks = computed(() => data.value?.trend.map((week) => format(parseISO(week.week), 'd MMM')) ?? [])
 const card = 'rounded-xl bg-surface p-4 shadow-card'
 </script>
 
@@ -85,15 +86,15 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       v-else-if="!data"
       class="mx-auto grid max-w-5xl gap-3 lg:grid-cols-2"
       role="status"
-      aria-label="Loading analytics"
+      :aria-label="t('Loading analytics')"
     >
       <UiSkeleton v-for="n in 4" :key="n" class="h-56" />
     </div>
     <EmptyState
       v-else-if="!data.total"
       :icon="ChartNoAxesColumn"
-      title="Nothing to measure yet"
-      description="Figures appear as soon as this project has tasks."
+      :title="t('Nothing to measure yet')"
+      :description="t('Figures appear as soon as this project has tasks.')"
     />
     <div v-else class="mx-auto flex max-w-5xl flex-col gap-3">
       <dl class="flex flex-wrap gap-x-10 gap-y-2 px-1 py-1">
@@ -104,34 +105,34 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       </dl>
       <div class="grid gap-3 lg:grid-cols-2">
         <section :class="card">
-          <h2 class="mb-3 font-semibold">By status</h2>
-          <BarList label="Tasks by status" :rows="byStatus" />
+          <h2 class="mb-3 font-semibold">{{ t('By status') }}</h2>
+          <BarList :label="t('Tasks by status')" :rows="byStatus" />
         </section>
         <section :class="card">
-          <h2 class="mb-3 font-semibold">By priority</h2>
-          <BarList label="Tasks by priority" :rows="byPriority"
+          <h2 class="mb-3 font-semibold">{{ t('By priority') }}</h2>
+          <BarList :label="t('Tasks by priority')" :rows="byPriority"
             ><template #icon="{ row }"><PriorityIcon :priority="row.id as Priority" /></template
           ></BarList>
         </section>
         <section :class="card">
           <div class="mb-3 flex items-center gap-2">
-            <h2 class="font-semibold">Open work per person</h2>
+            <h2 class="font-semibold">{{ t('Open work per person') }}</h2>
             <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline"
-              >Plan capacity</NuxtLink
+              >{{ t('Plan capacity') }}</NuxtLink
             >
           </div>
-          <BarList v-if="workload.length" label="Open tasks per assignee" :rows="workload" />
-          <p v-else class="text-xs text-subtle">No open task has an assignee.</p>
+          <BarList v-if="workload.length" :label="t('Open tasks per assignee')" :rows="workload" />
+          <p v-else class="text-xs text-subtle">{{ t('No open task has an assignee.') }}</p>
         </section>
         <section :class="card">
-          <h2 class="mb-2 font-semibold">Last 8 weeks</h2>
+          <h2 class="mb-2 font-semibold">{{ t('Last 8 weeks') }}</h2>
           <LazyLineChart
-            unit="Week of"
-            summary="Tasks created and completed per week over the last eight weeks"
+            :unit="t('Week of')"
+            :summary="t('Tasks created and completed per week over the last eight weeks')"
             :labels="weeks"
             :series="[
-              { name: 'Completed', token: 'viz-1', values: data.trend.map((t) => t.completed) },
-              { name: 'Created', token: 'viz-2', values: data.trend.map((t) => t.created) },
+              { name: t('Completed'), token: 'viz-1', values: data.trend.map((week) => week.completed) },
+              { name: t('Created'), token: 'viz-2', values: data.trend.map((week) => week.created) },
             ]"
           />
         </section>
@@ -139,31 +140,35 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       <ProjectTime :class="card" />
       <section v-if="board.project.sprints_enabled" :class="card">
         <div class="mb-2 flex flex-wrap items-center gap-3">
-          <h2 class="font-semibold">Sprint burndown</h2>
+          <h2 class="font-semibold">{{ t('Sprint burndown') }}</h2>
           <UiSelect
             v-if="sprint"
             :model-value="sprint.id"
             class="ml-auto w-48"
-            aria-label="Sprint"
+            :aria-label="t('Sprint')"
             @update:model-value="picked = String($event)"
             ><option v-for="s in sprintChoices" :key="s.id" :value="s.id">{{ s.name }}</option></UiSelect
           >
         </div>
         <p v-if="!sprint" class="text-xs text-subtle">
-          Burndown is drawn from recorded history once a sprint has started.
+          {{ t('Burndown is drawn from recorded history once a sprint has started.') }}
         </p>
         <LazyLineChart
           v-else-if="burndown"
-          unit="Day"
-          :summary="`Remaining ${burndown.unit} in ${sprint.name}`"
+          :unit="t('Day')"
+          :summary="
+            burndown.unit === 'points'
+              ? t('Remaining points in {name}', { name: sprint.name })
+              : t('Remaining tasks in {name}', { name: sprint.name })
+          "
           :labels="burndown.labels"
           :series="[
-            { name: `Remaining ${burndown.unit}`, token: 'viz-1', values: burndown.remaining },
-            { name: 'Even pace', token: 'viz-ref', dashed: true, values: burndown.ideal },
+            { name: burndown.unit === 'points' ? t('Remaining points') : t('Remaining tasks'), token: 'viz-1', values: burndown.remaining },
+            { name: t('Even pace'), token: 'viz-ref', dashed: true, values: burndown.ideal },
           ]"
         />
         <UiSkeleton v-else-if="history.isLoading.value" class="h-52" />
-        <p v-else class="text-xs text-subtle">No history was recorded for this sprint.</p>
+        <p v-else class="text-xs text-subtle">{{ t('No history was recorded for this sprint.') }}</p>
       </section>
     </div>
   </div>

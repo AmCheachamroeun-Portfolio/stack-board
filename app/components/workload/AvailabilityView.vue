@@ -4,6 +4,7 @@ import { addMonths, eachDayOfInterval, endOfMonth, format, parseISO, startOfMont
 import { availabilitySchema, fieldErrors, holidaySchema } from '#shared/schemas'
 import type { AvailabilityException, Workload } from '#shared/types/workload'
 import { formatDate, toDateKey } from '#shared/utils/dates'
+import { t, msg } from '#shared/utils/i18n'
 import { dayFor, exceptionText, hoursText, type Day, type DayState } from '#shared/utils/workload'
 import { useCapacityActions } from '~/features/workload/queries'
 
@@ -33,21 +34,21 @@ const days = computed(() =>
 const step = (by: number) => emit('update:month', toDateKey(addMonths(first.value, by)))
 
 const STYLE: Record<DayState, { mark: string; name: string; cell: string }> = {
-  working: { mark: '', name: 'Working', cell: '' },
-  rest: { mark: '·', name: 'Not a working day', cell: 'bg-active text-subtle' },
-  holiday: { mark: 'H', name: 'Holiday', cell: 'bg-primary-soft font-semibold text-primary' },
-  leave: { mark: 'L', name: 'Leave', cell: 'bg-active font-semibold text-warning' },
-  unavailable: { mark: 'U', name: 'Unavailable', cell: 'bg-active font-semibold text-destructive' },
-  adjusted: { mark: 'A', name: 'Adjusted hours', cell: 'bg-active font-semibold text-foreground' },
+  working: { mark: '', name: msg('Working'), cell: '' },
+  rest: { mark: '·', name: msg('Not a working day'), cell: 'bg-active text-subtle' },
+  holiday: { mark: 'H', name: msg('Holiday'), cell: 'bg-primary-soft font-semibold text-primary' },
+  leave: { mark: 'L', name: msg('Leave'), cell: 'bg-active font-semibold text-warning' },
+  unavailable: { mark: 'U', name: msg('Unavailable'), cell: 'bg-active font-semibold text-destructive' },
+  adjusted: { mark: 'A', name: msg('Adjusted hours'), cell: 'bg-active font-semibold text-foreground' },
 }
 const LEGEND = (['holiday', 'leave', 'unavailable', 'adjusted', 'rest'] as const).map((state) => STYLE[state])
 
 const describe = (day: Day) =>
   day.state === 'holiday'
-    ? `Holiday: ${day.holiday}`
+    ? t('Holiday: {name}', { name: day.holiday ?? '' })
     : day.hours
-      ? `${STYLE[day.state].name}, ${hoursText(day.hours)}`
-      : STYLE[day.state].name
+      ? `${t(STYLE[day.state].name)}, ${hoursText(day.hours)}`
+      : t(STYLE[day.state].name)
 const shown = (day: Day) => (day.state === 'working' ? String(Math.round(day.hours * 10) / 10) : STYLE[day.state].mark)
 
 const rows = computed(() =>
@@ -96,37 +97,37 @@ async function addAway() {
 const span = (e: AvailabilityException) =>
   e.start_date === e.end_date
     ? formatDate(e.start_date, dateStyle.value)
-    : `${formatDate(e.start_date, dateStyle.value)} to ${formatDate(e.end_date, dateStyle.value)}`
+    : t('{from} to {to}', {
+        from: formatDate(e.start_date, dateStyle.value),
+        to: formatDate(e.end_date, dateStyle.value),
+      })
 </script>
 
 <template>
   <EmptyState
     v-if="!data.holidays"
     :icon="CalendarOff"
-    title="Team availability is not available yet"
-    description="This database needs the team availability update before holidays and time away can be planned."
+    :title="t('Team availability is not available yet')"
+    :description="t('This database needs the team availability update before holidays and time away can be planned.')"
   />
   <template v-else>
     <section class="rounded-xl bg-surface p-3 shadow-card sm:p-4" aria-labelledby="month-heading">
       <header class="flex flex-wrap items-center gap-1">
         <h2 id="month-heading" class="mr-auto font-semibold" aria-live="polite">{{ title }}</h2>
-        <UiButton variant="ghost" size="icon-sm" aria-label="Previous month" @click="step(-1)"
+        <UiButton variant="ghost" size="icon-sm" :aria-label="t('Previous month')" @click="step(-1)"
           ><ChevronLeft
         /></UiButton>
-        <UiButton variant="ghost" size="sm" @click="emit('update:month', today)">This month</UiButton>
-        <UiButton variant="ghost" size="icon-sm" aria-label="Next month" @click="step(1)"><ChevronRight /></UiButton>
+        <UiButton variant="ghost" size="sm" @click="emit('update:month', today)">{{ t('This month') }}</UiButton>
+        <UiButton variant="ghost" size="icon-sm" :aria-label="t('Next month')" @click="step(1)"><ChevronRight /></UiButton>
       </header>
-      <div class="mt-2 overflow-x-auto" role="region" :aria-label="`Availability in ${title}`" tabindex="0">
+      <div class="mt-2 overflow-x-auto" role="region" :aria-label="t('Availability in {period}', { period: title })" tabindex="0">
         <table class="w-full border-separate border-spacing-0.5 text-[0.6875rem] tabular-nums">
           <caption class="sr-only">
-            Hours each person is available on each day of
-            {{
-              title
-            }}
+            {{ t('Hours each person is available on each day of {period}', { period: title }) }}
           </caption>
           <thead>
             <tr>
-              <th scope="col" class="sticky left-0 z-10 bg-surface text-left font-medium">Person</th>
+              <th scope="col" class="sticky left-0 z-10 bg-surface text-left font-medium">{{ t('Person') }}</th>
               <th
                 v-for="d in days"
                 :key="d.key"
@@ -138,7 +139,7 @@ const span = (e: AvailabilityException) =>
                 <span class="block text-[0.625rem]" aria-hidden="true">{{ d.weekday }}</span>
                 <span aria-hidden="true">{{ d.number }}</span>
               </th>
-              <th scope="col" class="pl-1 text-right font-medium">Hours</th>
+              <th scope="col" class="pl-1 text-right font-medium">{{ t('Hours') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -166,13 +167,13 @@ const span = (e: AvailabilityException) =>
           </tbody>
         </table>
       </div>
-      <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem] text-muted" aria-label="Key">
+      <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem] text-muted" :aria-label="t('Key')">
         <li v-for="l in LEGEND" :key="l.name" class="flex items-center gap-1">
           <span class="inline-flex size-4 items-center justify-center rounded-sm" :class="l.cell" aria-hidden="true">{{
             l.mark
-          }}</span>{{ l.name }}
+          }}</span>{{ t(l.name) }}
         </li>
-        <li>A number is the hours available that day.</li>
+        <li>{{ t('A number is the hours available that day.') }}</li>
       </ul>
     </section>
 
@@ -181,8 +182,8 @@ const span = (e: AvailabilityException) =>
       class="flex flex-col gap-2 rounded-xl bg-surface p-3 shadow-card sm:p-4"
       aria-labelledby="own-away-heading"
     >
-      <h2 id="own-away-heading" class="font-semibold">Your time away</h2>
-      <p v-if="!mine.length" class="text-xs text-subtle">Nothing current or coming.</p>
+      <h2 id="own-away-heading" class="font-semibold">{{ t('Your time away') }}</h2>
+      <p v-if="!mine.length" class="text-xs text-subtle">{{ t('Nothing current or coming.') }}</p>
       <ul v-else class="flex flex-col gap-1">
         <li v-for="e in mine" :key="e.id" class="flex items-center gap-2 text-xs">
           <span class="min-w-0 flex-1 tabular-nums">{{ span(e) }}: {{ exceptionText(e) }}</span>
@@ -190,48 +191,48 @@ const span = (e: AvailabilityException) =>
             v-if="removable(e)"
             variant="ghost"
             size="icon-sm"
-            :aria-label="`Remove ${span(e)}`"
+            :aria-label="t('Remove {name}', { name: span(e) })"
             @click="actions.removeException.mutate(e.id)"
             ><Trash2
           /></UiButton>
-          <span v-else class="text-subtle">set by an administrator</span>
+          <span v-else class="text-subtle">{{ t('set by an administrator') }}</span>
         </li>
       </ul>
       <form
         class="grid items-start gap-2 sm:grid-cols-[9rem_1fr_1fr_7rem_auto]"
-        aria-label="Add time away"
+        :aria-label="t('Add time away')"
         @submit.prevent="addAway"
       >
-        <UiField v-slot="{ id }" label="Kind"
+        <UiField v-slot="{ id }" :label="t('Kind')"
           ><UiSelect :id="id" v-model="away.kind" select-class="h-8"
-            ><option value="leave">Leave</option>
-            <option value="unavailable">Unavailable</option></UiSelect
+            ><option value="leave">{{ t('Leave') }}</option>
+            <option value="unavailable">{{ t('Unavailable') }}</option></UiSelect
           ></UiField
         >
-        <UiField v-slot="{ id, invalid }" label="First day" :error="awayErrors.from"
+        <UiField v-slot="{ id, invalid }" :label="t('First day')" :error="awayErrors.from"
           ><UiInput :id="id" v-model="away.from" type="date" :aria-invalid="invalid"
         /></UiField>
-        <UiField v-slot="{ id, invalid }" label="Last day" :error="awayErrors.to"
+        <UiField v-slot="{ id, invalid }" :label="t('Last day')" :error="awayErrors.to"
           ><UiInput :id="id" v-model="away.to" type="date" :aria-invalid="invalid"
         /></UiField>
         <UiField
           v-if="away.kind === 'unavailable'"
           v-slot="{ id, invalid }"
-          label="Hours still free"
+          :label="t('Hours still free')"
           :error="awayErrors.hours"
           ><UiInput :id="id" v-model="away.hours" inputmode="decimal" :aria-invalid="invalid"
         /></UiField>
         <span v-else class="hidden sm:block" />
-        <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">Add</UiButton>
+        <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">{{ t('Add') }}</UiButton>
       </form>
       <p class="text-xs text-subtle">
-        Others in the workspace see the dates and the kind. No reason is asked for or stored.
+        {{ t('Others in the workspace see the dates and the kind. No reason is asked for or stored.') }}
       </p>
     </section>
 
     <section class="flex flex-col gap-2 rounded-xl bg-surface p-3 shadow-card sm:p-4" aria-labelledby="holiday-heading">
-      <h2 id="holiday-heading" class="font-semibold">Workspace holidays</h2>
-      <p v-if="!holidays.length" class="text-xs text-subtle">None from {{ title }} onward.</p>
+      <h2 id="holiday-heading" class="font-semibold">{{ t('Workspace holidays') }}</h2>
+      <p v-if="!holidays.length" class="text-xs text-subtle">{{ t('None from {period} onward.', { period: title }) }}</p>
       <ul v-else class="flex flex-col gap-1">
         <li v-for="h in holidays.slice(0, HOLIDAYS_SHOWN)" :key="h.id" class="flex items-center gap-2 text-xs">
           <span class="min-w-0 flex-1 wrap-anywhere"
@@ -241,28 +242,28 @@ const span = (e: AvailabilityException) =>
             v-if="data.can_configure"
             variant="ghost"
             size="icon-sm"
-            :aria-label="`Remove holiday ${h.name}`"
+            :aria-label="t('Remove holiday {name}', { name: h.name })"
             @click="actions.removeHoliday.mutate(h.id)"
             ><Trash2
           /></UiButton>
         </li>
       </ul>
       <p v-if="holidays.length > HOLIDAYS_SHOWN" class="text-xs text-subtle">
-        Showing {{ HOLIDAYS_SHOWN }} of {{ holidays.length }}.
+        {{ t('Showing {shown} of {total}.', { shown: HOLIDAYS_SHOWN, total: holidays.length }) }}
       </p>
       <form
         v-if="data.can_configure"
         class="grid items-start gap-2 sm:grid-cols-[10rem_1fr_auto]"
-        aria-label="Add holiday"
+        :aria-label="t('Add holiday')"
         @submit.prevent="addHoliday"
       >
-        <UiField v-slot="{ id, invalid }" label="Date" :error="holidayErrors.day"
+        <UiField v-slot="{ id, invalid }" :label="t('Date')" :error="holidayErrors.day"
           ><UiInput :id="id" v-model="holiday.day" type="date" :aria-invalid="invalid"
         /></UiField>
-        <UiField v-slot="{ id, invalid }" label="Name" :error="holidayErrors.name"
+        <UiField v-slot="{ id, invalid }" :label="t('Name')" :error="holidayErrors.name"
           ><UiInput :id="id" v-model="holiday.name" maxlength="80" :aria-invalid="invalid"
         /></UiField>
-        <UiButton type="submit" class="sm:mt-5" :loading="actions.addHoliday.isPending.value">Add holiday</UiButton>
+        <UiButton type="submit" class="sm:mt-5" :loading="actions.addHoliday.isPending.value">{{ t('Add holiday') }}</UiButton>
       </form>
     </section>
   </template>

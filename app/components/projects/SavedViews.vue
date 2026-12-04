@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Bookmark, Plus, Trash2 } from '@lucide/vue'
+import { t } from '#shared/utils/i18n'
 import type { ViewSettings } from '#shared/utils/views'
 import { useProjectContext } from '~/features/projects/context'
 import { useSavedViews } from '~/features/projects/views'
@@ -27,7 +28,7 @@ async function submit() {
 
 const items = computed<MenuItem[]>(() => {
   const views = query.data.value ?? []
-  const status = query.error.value ? 'Saved views are unavailable' : query.isLoading.value ? 'Loading…' : ''
+  const status = query.error.value ? t('Saved views are unavailable') : query.isLoading.value ? t('Loading…') : ''
   return [
     ...(status ? [{ label: status, disabled: true }] : []),
     ...views.map((view) => ({
@@ -37,7 +38,7 @@ const items = computed<MenuItem[]>(() => {
     })),
     ...(views.length || status ? [{ separator: true }] : []),
     {
-      label: 'Save current view…',
+      label: t('Save current view…'),
       icon: Plus,
       disabled: !!query.error.value,
       onSelect: () => {
@@ -47,7 +48,7 @@ const items = computed<MenuItem[]>(() => {
     ...(views.length
       ? [
           {
-            label: 'Delete a view',
+            label: t('Delete a view'),
             icon: Trash2,
             children: views.map((view) => ({ label: view.name, danger: true, onSelect: () => remove.mutate(view.id) })),
           },
@@ -59,22 +60,22 @@ const items = computed<MenuItem[]>(() => {
 
 <template>
   <ActionMenu :items="items" align="end" @open="opened ||= $event">
-    <UiButton variant="ghost" size="sm" aria-label="Saved views"
-      ><Bookmark /><span class="max-sm:sr-only">Views</span></UiButton
+    <UiButton variant="ghost" size="sm" :aria-label="t('Saved views')"
+      ><Bookmark /><span class="max-sm:sr-only">{{ t('Views') }}</span></UiButton
     >
   </ActionMenu>
   <UiDialog
     :open="name !== null"
-    title="Save view"
-    description="Stores the current filters, sorting and grouping for you in this project."
+    :title="t('Save view')"
+    :description="t('Stores the current filters, sorting and grouping for you in this project.')"
     @update:open="name = null"
   >
     <form id="save-view" @submit.prevent="submit">
-      <UiInput v-if="name !== null" v-model="name" autofocus maxlength="40" aria-label="View name" />
+      <UiInput v-if="name !== null" v-model="name" autofocus maxlength="40" :aria-label="t('View name')" />
     </form>
     <template #footer
       ><UiButton type="submit" form="save-view" variant="primary" :loading="save.isPending.value"
-        >Save view</UiButton
+        >{{ t('Save view') }}</UiButton
       ></template
     >
   </UiDialog>

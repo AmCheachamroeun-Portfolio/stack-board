@@ -19,6 +19,7 @@ export function useBoard(projectId: Ref<string>) {
     },
     enabled: () => !!projectId.value,
     staleTime: 30_000,
+    refetchOnWindowFocus: 'always',
   })
 }
 

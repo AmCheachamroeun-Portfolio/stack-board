@@ -1,17 +1,14 @@
 # Improvement Roadmap
 
-## First: prove what exists
+## Next
 
-1. Run the browser tests against a local Supabase (needs Docker) or in CI, and regenerate the database types, which are
-   edited by hand.
-2. Back up, apply the four pending migrations, deploy, and check on real Supabase and the live site
-   ([MANUAL_TASKS](../../MANUAL_TASKS.md)).
+Follow the [manual checklist](../../MANUAL_TASKS.md) against local or staging Supabase and reconcile the hosted
+migration history before release. See [[Roadmap/Current Status|Current Status]] for the delivered six-phase scope.
 
-## Continuation plan
+## Historical continuation plan
 
-Done: milestones and their integration, project overview and status, workload with team availability, server-side
-attachment checks. Next, one finished and tested step at a time. Every database change is a new migration with row
-level security, tests and a rollback script, applied to the cloud only by the owner.
+The earlier A–F roadmap below records ideas beyond the later six-phase implementation prompt. Future work can
+draw from these ideas after the current changes have been exercised.
 
 | Milestone | Work                                                                                                                                          | Decide or watch                                                                          |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

@@ -1,3 +1,4 @@
+import { msg } from '../utils/i18n'
 import type { Database } from '../types/database.types'
 
 type Enums = Database['public']['Enums']
@@ -9,39 +10,39 @@ export type Visibility = Enums['project_visibility']
 export type NotificationType = Enums['notification_type']
 
 export const PRIORITIES: { value: Priority; label: string; rank: number }[] = [
-  { value: 'urgent', label: 'Urgent', rank: 4 },
-  { value: 'high', label: 'High', rank: 3 },
-  { value: 'medium', label: 'Medium', rank: 2 },
-  { value: 'low', label: 'Low', rank: 1 },
-  { value: 'none', label: 'No priority', rank: 0 },
+  { value: 'urgent', label: msg('Urgent'), rank: 4 },
+  { value: 'high', label: msg('High'), rank: 3 },
+  { value: 'medium', label: msg('Medium'), rank: 2 },
+  { value: 'low', label: msg('Low'), rank: 1 },
+  { value: 'none', label: msg('No priority'), rank: 0 },
 ]
 
 export const TASK_TYPES: { value: TaskType; label: string }[] = [
-  { value: 'task', label: 'Task' },
-  { value: 'bug', label: 'Bug' },
-  { value: 'story', label: 'Story' },
-  { value: 'feature', label: 'Feature' },
-  { value: 'epic', label: 'Epic' },
-  { value: 'improvement', label: 'Improvement' },
+  { value: 'task', label: msg('Task') },
+  { value: 'bug', label: msg('Bug') },
+  { value: 'story', label: msg('Story') },
+  { value: 'feature', label: msg('Feature') },
+  { value: 'epic', label: msg('Epic') },
+  { value: 'improvement', label: msg('Improvement') },
 ]
 
 /** A judgement a project manager records by hand. Progress is counted from tasks and shown separately. */
 export const PROJECT_HEALTH = [
-  { value: 'on_track', label: 'On track' },
-  { value: 'at_risk', label: 'At risk' },
-  { value: 'off_track', label: 'Off track' },
-  { value: 'on_hold', label: 'On hold' },
-  { value: 'completed', label: 'Completed' },
+  { value: 'on_track', label: msg('On track') },
+  { value: 'at_risk', label: msg('At risk') },
+  { value: 'off_track', label: msg('Off track') },
+  { value: 'on_hold', label: msg('On hold') },
+  { value: 'completed', label: msg('Completed') },
 ] as const
 export type ProjectHealth = (typeof PROJECT_HEALTH)[number]['value']
 
-export const ROLE_LABELS: Record<Role, string> = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer' }
+export const ROLE_LABELS: Record<Role, string> = { owner: msg('Owner'), admin: msg('Admin'), member: msg('Member'), viewer: msg('Viewer') }
 
 export const CATEGORY_LABELS: Record<ColumnCategory, string> = {
-  backlog: 'Backlog',
-  unstarted: 'Not started',
-  started: 'In progress',
-  completed: 'Done',
+  backlog: msg('Backlog'),
+  unstarted: msg('Not started'),
+  started: msg('In progress'),
+  completed: msg('Done'),
 }
 
 export const COLORS = ['viridian', 'sky', 'violet', 'pink', 'red', 'orange', 'amber', 'slate'] as const

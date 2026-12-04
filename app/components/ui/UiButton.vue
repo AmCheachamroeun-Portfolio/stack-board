@@ -14,7 +14,14 @@ export const buttonVariants = cva(
         destructive: 'bg-destructive text-white shadow-card hover:opacity-90 dark:text-[#2a0b08]',
         link: 'text-primary underline-offset-4 hover:underline',
       },
-      size: { sm: 'h-7 px-2.5 text-xs', md: 'h-8 px-3', lg: 'h-9 px-4', icon: 'size-8', 'icon-sm': 'size-6' },
+      size: {
+        sm: 'h-7 px-2.5 text-xs',
+        md: 'h-8 px-3',
+        lg: 'h-9 px-4',
+        // On touch screens the icon buttons answer to a larger area than they draw, without moving the layout.
+        icon: 'relative size-8 pointer-coarse:after:absolute pointer-coarse:after:-inset-1',
+        'icon-sm': 'relative size-6 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5',
+      },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },
   },

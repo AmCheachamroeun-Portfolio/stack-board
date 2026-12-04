@@ -6,29 +6,24 @@ sign-in, the Vercel deployment, the Resend API key and running the app locally.
 
 Run commands from the project folder.
 
-## 1. Look over the changes
+## 1. Review the working tree
 
-- [ ] `git status` and `git diff` — nothing has been committed or pushed for you
-- [ ] `pnpm install && pnpm lint && pnpm typecheck && pnpm test && pnpm build`
-- [ ] With Docker: run the browser tests **against the local database only**, as in
-      [TESTING.md](TESTING.md#running-the-browser-tests), then `pnpm test:db` and `pnpm db:types`. If `.env` points at
-      your hosted project, running the tests without those local settings would create test accounts there.
-      **No browser test has been run for the newest work**
-- [ ] `pnpm dev` and click through the app. If `.env` points at your hosted project, what you change there is real data
+- [ ] Review `git status` and `git diff`, including untracked feature files and migrations.
+- [ ] Choose a local or staging Supabase project and verify the app points there before changing data.
+- [ ] After migrating the staging schema, regenerate and compare the database types.
 
-## 2. Apply the four new database migrations
+## 2. Review and apply pending database migrations
 
-This changes your hosted database. Follow [DEPLOYMENT.md](DEPLOYMENT.md#updating-the-hosted-database) and deploy the
-code right afterwards. Waiting, in this order: `20261204140000_milestone_integration`,
-`20261204141000_team_availability`, `20261204142000_project_list_health`, `20261204143000_attachment_verification`.
+The [migration ledger](DEPLOYMENT.md#updating-the-hosted-database) lists all files in execution order. Confirm
+whether the four files from `20261204140000` through `20261204143000` are pending. The ten productivity files are
+pending from `20261204150000` through `20261204159000`.
 
-- [ ] Back up first, and keep the backup outside the project folder
-- [ ] `pnpm exec supabase migration list --remote` — exactly those four are pending
-- [ ] `pnpm exec supabase db push --remote --dry-run` — it must list exactly those four
-- [ ] `pnpm exec supabase db push --remote`
-- [ ] Run the checks after applying
-
-Do **not** run `supabase db reset --remote`: it erases the database.
+- [ ] Back up the target and preview the migration list before applying it.
+- [ ] Confirm the notification enum commits before the reminder, approval and automation files.
+- [ ] Confirm the attachment bucket is private and the server has its existing Supabase secret key.
+- [ ] Confirm `stackboard-reminders` runs every five minutes and `stackboard-due-automations` every fifteen minutes.
+      Check the maintenance fallback and its cron secret if the database does not use `pg_cron`.
+- [ ] Apply and exercise the migration and rollback sequence against staging before applying to the live project.
 
 ## 3. Turn on GitHub checks, then deploy
 
@@ -73,32 +68,63 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] Preview deployments do not use the production database
 - [ ] After a day, the cron run in the logs succeeded
 
-## 5. Verify the live site
+## 5. Manual checks by feature
 
-- [ ] Register with a second email, confirm, sign in, sign out, reset the password
-- [ ] Sign in with Google
-- [ ] Invite the second account; the link works once
-- [ ] A Viewer cannot edit; a restricted project is hidden from a Member who was not added
-- [ ] Two browsers on one board see each other's changes and presence
-- [ ] Drag one card back and forth between In Review and Done several times: it appears once, and both counts match
-      (do this under `pnpm dev` too)
-- [ ] Upload, preview, download and delete an attachment; a second member can open it once checked
-- [ ] Rename a text file to `.png` and upload it: it is refused
-- [ ] Add a holiday and your own leave on **Workload → Availability**; a second window follows without reloading
-- [ ] Duplicate a project with milestones; import a CSV with a Milestone column; set a milestone in bulk
-- [ ] Create a project from a template, import a CSV, save a view, complete a repeating task
-- [ ] Browser console shows no "Content Security Policy" errors on any screen
-- [ ] On the Timeline, drag a bar and one of its ends, reload, and check the dates held
-- [ ] Paste a GitHub pull request link on a task; add a repository in project settings
-- [ ] Start a timer, check it shows in a second tab, stop it, add a manual entry, open **My time** and the project's
-      analytics
-- [ ] Save a task as a template, then create a task from it
-- [ ] Follow a task with the second account, change its due date with the first: one notice arrives
-- [ ] In Chrome, open a menu over the board: what is behind it is blurred
-- [ ] Create a milestone, add tasks to it and see it on the timeline; set a project status on **Overview**
-- [ ] Open **Workload**, change one person's hours, add days off, and check that a Viewer sees no settings button
-- [ ] Check on a phone and in Safari
-- [ ] Measure speed again ([PERFORMANCE.md](PERFORMANCE.md#cloud-request-times))
+### Access, collaboration and attachments
+
+- [ ] Use a manager, member, viewer and outsider. Confirm restricted projects, approvals, files and templates follow
+      their intended audiences. Check sign-in, invitation, account recovery and password reset.
+- [ ] With two clients, reconnect after a disconnect and navigate quickly between projects. Check board updates,
+      presence, approval status and workload refresh.
+- [ ] Upload a valid attachment, a renamed file with mismatched contents and an interrupted upload. Check that a
+      second member can open only a released file, and overlap verification with **Check again**.
+
+### Workload, milestones and project overview
+
+- [ ] Compare capacity before and after a holiday, leave, project allocation and a new time entry. Check the
+      unestimated list, overload warnings and the second client’s refresh.
+- [ ] Create a milestone and use it in quick add, list sorting, CSV import, bulk edits, task templates, duplication and
+      recurrence. Check milestone counts, deadlines, health and pending approvals on Overview.
+
+### Fields, moves, templates and bulk actions
+
+- [ ] Create and edit each custom field kind. Remove a selected option, check validation and compare board cards, list
+      columns, filters, sorting and a saved view. Duplicate a task and a project and compare field values.
+- [ ] Preview a move with subtasks, dependencies, an inaccessible assignee, a running timer and unmatched select
+      options. Move it, confirm the data that follows, then query the old and new project from a second client.
+- [ ] Try a move across workspaces or into a destination without edit access. Confirm the source stays intact.
+      Overlap a move with a bulk edit and confirm the bulk edit cannot apply in the wrong project.
+- [ ] Change dates, labels, assignees, milestone, sprint and field values in bulk. Submit one invalid change and
+      confirm the full update rolls back. Check archive, restore and delete permissions.
+- [ ] Create a task from an old task template, a project from a built-in template and a project from a saved template.
+      Verify copied milestones, parents, fields and task templates. Confirm descriptions are opt-in and mention identities are excluded. Review the snapshot as a workspace member.
+
+### Reminders, approvals and automation
+
+- [ ] Set a fixed reminder and a deadline-relative reminder around a local-day boundary. Edit the due date and the
+      reminder, open two tabs and confirm one notification. Check archived or completed work and reminder preferences.
+- [ ] Have two reviewers approve, then start another request and reject with a comment. Verify cancellation, one open
+      request per task, and pending reviewer cleanup after a role or membership change.
+- [ ] Trigger each automation type and check history, permission changes, deduplication and rule actions that could
+      otherwise trigger another rule. Change the due date while the scheduled job is about to run.
+
+### Dashboard, planning and time
+
+- [ ] Reorder, hide and restore dashboard widgets. Reload and verify preferences on a second device. Compare recent
+      tasks, weekly totals and workspace switches for restricted projects.
+- [ ] Filter the workspace Roadmap, drag and resize across a month boundary, and verify a rejected stale edit
+      restores the task. Check milestones, keyboard date changes and the truncation message in a large workspace.
+- [ ] Start and stop a timer across tabs. Edit a manual entry, compare report totals, check cap notices and download
+      the weekly CSV. For a week beyond the history cap, compare the full totals to the capped history.
+
+### Installation, Khmer, mobile and accessibility
+
+- [ ] Install on a supported desktop and phone. Open the offline fallback and inspect service-worker storage after
+      signing out. Reload when a new version is offered.
+- [ ] Switch English and Khmer in auth and account settings. Check persistence, interpolated text, dates, dense
+      tables, dialogs and mobile overflow. Have a native speaker review the copy.
+- [ ] Drag below **Add task**, across empty columns and around the visible limit in a long column. Check keyboard
+      focus, touch scrolling, drag cancellation and screen-reader labels in Safari, Firefox and Chromium.
 
 ## 6. Optional
 

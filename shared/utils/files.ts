@@ -1,3 +1,4 @@
+import { msg, t } from './i18n'
 import { ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from '../constants'
 
 /** Keeps a readable ASCII-safe name for storage keys; the original name is stored separately. */
@@ -68,9 +69,9 @@ export function displayFileName(name: string) {
 }
 
 export function validateAttachment(file: { name?: string; type: string; size: number }) {
-  if (!attachmentType(file)) return 'That file type is not supported.'
-  if (file.size === 0) return 'The file is empty.'
-  if (file.size > MAX_ATTACHMENT_BYTES) return 'Files must be 10 MB or smaller.'
+  if (!attachmentType(file)) return t('That file type is not supported.')
+  if (file.size === 0) return t('The file is empty.')
+  if (file.size > MAX_ATTACHMENT_BYTES) return t('Files must be 10 MB or smaller.')
   return null
 }
 
@@ -111,7 +112,7 @@ export function matchesType(type: string, head: Uint8Array) {
  */
 export async function contentProblem(file: Blob, type = file.type) {
   const head = new Uint8Array(await file.slice(0, 4096).arrayBuffer())
-  return matchesType(type, head) ? null : 'The file’s contents do not match its type.'
+  return matchesType(type, head) ? null : t('The file’s contents do not match its type.')
 }
 
 /**
@@ -121,13 +122,13 @@ export async function contentProblem(file: Blob, type = file.type) {
  */
 export function inspectAttachment(file: { name: string; mime: string; storedType: string; bytes: Uint8Array }) {
   const { name, mime, storedType, bytes } = file
-  if (!bytes.length) return 'The file is empty.'
-  if (bytes.length > MAX_ATTACHMENT_BYTES) return 'Files must be 10 MB or smaller.'
-  if (!Object.hasOwn(ATTACHMENT_TYPES, mime)) return 'That file type is not supported.'
+  if (!bytes.length) return msg('The file is empty.')
+  if (bytes.length > MAX_ATTACHMENT_BYTES) return msg('Files must be 10 MB or smaller.')
+  if (!Object.hasOwn(ATTACHMENT_TYPES, mime)) return msg('That file type is not supported.')
   const extension = extensionOf(name)
-  if (extension && EXTENSION_TYPES[extension] !== mime) return 'The file extension does not match its type.'
+  if (extension && EXTENSION_TYPES[extension] !== mime) return msg('The file extension does not match its type.')
   // The stored label is what a browser is told when the file is opened.
   if (storedType && storedType.split(';')[0]!.trim().toLowerCase() !== mime)
-    return 'The stored file is labelled differently from its record.'
-  return matchesType(mime, bytes) ? null : 'The file contents do not match its type.'
+    return msg('The stored file is labelled differently from its record.')
+  return matchesType(mime, bytes) ? null : msg('The file contents do not match its type.')
 }

@@ -12,6 +12,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from 'reka-ui'
+import { t } from '#shared/utils/i18n'
 import type { MenuItem } from '~/utils/menu'
 
 /** One menu definition renders as either a dropdown or a context menu. */
@@ -75,7 +76,7 @@ function select(event: Event, item: MenuItem) {
       <component :is="item.icon" v-else-if="item.icon" :class="item.danger ? '' : 'text-muted'" />
       <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
       <kbd v-if="item.hint" class="font-sans text-[0.6875rem] text-subtle">{{ item.hint }}</kbd>
-      <Check v-if="item.checked" class="text-primary" aria-label="Selected" />
+      <Check v-if="item.checked" class="text-primary" :aria-label="t('Selected')" />
     </component>
   </template>
 </template>

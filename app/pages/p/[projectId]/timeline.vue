@@ -3,6 +3,7 @@ import { CalendarRange, CircleAlert, ListTodo, Milestone as MilestoneIcon } from
 import { useEventListener, useLocalStorage } from '@vueuse/core'
 import type { TaskCard } from '#shared/types/models'
 import { dueState, toDateKey } from '#shared/utils/dates'
+import { t, msg } from '#shared/utils/i18n'
 import {
   clusterMarkers,
   datedMilestones,
@@ -36,9 +37,9 @@ const GROUP_HEIGHT = 28
 const MARKER_GAP = 18
 const ROW_HEIGHT = 36
 const ZOOMS: [Zoom, string][] = [
-  ['day', 'Day'],
-  ['week', 'Week'],
-  ['month', 'Month'],
+  ['day', msg('Day')],
+  ['week', msg('Week')],
+  ['month', msg('Month')],
 ]
 
 const { projectId, board, visible, tasks } = useProjectContext()
@@ -89,12 +90,16 @@ const markers = computed(() => {
       at: cluster.at,
       // A group takes the most urgent of its states.
       state: states.includes('late') ? 'late' : states.every((s) => s === 'completed') ? 'completed' : 'open',
-      text: cluster.items.length > 1 ? `${cluster.items.length} milestones` : first.name,
+      text: cluster.items.length > 1 ? t('{count} milestones', { count: cluster.items.length }) : first.name,
       room: room >= 36 ? Math.min(room, 160) : 0,
       label: cluster.items
-        .map(
-          (m) =>
-            `Milestone ${m.name}, target ${shortDate(toDay(m.target_date))}, ${MILESTONE_STATES[milestoneState(m)].toLowerCase()}, ${progressText(progress.value.get(m.id) ?? NO_TASKS).toLowerCase()}`,
+        .map((m) =>
+          t('Milestone {name}, target {date}, {state}, {progress}', {
+            name: m.name,
+            date: shortDate(toDay(m.target_date)),
+            state: t(MILESTONE_STATES[milestoneState(m)]).toLowerCase(),
+            progress: progressText(progress.value.get(m.id) ?? NO_TASKS).toLowerCase(),
+          }),
         )
         .join('; '),
     }
@@ -187,19 +192,33 @@ function onKey(event: KeyboardEvent, task: TaskCard, row: string) {
   event.preventDefault()
   change(task, ...action)
   // A new date can change the row order, and an element that moves loses focus.
+  focused.value = row
   setTimeout(() => scroller.value?.querySelector<HTMLElement>(`[data-row="${row}"]`)?.focus())
 }
 
 /* ── Drawing ────────────────────────────────────────────────────────────── */
 function describeDates(span: Span) {
-  if (span.kind === 'due') return `due ${shortDate(span.end)}, no start date`
-  if (span.kind === 'start') return `starts ${shortDate(span.start)}, no due date`
-  return `${shortDate(span.start)} to ${shortDate(span.end)}, ${span.end - span.start + 1} days`
+  if (span.kind === 'due') return t('due {date}, no start date', { date: shortDate(span.end) })
+  if (span.kind === 'start') return t('starts {date}, no due date', { date: shortDate(span.start) })
+  return t('{from} to {to}, {count} days', {
+    from: shortDate(span.start),
+    to: shortDate(span.end),
+    count: span.end - span.start + 1,
+  })
 }
 
-/** Everything a row shows, worked out once. Rows keep their order while a bar is being dragged. */
+const scroller = useTemplateRef('scroller')
+// The row last focused stays drawn wherever the chart is scrolled to, and so does a row being dragged.
+const focused = ref<string | null>(null)
+const nearby = useRowWindow(
+  scroller,
+  () => rows.value.list,
+  (row) => row.key === focused.value || (row.kind === 'task' && row.task.id === drag.value?.id),
+)
+
+/** Everything a drawn row shows, worked out once. Rows keep their order while a bar is being dragged. */
 const lines = computed(() =>
-  rows.value.list.map((row) => {
+  nearby.value.map((row) => {
     if (row.kind === 'group') return row
     const shown = drawn(row.task)
     const span = spanOf(shown)!
@@ -221,8 +240,8 @@ const lines = computed(() =>
       resizable: board.value.can_edit && length >= 24,
       label: [
         `${key} ${shown.title}: ${dates}`,
-        state === 'overdue' || state === 'completed' ? state : '',
-        shown.blocked_by ? 'blocked' : '',
+        state === 'overdue' ? t('overdue') : state === 'completed' ? t('completed') : '',
+        shown.blocked_by ? t('blocked') : '',
       ]
         .filter(Boolean)
         .join(', '),
@@ -233,14 +252,16 @@ const lines = computed(() =>
 
 const links = computed(() => {
   const boxes = new Map<string, Box & { span: Span; done: boolean }>()
-  for (const line of lines.value) {
-    if (line.kind !== 'task' || boxes.has(line.task.id)) continue
-    boxes.set(line.task.id, {
-      span: line.span,
-      done: !!line.task.completed_at,
-      left: x(line.span.start),
-      right: x(line.span.end + 1),
-      middle: line.top + ROW_HEIGHT / 2,
+  // From every row, drawn or not, so a line can run to a task that is scrolled out of view.
+  for (const row of rows.value.list) {
+    if (row.kind !== 'task' || boxes.has(row.task.id)) continue
+    const span = spanOf(drawn(row.task))!
+    boxes.set(row.task.id, {
+      span,
+      done: !!row.task.completed_at,
+      left: x(span.start),
+      right: x(span.end + 1),
+      middle: row.top + ROW_HEIGHT / 2,
     })
   }
   return (dependencies.data.value ?? []).flatMap((d) => {
@@ -268,7 +289,6 @@ const grid = computed(() => {
 })
 
 /* ── Scrolling ──────────────────────────────────────────────────────────── */
-const scroller = useTemplateRef('scroller')
 const names = useTemplateRef('names')
 function showToday() {
   const box = scroller.value
@@ -292,7 +312,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
 <template>
   <div class="flex h-full min-h-0 flex-col gap-2 p-3 sm:p-4">
     <div class="flex flex-wrap items-center gap-2 text-xs">
-      <div class="flex rounded-lg bg-active p-0.5" role="group" aria-label="Zoom">
+      <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Zoom')">
         <button
           v-for="[value, label] in ZOOMS"
           :key="value"
@@ -301,48 +321,47 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
           :aria-pressed="zoom === value"
           @click="zoom = value"
         >
-          {{ label }}
+          {{ t(label) }}
         </button>
       </div>
       <UiButton variant="ghost" size="sm" :disabled="!scheduled.length && !milestones.length" @click="showToday"
-        >Today</UiButton
+        >{{ t('Today') }}</UiButton
       >
       <p class="ml-auto flex items-center gap-3 text-subtle">
         <span v-if="overdue" class="flex items-center gap-1 font-semibold text-destructive"
-          ><CircleAlert class="size-3.5" aria-hidden="true" />{{ overdue }} overdue</span
+          ><CircleAlert class="size-3.5" aria-hidden="true" />{{ t('{count} overdue', { count: overdue }) }}</span
         >
-        <span class="tabular-nums">{{ scheduled.length }} scheduled</span>
+        <span class="tabular-nums">{{ t('{count} scheduled', { count: scheduled.length }) }}</span>
       </p>
     </div>
     <p class="sr-only">
-      Each task with a date is a bar. Press Enter to open it.<template v-if="board.can_edit">
-        Hold Alt and Shift with the left or right arrow to move it by a day, or with up or down to change its due
-        date.</template
+      {{ t('Each task with a date is a bar. Press Enter to open it.') }}<template v-if="board.can_edit">
+        {{ t('Hold Alt and Shift with the left or right arrow to move it by a day, or with up or down to change its due date.') }}</template
       >
     </p>
 
     <EmptyState
       v-if="!visible.length && (filtered || !milestones.length)"
       :icon="ListTodo"
-      :title="filtered ? 'No tasks match these filters' : 'No tasks yet'"
+      :title="filtered ? t('No tasks match these filters') : t('No tasks yet')"
       :description="
-        filtered ? 'Clear the filters to see everything.' : 'Create the first task to get this project moving.'
+        filtered ? t('Clear the filters to see everything.') : t('Create the first task to get this project moving.')
       "
     >
-      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">New task</UiButton>
+      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">{{ t('New task') }}</UiButton>
     </EmptyState>
     <EmptyState
       v-else-if="!scheduled.length && !milestones.length"
       :icon="CalendarRange"
-      title="Nothing is scheduled yet"
-      description="Give a task a start date or a due date and it appears here."
+      :title="t('Nothing is scheduled yet')"
+      :description="t('Give a task a start date or a due date and it appears here.')"
     />
     <div
       v-else
       ref="scroller"
       class="min-h-48 flex-1 overflow-auto overscroll-x-contain rounded-xl bg-surface shadow-card [--names:16rem] max-sm:[--names:8.5rem]"
       role="region"
-      aria-label="Timeline"
+      :aria-label="t('Timeline')"
       tabindex="0"
     >
       <div class="min-w-full" :style="{ width: `calc(var(--names) + ${days * width}px)` }">
@@ -351,7 +370,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
             ref="names"
             class="sticky left-0 z-10 flex w-(--names) shrink-0 items-end border-r bg-surface px-3 pb-1.5 text-[0.6875rem] font-semibold text-subtle"
           >
-            Task
+            {{ t('Task') }}
           </div>
           <div class="relative shrink-0 text-[0.6875rem]" :style="{ width: `${days * width}px` }" aria-hidden="true">
             <div
@@ -382,7 +401,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
           <div
             class="sticky left-0 z-10 flex w-(--names) shrink-0 items-center gap-1.5 border-r bg-surface px-3 text-[0.6875rem] font-semibold text-subtle"
           >
-            <MilestoneIcon class="size-3.5" aria-hidden="true" />Milestones
+            <MilestoneIcon class="size-3.5" aria-hidden="true" />{{ t('Milestones') }}
           </div>
           <div class="relative shrink-0" :style="{ width: `${days * width}px` }">
             <button
@@ -438,6 +457,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
             :key="row.key"
             class="absolute inset-x-0 flex border-b"
             :style="{ top: `${row.top}px`, height: `${row.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT}px` }"
+            @focusin="focused = row.key"
           >
             <h3 v-if="row.kind === 'group'" class="flex w-full items-center bg-sunken text-xs font-semibold">
               <span class="sticky left-0 z-10 flex gap-1.5 px-3"
@@ -529,9 +549,9 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
       </div>
     </div>
 
-    <section v-if="unscheduled.length" class="shrink-0" aria-label="Unscheduled tasks">
+    <section v-if="unscheduled.length" class="shrink-0" :aria-label="t('Unscheduled tasks')">
       <h3 class="mb-1 text-xs font-semibold text-muted">
-        Unscheduled <span class="font-normal text-subtle tabular-nums">{{ unscheduled.length }}</span>
+        {{ t('Unscheduled') }} <span class="font-normal text-subtle tabular-nums">{{ unscheduled.length }}</span>
       </h3>
       <ul class="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto p-px">
         <li v-for="task in unscheduled.slice(0, 60)" :key="task.id" class="max-w-64 min-w-0">
@@ -545,7 +565,7 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
           </button>
         </li>
         <li v-if="unscheduled.length > 60" class="self-center text-xs text-subtle">
-          and {{ unscheduled.length - 60 }} more in the list view
+          {{ t('and {count} more in the list view', { count: unscheduled.length - 60 }) }}
         </li>
       </ul>
     </section>

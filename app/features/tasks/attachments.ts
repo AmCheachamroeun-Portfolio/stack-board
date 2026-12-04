@@ -1,3 +1,4 @@
+import { t } from '#shared/utils/i18n'
 import { useMutation } from '@tanstack/vue-query'
 import { toast } from 'vue-sonner'
 import type { Attachment } from '#shared/types/models'
@@ -24,7 +25,7 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
   /** XMLHttpRequest rather than fetch: it is the only way to report upload progress. */
   async function put(path: string, file: File, type: string, signal: AbortSignal) {
     const { data } = await db.auth.getSession()
-    if (!data.session) throw Object.assign(new Error('Your session has expired. Sign in again.'), { code: 'P0001' })
+    if (!data.session) throw Object.assign(new Error(t('Your session has expired. Sign in again.')), { code: 'P0001' })
     signal.throwIfAborted()
     await new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest()
@@ -36,7 +37,7 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
         if (e.lengthComputable && current.value) current.value.percent = Math.round((e.loaded / e.total) * 100)
       }
       xhr.onload = () =>
-        xhr.status < 300 ? resolve() : reject(Object.assign(new Error('Upload was rejected.'), { code: 'P0001' }))
+        xhr.status < 300 ? resolve() : reject(Object.assign(new Error(t('Upload was rejected.')), { code: 'P0001' }))
       xhr.onerror = () => reject(new Error('Failed to fetch'))
       xhr.onabort = () => reject(signal.reason)
       signal.addEventListener('abort', () => xhr.abort(), { once: true })
@@ -59,8 +60,8 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
     }
   }
   const waiting = (name: string) =>
-    toast.info(`${name} is uploaded but not checked yet.`, {
-      description: 'Only you can open it until the check succeeds.',
+    toast.info(t('{name} is uploaded but not checked yet.', { name }), {
+      description: t('Only you can open it until the check succeeds.'),
     })
 
   const upload = useMutation({

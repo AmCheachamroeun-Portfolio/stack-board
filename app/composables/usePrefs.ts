@@ -5,6 +5,9 @@ import type { AppContext } from '#shared/types/models'
 import type { DateStyle } from '#shared/utils/dates'
 import { queryKeys } from '~/features/queryKeys'
 
+const preferenceWrite = ['save-user-preferences'] as const
+type PreferencePatch = Database['public']['Tables']['user_preferences']['Update']
+
 export function usePrefs() {
   const { data } = useAppContext()
   const prefs = computed(() => data.value?.preferences ?? null)
@@ -19,14 +22,29 @@ export function useSavePrefs() {
   const db = useDb()
   const userId = useUserId()
   const client = useQueryClient()
-  return useMutation({
-    mutationFn: (patch: Database['public']['Tables']['user_preferences']['Update']) =>
-      affected(db.from('user_preferences').update(patch).eq('user_id', userId.value!).select('user_id')),
-    onMutate: (patch) => {
-      client.setQueriesData<AppContext>({ queryKey: queryKeys.context.all }, (c) =>
+  const mutation = useMutation({
+    mutationKey: preferenceWrite,
+    scope: { id: 'user-preferences' },
+    mutationFn: ({ id, patch }: { id: string | null; patch: PreferencePatch }) => {
+      if (!id || id !== userId.value) throw Object.assign(new Error('Authentication required'), { code: '42501' })
+      return affected(db.from('user_preferences').update(patch).eq('user_id', id).select('user_id'))
+    },
+    onMutate: async ({ id, patch }) => {
+      if (!id) return
+      const queryKey = queryKeys.context.of(id)
+      await client.cancelQueries({ queryKey })
+      client.setQueryData<AppContext>(queryKey, (c) =>
         c && c.preferences ? { ...c, preferences: { ...c.preferences, ...patch } as AppContext['preferences'] } : c,
       )
     },
-    onSettled: () => client.invalidateQueries({ queryKey: queryKeys.context.all }),
+    onSettled: () => {
+      if (client.isMutating({ mutationKey: preferenceWrite }) === 1)
+        return client.invalidateQueries({ queryKey: queryKeys.context.all })
+    },
   })
+  return {
+    ...mutation,
+    mutate: (patch: PreferencePatch) => mutation.mutate({ id: userId.value ?? null, patch }),
+    mutateAsync: (patch: PreferencePatch) => mutation.mutateAsync({ id: userId.value ?? null, patch }),
+  }
 }

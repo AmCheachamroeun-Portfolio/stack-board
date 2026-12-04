@@ -25,6 +25,9 @@ export const useUiStore = defineStore('ui', () => {
   /** The task being saved as a template, while that dialog is open. */
   const templateSource = ref<{ taskId: string; title: string } | null>(null)
 
+  /** Tasks being moved to another project, while that dialog is open. */
+  const moveSource = ref<{ ids: string[]; label: string } | null>(null)
+
   function view(projectId: string) {
     views.value[projectId] ??= { filters: emptyFilters(), sort: 'manual', group: 'none' }
     return views.value[projectId]!
@@ -45,6 +48,7 @@ export const useUiStore = defineStore('ui', () => {
     newWorkspace,
     composer,
     templateSource,
+    moveSource,
     view,
     toggleColumn,
   }

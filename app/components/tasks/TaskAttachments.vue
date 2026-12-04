@@ -4,6 +4,7 @@ import { toast } from 'vue-sonner'
 import { ATTACHMENT_TYPES } from '#shared/constants'
 import type { Attachment, TaskDetail } from '#shared/types/models'
 import { EXTENSION_TYPES, PREVIEW_TYPES, formatBytes } from '#shared/utils/files'
+import { t } from '#shared/utils/i18n'
 import { useProjectContext } from '~/features/projects/context'
 import { useAttachments } from '~/features/tasks/attachments'
 
@@ -44,15 +45,15 @@ async function open(file: Attachment, download: boolean) {
     if (!download && file.mime_type.startsWith('image/')) preview.value = { file, url }
     else window.open(url, '_blank', 'noopener,noreferrer')
   } catch (error) {
-    toast.error(toMessage(error, 'The file could not be opened.'))
+    toast.error(toMessage(error, t('The file could not be opened.')))
   }
 }
 async function remove(file: Attachment) {
   if (
     await confirm({
-      title: 'Delete attachment?',
-      description: `${file.file_name} is removed for everyone.`,
-      confirmLabel: 'Delete',
+      title: t('Delete attachment?'),
+      description: t('{name} is removed for everyone.', { name: file.file_name }),
+      confirmLabel: t('Delete'),
       destructive: true,
     })
   )
@@ -66,7 +67,7 @@ async function remove(file: Attachment) {
     @dragover.prevent
     @drop.prevent="board.can_edit && !files.upload.isPending.value && choose($event.dataTransfer?.files ?? null)"
   >
-    <h3 id="files-heading" class="text-xs font-semibold">Attachments</h3>
+    <h3 id="files-heading" class="text-xs font-semibold">{{ t('Attachments') }}</h3>
     <ul class="mt-1">
       <li v-for="file in task.attachments" :key="file.id" class="flex items-center gap-2 py-1">
         <component
@@ -78,16 +79,16 @@ async function remove(file: Attachment) {
           <span class="block truncate" :title="file.file_name">{{ file.file_name }}</span>
           <span v-if="unchecked(file)" class="flex items-center gap-1 text-[0.6875rem] text-warning">
             <ShieldQuestion class="size-3" aria-hidden="true" />
-            {{ mine(file) ? 'Not checked yet. Only you can open it.' : 'Waiting to be checked.' }}
+            {{ mine(file) ? t('Not checked yet. Only you can open it.') : t('Waiting to be checked.') }}
             <button
               v-if="mine(file)"
               type="button"
               class="underline underline-offset-2 disabled:opacity-50"
               :disabled="files.check.isPending.value"
-              :aria-label="`Check ${file.file_name} again`"
+              :aria-label="t('Check {name} again', { name: file.file_name })"
               @click="files.check.mutate(file)"
             >
-              Check again
+              {{ t('Check again') }}
             </button>
           </span>
         </span>
@@ -96,7 +97,7 @@ async function remove(file: Attachment) {
           v-if="previewable(file)"
           variant="ghost"
           size="icon-sm"
-          :aria-label="`Preview ${file.file_name}`"
+          :aria-label="t('Preview {name}', { name: file.file_name })"
           @click="open(file, false)"
           ><Eye
         /></UiButton>
@@ -104,7 +105,7 @@ async function remove(file: Attachment) {
           v-if="openable(file)"
           variant="ghost"
           size="icon-sm"
-          :aria-label="`Download ${file.file_name}`"
+          :aria-label="t('Download {name}', { name: file.file_name })"
           @click="open(file, true)"
           ><Download
         /></UiButton>
@@ -112,25 +113,30 @@ async function remove(file: Attachment) {
           v-if="board.can_edit && (board.can_manage || mine(file))"
           variant="ghost"
           size="icon-sm"
-          :aria-label="`Delete ${file.file_name}`"
+          :aria-label="t('Delete {name}', { name: file.file_name })"
           @click="remove(file)"
           ><Trash2
         /></UiButton>
       </li>
     </ul>
-    <p v-if="!task.attachments.length && !board.can_edit" class="text-xs text-subtle">None.</p>
+    <p v-if="!task.attachments.length && !board.can_edit" class="text-xs text-subtle">{{ t('None.') }}</p>
     <div v-if="files.current.value" class="my-1.5">
-      <ProgressBar :value="files.current.value.percent" label="Upload progress" />
+      <ProgressBar :value="files.current.value.percent" :label="t('Upload progress')" />
       <div class="mt-0.5 flex items-center justify-between gap-2">
         <p class="min-w-0 truncate text-[0.6875rem] text-subtle" role="status">
-          <template v-if="files.current.value.stage === 'checking'">Checking {{ files.current.value.name }}…</template>
-          <template v-else
-            >Uploading {{ files.current.value.name }} ({{ formatBytes(files.current.value.size) }})…
-            {{ files.current.value.percent }}%</template
-          >
+          <template v-if="files.current.value.stage === 'checking'">{{
+            t('Checking {name}…', { name: files.current.value.name })
+          }}</template>
+          <template v-else>{{
+            t('Uploading {name} ({size})… {percent}%', {
+              name: files.current.value.name,
+              size: formatBytes(files.current.value.size),
+              percent: files.current.value.percent,
+            })
+          }}</template>
         </p>
         <UiButton v-if="files.current.value.stage === 'uploading'" variant="ghost" size="sm" @click="cancel"
-          >Cancel upload</UiButton
+          >{{ t('Cancel upload') }}</UiButton
         >
       </div>
     </div>
@@ -141,12 +147,12 @@ async function remove(file: Attachment) {
         multiple
         class="sr-only"
         :accept="accept"
-        aria-label="Choose files to attach"
+        :aria-label="t('Choose files to attach')"
         tabindex="-1"
         @change="choose(($event.target as HTMLInputElement).files)"
       />
       <UiButton variant="ghost" size="sm" :disabled="files.upload.isPending.value" @click="picker?.click()"
-        ><Paperclip />Attach file <span class="text-subtle">or drop here · 10 MB max</span></UiButton
+        ><Paperclip />{{ t('Attach file') }} <span class="text-subtle">{{ t('or drop here · 10 MB max') }}</span></UiButton
       >
     </template>
     <UiDialog :open="!!preview" :title="preview?.file.file_name ?? ''" wide @update:open="preview = null">

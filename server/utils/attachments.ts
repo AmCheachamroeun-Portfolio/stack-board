@@ -17,10 +17,26 @@ export type CheckResult = { status: 'passed' } | { status: 'pending' } | { statu
 /** How long a record may point at nothing before it is treated as an upload that never arrived. */
 const ARRIVAL_GRACE_MS = 24 * 3_600_000
 
+/** What became of a record that another check changed first. */
+async function settledElsewhere(admin: Admin, id: string): Promise<CheckResult> {
+  const { data, error } = await admin.from('attachments').select('check_status').eq('id', id).maybeSingle()
+  if (error) return { status: 'pending' }
+  if (!data) return { status: 'rejected', reason: 'The file did not pass its check and was removed.' }
+  return data.check_status === 'pending' ? { status: 'pending' } : { status: 'passed' }
+}
+
 async function reject(admin: Admin, file: PendingAttachment, reason: string): Promise<CheckResult> {
   // Record first: an object can only be removed once nothing points at it, and the deletion is queued as well.
-  const { error } = await admin.from('attachments').delete().eq('id', file.id).eq('check_status', 'pending')
-  if (error) return { status: 'pending' }
+  const { error, count } = await admin
+    .from('attachments')
+    .delete({ count: 'exact' })
+    .eq('id', file.id)
+    .eq('storage_path', file.storage_path)
+    .eq('check_status', 'pending')
+  if (error || count === null) return { status: 'pending' }
+  // Nothing was deleted: another check settled this record first, and may have released the file. The object
+  // must stay. Anything that really is unrecorded is picked up by the deletion queue.
+  if (count === 0) return settledElsewhere(admin, file.id)
   await admin.storage.from('attachments').remove([file.storage_path])
   return { status: 'rejected', reason }
 }
@@ -44,11 +60,12 @@ export async function checkAttachment(admin: Admin, file: PendingAttachment, now
   if (problem) return reject(admin, file, problem)
   const released = await admin
     .from('attachments')
-    .update({ check_status: 'passed', verified_at: new Date(now).toISOString(), size_bytes: data.size })
+    .update({ check_status: 'passed', verified_at: new Date(now).toISOString(), size_bytes: data.size }, { count: 'exact' })
     .eq('id', file.id)
     .eq('storage_path', file.storage_path)
     .eq('check_status', 'pending')
-  return released.error ? { status: 'pending' } : { status: 'passed' }
+  if (released.error || released.count === null) return { status: 'pending' }
+  return released.count === 0 ? settledElsewhere(admin, file.id) : { status: 'passed' }
 }
 
 /** Finishes checks that never ran, for example because the uploader closed the page. */

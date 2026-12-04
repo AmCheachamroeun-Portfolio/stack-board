@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
 import {
   CategoryScale,
   Chart,
@@ -101,7 +102,7 @@ const options = computed<ChartOptions<'line'>>(() => ({
         />{{ s.name }}</span
       >
       <button type="button" class="ml-auto text-primary hover:underline" :aria-expanded="table" @click="table = !table">
-        {{ table ? 'Show chart' : 'Show data' }}
+        {{ table ? t('Show chart') : t('Show data') }}
       </button>
     </figcaption>
     <div v-show="!table" class="mt-2 h-52">

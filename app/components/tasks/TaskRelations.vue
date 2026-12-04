@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue'
 import type { TaskCard, TaskDetail } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
 
@@ -37,15 +38,15 @@ watch(pick, (id) => {
   pick.value = ''
 })
 const groups = computed(() => [
-  { label: 'Blocked by', items: blockers.value, incoming: true },
-  { label: 'Blocking', items: blocking.value, incoming: false },
+  { label: t('Blocked by'), items: blockers.value, incoming: true },
+  { label: t('Blocking'), items: blocking.value, incoming: false },
 ])
 </script>
 
 <template>
   <section aria-labelledby="subtask-heading">
     <h3 id="subtask-heading" class="text-xs font-semibold">
-      {{ task.type === 'epic' ? 'Tasks in this epic' : 'Subtasks' }}
+      {{ task.type === 'epic' ? t('Tasks in this epic') : t('Subtasks') }}
     </h3>
     <ul class="mt-1">
       <li v-for="sub in subtasks" :key="sub.id">
@@ -64,10 +65,10 @@ const groups = computed(() => [
         </button>
       </li>
     </ul>
-    <QuickAdd v-if="board.can_edit" :parent-id="task.id" :sprint-id="task.sprint_id ?? undefined" label="Add subtask" />
+    <QuickAdd v-if="board.can_edit" :parent-id="task.id" :sprint-id="task.sprint_id ?? undefined" :label="t('Add subtask')" />
   </section>
   <section aria-labelledby="dependency-heading">
-    <h3 id="dependency-heading" class="text-xs font-semibold">Dependencies</h3>
+    <h3 id="dependency-heading" class="text-xs font-semibold">{{ t('Dependencies') }}</h3>
     <template v-for="group in groups" :key="group.label">
       <div v-if="group.items.length" class="mt-1">
         <p class="text-[0.6875rem] text-subtle">{{ group.label }}</p>
@@ -84,7 +85,7 @@ const groups = computed(() => [
             v-if="board.can_edit"
             variant="ghost"
             size="icon-sm"
-            :aria-label="`Remove dependency on ${item.title}`"
+            :aria-label="t('Remove dependency on {name}', { name: item.title })"
             @click="
               tasks.dependency.mutate({
                 blocking: group.incoming ? item.id : task.id,
@@ -97,14 +98,14 @@ const groups = computed(() => [
         </div>
       </div>
     </template>
-    <p v-if="!blockers.length && !blocking.length && !board.can_edit" class="text-xs text-subtle">None.</p>
+    <p v-if="!blockers.length && !blocking.length && !board.can_edit" class="text-xs text-subtle">{{ t('None.') }}</p>
     <UiSelect
       v-if="board.can_edit && candidates.length"
       v-model="pick"
       class="mt-1 w-full"
-      aria-label="Add a blocking task"
-      ><option value="">Add “blocked by”…</option>
-      <option v-for="t in candidates" :key="t.id" :value="t.id">{{ name(t) }}</option></UiSelect
+      :aria-label="t('Add a blocking task')"
+      ><option value="">{{ t('Add “blocked by”…') }}</option>
+      <option v-for="item in candidates" :key="item.id" :value="item.id">{{ name(item) }}</option></UiSelect
     >
   </section>
 </template>

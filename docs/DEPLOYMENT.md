@@ -61,8 +61,9 @@ Preview deployments should use a separate Supabase project, not production.
 
 ## Updating the hosted database
 
-The owner reports the nineteen files up to `20261204132000` applied. `20261204140000` and later are new. `db push`
-applies whatever is still waiting, in order. None of them deletes or rewrites existing content.
+The last recorded hosted state includes the migrations through `20261204132000`. Confirm the hosted history for the
+four files beginning at `20261204140000`. The ten productivity migrations beginning at `20261204150000` are pending.
+Apply pending files in version order. The notification-enum file must commit before any later file uses its values.
 
 | File                                       | What it does                                                        | If something is wrong                      |
 | ------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------ |
@@ -82,17 +83,33 @@ applies whatever is still waiting, in order. None of them deletes or rewrites ex
 | `20261204141000_team_availability`         | Holiday table, a kind on availability, live topic, workload read    | Rollback deletes holidays and the kinds    |
 | `20261204142000_project_list_health`       | The project list also returns status                                | Rollback restores the original             |
 | `20261204143000_attachment_verification`   | Two attachment columns (existing files: `legacy`), stricter rules   | Rollback removes the check state           |
+| `20261204150000_productivity_notification_types` | Adds reminder, approval and automation notification kinds | Rollback deletes their notices and keeps the enum values |
+| `20261204151000_language_and_dashboard` | Adds locale and dashboard preferences | Rollback removes saved preferences |
+| `20261204152000_custom_fields` | Field definitions, values, validation and copy integration | Rollback deletes field definitions and values |
+| `20261204153000_task_reminders` | Private reminders, delivery and preference defaults | Rollback removes reminders, settings and schedule |
+| `20261204154000_task_approvals` | Approval requests, decisions and membership cleanup | Rollback removes approval history |
+| `20261204155000_productivity_reads` | Recent views, workspace Roadmap, weekly summary and digest authorization | Rollback removes recent view history and reads |
+| `20261204156000_automation` | Project rules, run history and due-date processing | Rollback removes rules, history and schedule |
+| `20261204157000_task_move_and_bulk_edit` | Task moves, previews, advanced bulk edits and cascading project keys | Rollback restores foreign keys. Previously moved tasks stay in their destination |
+| `20261204158000_project_templates` | Workspace template snapshots and project creation from a snapshot | Rollback removes snapshots. Projects created from them stay |
+| `20261204159000_time_totals` | Adds full weekly time totals and counts for capped reports | Rollback restores the older report shape |
 
-They were tested on PostgreSQL 16 with a Supabase shim, not on real Supabase (which runs PostgreSQL 17 here).
+The four milestone, availability, project list and attachment files had earlier PostgreSQL 16 checks with a
+Supabase shim. The ten productivity migration and rollback files received static review only.
 
-**Compatibility of the four newest files.**
+**Compatibility and scheduling.**
 
 - _New app, old database:_ the app runs; holidays, leave kinds, list status and file checks are simply absent.
 - _Old app, new database:_ works, except that new uploads stay readable only by their uploader until the new code is
   deployed and checks them, and a deleted file is removed by the daily job instead of at once. **Deploy right after
   applying.**
-- No new environment variable. File checks need `NUXT_SUPABASE_SECRET_KEY` on the server.
-- After applying, wait for the live-update settings to settle and open Workload in two windows.
+- File checks use the existing `NUXT_SUPABASE_SECRET_KEY`. The server maintenance fallback also uses the existing cron
+  secret. Optional email digests resume once `20261204155000_productivity_reads` is applied, with current recipient
+  authorization and the account's saved language.
+- Verify `stackboard-reminders` (every five minutes) and `stackboard-due-automations` (every fifteen minutes) in
+  Supabase Cron. Without `pg_cron`, the maintenance route runs both on the host’s schedule. Reminders also check once
+  a minute while the signed-in app is open and visible.
+- After applying, open Workload and a project board in two windows to check that the private channels refresh.
 
 **One change in behaviour** once `20261204121000` is applied: assignees, the reporter and followers get a notice when a
 task's due date or priority changes, or it is archived or restored. New tasks are followed by whoever creates them.
@@ -165,8 +182,9 @@ passed, the migrations applied again and all 240 tests passed. The rollbacks for
 `20261204131000` and `20261204132000` were each run straight after their migration: the schema and the realtime publication came back
 identical, and the migration applied again.
 
-The four newest rollbacks were run newest first on a local copy; database test files 001 to 012 then passed and the
-migrations applied again.
+The four earlier milestone, availability, project list and attachment rollbacks ran newest first on a local copy.
+Database test files 001 to 012 then passed and the migrations applied again. The productivity rollback scripts
+still need staging verification. Export records you need before rollback and reverse dependent migrations first.
 
 ## Releasing later changes
 

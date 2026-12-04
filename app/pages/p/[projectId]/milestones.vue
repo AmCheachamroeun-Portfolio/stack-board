@@ -15,6 +15,7 @@ import {
 } from '@lucide/vue'
 import type { Milestone } from '#shared/types/models'
 import { formatDate } from '#shared/utils/dates'
+import { t, tp } from '#shared/utils/i18n'
 import {
   MILESTONE_STATES,
   milestoneProgress,
@@ -93,9 +94,13 @@ async function finish(m: Milestone, remaining: number) {
   if (
     remaining &&
     !(await confirm({
-      title: `Complete ${m.name}?`,
-      description: `${remaining} ${remaining === 1 ? 'task is' : 'tasks are'} still open. They stay as they are.`,
-      confirmLabel: 'Complete milestone',
+      title: t('Complete {name}?', { name: m.name }),
+      description: tp(
+        remaining,
+        '{count} task is still open. They stay as they are.',
+        '{count} tasks are still open. They stay as they are.',
+      ),
+      confirmLabel: t('Complete milestone'),
     }))
   )
     return
@@ -104,11 +109,15 @@ async function finish(m: Milestone, remaining: number) {
 async function remove(m: Milestone, total: number) {
   if (
     await confirm({
-      title: `Delete ${m.name}?`,
+      title: t('Delete {name}?', { name: m.name }),
       description: total
-        ? `Its ${total} ${total === 1 ? 'task is' : 'tasks are'} kept and no longer under a milestone. This cannot be undone.`
-        : 'This cannot be undone.',
-      confirmLabel: 'Delete milestone',
+        ? tp(
+            total,
+            'Its {count} task is kept and no longer under a milestone. This cannot be undone.',
+            'Its {count} tasks are kept and no longer under a milestone. This cannot be undone.',
+          )
+        : t('This cannot be undone.'),
+      confirmLabel: t('Delete milestone'),
       destructive: true,
     })
   )
@@ -120,18 +129,18 @@ function showInList(id: string) {
   void navigateTo(`/p/${projectId.value}/list`)
 }
 const menu = (m: Milestone, total: number): MenuItem[] => [
-  { label: 'Show tasks in the list view', icon: List, onSelect: () => showInList(m.id) },
+  { label: t('Show tasks in the list view'), icon: List, onSelect: () => showInList(m.id) },
   ...(board.value.can_edit
     ? [
         {
-          label: 'Edit',
+          label: t('Edit'),
           icon: Pencil,
           onSelect: () => {
             editing.value = { milestone: m }
           },
         },
         {
-          label: m.archived_at ? 'Restore' : 'Archive',
+          label: m.archived_at ? t('Restore') : t('Archive'),
           icon: m.archived_at ? ArchiveRestore : Archive,
           onSelect: () =>
             actions.update.mutate({
@@ -140,7 +149,7 @@ const menu = (m: Milestone, total: number): MenuItem[] => [
             }),
         },
         { separator: true },
-        { label: 'Delete', icon: Trash2, danger: true, onSelect: () => void remove(m, total) },
+        { label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void remove(m, total) },
       ]
     : []),
 ]
@@ -158,34 +167,34 @@ const TONE: Record<MilestoneState, string> = {
     <EmptyState
       v-if="!board.milestones"
       :icon="MilestoneIcon"
-      title="Milestones are not available yet"
-      description="This database needs the milestones update before they can be used."
+      :title="t('Milestones are not available yet')"
+      :description="t('This database needs the milestones update before they can be used.')"
     />
     <EmptyState
       v-else-if="!all.length"
       :icon="MilestoneIcon"
-      title="No milestones yet"
+      :title="t('No milestones yet')"
       :description="
         board.can_edit
-          ? 'Gather tasks under a dated goal, such as a release, and follow how much of it is done.'
-          : 'Nobody has added a milestone to this project.'
+          ? t('Gather tasks under a dated goal, such as a release, and follow how much of it is done.')
+          : t('Nobody has added a milestone to this project.')
       "
     >
       <UiButton v-if="board.can_edit" variant="primary" @click="editing = { milestone: null }"
-        ><Plus />New milestone</UiButton
+        ><Plus />{{ t('New milestone') }}</UiButton
       >
     </EmptyState>
     <div v-else class="mx-auto flex max-w-4xl flex-col gap-3">
       <div class="flex flex-wrap items-center gap-3">
-        <h2 class="font-semibold">Milestones</h2>
-        <p class="text-xs text-subtle tabular-nums">{{ open }} open · {{ completed }} completed</p>
+        <h2 class="font-semibold">{{ t('Milestones') }}</h2>
+        <p class="text-xs text-subtle tabular-nums">{{ t('{open} open · {completed} completed', { open, completed }) }}</p>
         <label v-if="archived" class="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
           <UiCheckbox
             :model-value="showArchived"
-            label="Show archived"
+            :label="t('Show archived')"
             @update:model-value="showArchived = $event === true"
           />
-          Show archived ({{ archived }})
+          {{ t('Show archived ({count})', { count: archived }) }}
         </label>
         <UiButton
           v-if="board.can_edit"
@@ -193,12 +202,12 @@ const TONE: Record<MilestoneState, string> = {
           variant="primary"
           :class="archived ? undefined : 'ml-auto'"
           @click="editing = { milestone: null }"
-          ><Plus />New milestone</UiButton
+          ><Plus />{{ t('New milestone') }}</UiButton
         >
       </div>
 
       <p v-if="!cards.length" class="rounded-xl bg-surface p-4 text-xs text-muted shadow-card">
-        Every milestone is archived.
+        {{ t('Every milestone is archived.') }}
       </p>
       <article
         v-for="card in cards"
@@ -213,15 +222,15 @@ const TONE: Record<MilestoneState, string> = {
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h3 class="min-w-0 font-semibold wrap-anywhere">{{ card.milestone.name }}</h3>
               <span class="rounded-sm px-1.5 text-[0.6875rem] font-medium" :class="TONE[card.state]">{{
-                MILESTONE_STATES[card.state]
+                t(MILESTONE_STATES[card.state])
               }}</span>
             </div>
             <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
               <span v-if="card.milestone.target_date" class="tabular-nums"
-                >Target {{ formatDate(card.milestone.target_date, dateStyle) }}</span
+                >{{ t('Target {date}', { date: formatDate(card.milestone.target_date, dateStyle) }) }}</span
               >
               <span v-if="card.milestone.completed_at" class="tabular-nums"
-                >Completed {{ formatDate(card.milestone.completed_at, dateStyle) }}</span
+                >{{ t('Completed {date}', { date: formatDate(card.milestone.completed_at, dateStyle) }) }}</span
               >
               <span v-if="card.owner" class="flex items-center gap-1.5"
                 ><UserAvatar :name="card.owner.full_name" :path="card.owner.avatar_path" :size="16" />{{
@@ -237,11 +246,11 @@ const TONE: Record<MilestoneState, string> = {
             @click="finish(card.milestone, card.progress.remaining)"
           >
             <RotateCcw v-if="card.milestone.completed_at" /><Check v-else />{{
-              card.milestone.completed_at ? 'Reopen' : 'Complete'
+              card.milestone.completed_at ? t('Reopen') : t('Complete')
             }}
           </UiButton>
           <ActionMenu :items="menu(card.milestone, card.progress.total)" align="end"
-            ><UiButton variant="ghost" size="icon-sm" :aria-label="`${card.milestone.name} options`"
+            ><UiButton variant="ghost" size="icon-sm" :aria-label="t('{name} options', { name: card.milestone.name })"
               ><Ellipsis /></UiButton
           ></ActionMenu>
         </header>
@@ -255,13 +264,13 @@ const TONE: Record<MilestoneState, string> = {
             v-if="card.progress.percent !== null"
             class="flex-1"
             :value="card.progress.percent"
-            :label="`${card.milestone.name} progress`"
+            :label="t('{name} progress', { name: card.milestone.name })"
           />
           <span v-else class="h-px flex-1 bg-border" aria-hidden="true" />
           <span class="text-xs text-muted tabular-nums">
             <template v-if="card.progress.percent !== null">{{ card.progress.percent }}% · </template>
             {{ progressText(card.progress) }}
-            <template v-if="card.progress.total"> · {{ card.progress.remaining }} remaining</template>
+            <template v-if="card.progress.total"> · {{ t('{count} remaining', { count: card.progress.remaining }) }}</template>
           </span>
         </div>
 
@@ -273,14 +282,14 @@ const TONE: Record<MilestoneState, string> = {
             :aria-expanded="expanded.has(card.milestone.id)"
             :aria-controls="`milestone-tasks-${card.milestone.id}`"
             @click="toggle(card.milestone.id)"
-            ><ChevronDown :class="!expanded.has(card.milestone.id) && '-rotate-90'" />Tasks</UiButton
+            ><ChevronDown :class="!expanded.has(card.milestone.id) && '-rotate-90'" />{{ t('Tasks') }}</UiButton
           >
           <UiButton
             v-if="board.can_edit && !card.milestone.archived_at"
             variant="ghost"
             size="sm"
             @click="choosing = card.milestone.id"
-            ><ListPlus />Add or remove tasks</UiButton
+            ><ListPlus />{{ t('Add or remove tasks') }}</UiButton
           >
         </div>
         <ul
@@ -307,7 +316,7 @@ const TONE: Record<MilestoneState, string> = {
             </button>
           </li>
           <li v-if="card.progress.total > SHOWN" class="px-1 py-1 text-xs text-subtle">
-            Showing {{ SHOWN }} of {{ card.progress.total }}. The list view shows them all.
+            {{ t('Showing {shown} of {total}. The list view shows them all.', { shown: SHOWN, total: card.progress.total }) }}
           </li>
         </ul>
       </article>

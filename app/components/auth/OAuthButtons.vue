@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
 import { Github } from '~/utils/brandIcons'
 import { toast } from 'vue-sonner'
 import { useAuthProviders, type OAuthProvider } from '~/features/auth/useAuthProviders'
@@ -34,10 +35,10 @@ async function signIn(provider: OAuthProvider) {
     >
       <Github v-if="provider === 'github'" />
       <span v-else aria-hidden="true" class="font-semibold">G</span>
-      Continue with {{ provider === 'github' ? 'GitHub' : 'Google' }}
+      {{ t('Continue with {provider}', { provider: provider === 'github' ? 'GitHub' : 'Google' }) }}
     </UiButton>
     <div class="mt-2 flex items-center gap-3 text-[0.6875rem] text-subtle">
-      <span class="h-px flex-1 bg-border" />or with email<span class="h-px flex-1 bg-border" />
+      <span class="h-px flex-1 bg-border" />{{ t('or with email') }}<span class="h-px flex-1 bg-border" />
     </div>
   </div>
 </template>

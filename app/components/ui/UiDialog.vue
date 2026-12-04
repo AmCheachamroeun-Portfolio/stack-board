@@ -9,6 +9,7 @@ import {
   DialogRoot,
   DialogTitle,
 } from 'reka-ui'
+import { t } from '#shared/utils/i18n'
 
 defineProps<{ title: string; description?: string; wide?: boolean }>()
 const open = defineModel<boolean>('open', { required: true })
@@ -19,7 +20,7 @@ const open = defineModel<boolean>('open', { required: true })
     <DialogPortal>
       <DialogOverlay class="anim-overlay fixed inset-0 z-(--z-modal) bg-(--overlay)" />
       <DialogContent
-        class="anim-pop glass-float fixed inset-x-3 top-[10vh] z-(--z-modal) mx-auto flex max-h-[80vh] flex-col rounded-xl"
+        class="anim-pop glass-float fixed inset-x-3 top-[10dvh] z-(--z-modal) mx-auto flex max-h-[80dvh] flex-col rounded-xl"
         :class="wide ? 'max-w-2xl' : 'max-w-md'"
         v-bind="description ? {} : { 'aria-describedby': undefined }"
       >
@@ -31,11 +32,11 @@ const open = defineModel<boolean>('open', { required: true })
             }}</DialogDescription>
           </div>
           <DialogClose as-child
-            ><UiButton variant="ghost" size="icon-sm" aria-label="Close"><X /></UiButton
+            ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Close')"><X /></UiButton
           ></DialogClose>
         </header>
         <div class="min-h-0 overflow-y-auto px-4 pb-4"><slot /></div>
-        <footer v-if="$slots.footer" class="flex justify-end gap-2 border-t px-4 py-3"><slot name="footer" /></footer>
+        <footer v-if="$slots.footer" class="flex flex-wrap justify-end gap-2 border-t px-4 py-3"><slot name="footer" /></footer>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

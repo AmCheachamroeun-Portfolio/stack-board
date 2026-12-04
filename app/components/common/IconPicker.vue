@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ENTITY_ICONS } from '#shared/constants'
+import { t } from '#shared/utils/i18n'
 
 defineProps<{ color: string }>()
 const model = defineModel<string>({ required: true })
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-1" role="radiogroup" aria-label="Icon">
+  <div class="flex flex-wrap gap-1" role="radiogroup" :aria-label="t('Icon')">
     <button
       v-for="icon in ENTITY_ICONS"
       :key="icon"

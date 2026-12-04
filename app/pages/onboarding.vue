@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { t } from '#shared/utils/i18n'
 import { suggestProjectKey } from '#shared/utils/tasks'
 import { useWorkspace, useSwitchWorkspace } from '~/features/workspaces/queries'
 
 definePageMeta({ layout: 'auth' })
-useHead({ title: 'Set up your workspace' })
+useHead({ title: () => t('Set up your workspace') })
 const db = useDb()
 const client = useQueryClient()
 const userId = useUserId()
@@ -63,8 +64,8 @@ const finish = useMutation({
   },
 })
 function submit() {
-  errors.fullName = form.fullName.trim() ? '' : 'Enter your name'
-  errors.workspace = form.workspace.trim() ? '' : 'Name your workspace'
+  errors.fullName = form.fullName.trim() ? '' : t('Enter your name')
+  errors.workspace = form.workspace.trim() ? '' : t('Name your workspace')
   if (!errors.fullName && !errors.workspace) finish.mutate(false)
 }
 </script>
@@ -79,27 +80,27 @@ function submit() {
   <UiSkeleton v-else-if="!context.data.value" class="h-64" />
   <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="submit">
     <div class="mb-1 text-center">
-      <h1 class="text-base font-semibold">Set up StackBoard</h1>
+      <h1 class="text-base font-semibold">{{ t('Set up StackBoard') }}</h1>
       <p class="mt-0.5 text-xs text-muted">
-        Your personal workspace is ready. Name it and, if you like, add a first project.
+        {{ t('Your personal workspace is ready. Name it and, if you like, add a first project.') }}
       </p>
     </div>
-    <UiField v-slot="{ id, invalid }" label="Your name" :error="errors.fullName"
+    <UiField v-slot="{ id, invalid }" :label="t('Your name')" :error="errors.fullName"
       ><UiInput :id="id" v-model="form.fullName" autocomplete="name" maxlength="80" :aria-invalid="invalid"
     /></UiField>
-    <UiField v-slot="{ id, invalid }" label="Workspace name" :error="errors.workspace"
+    <UiField v-slot="{ id, invalid }" :label="t('Workspace name')" :error="errors.workspace"
       ><UiInput :id="id" v-model="form.workspace" maxlength="60" :aria-invalid="invalid"
     /></UiField>
     <UiField
       v-slot="{ id }"
-      label="First project (optional)"
-      hint="Starts with Backlog, To Do, In Progress, In Review and Done."
-      ><UiInput :id="id" v-model="form.project" maxlength="80" placeholder="e.g. Website refresh"
+      :label="t('First project (optional)')"
+      :hint="t('Starts with Backlog, To Do, In Progress, In Review and Done.')"
+      ><UiInput :id="id" v-model="form.project" maxlength="80" :placeholder="t('e.g. Website refresh')"
     /></UiField>
     <label v-if="form.project.trim()" class="flex items-center gap-2"
-      ><UiSwitch v-model="form.sprints" label="Use sprints in this project" /><span>Use sprints</span></label
+      ><UiSwitch v-model="form.sprints" :label="t('Use sprints in this project')" /><span>{{ t('Use sprints') }}</span></label
     >
-    <UiButton type="submit" variant="primary" size="lg" :loading="finish.isPending.value">Continue</UiButton>
-    <UiButton variant="ghost" :disabled="finish.isPending.value" @click="finish.mutate(true)">Skip for now</UiButton>
+    <UiButton type="submit" variant="primary" size="lg" :loading="finish.isPending.value">{{ t('Continue') }}</UiButton>
+    <UiButton variant="ghost" :disabled="finish.isPending.value" @click="finish.mutate(true)">{{ t('Skip for now') }}</UiButton>
   </form>
 </template>

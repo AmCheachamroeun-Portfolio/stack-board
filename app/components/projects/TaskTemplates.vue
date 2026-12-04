@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Archive, ArchiveRestore, Copy, Ellipsis, Pencil, Plus, Trash2 } from '@lucide/vue'
 import type { TaskTemplate } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { isAdmin } from '#shared/utils/permissions'
 import { describeTemplate } from '#shared/utils/templates'
 import { useProjectContext } from '~/features/projects/context'
@@ -20,54 +21,54 @@ const showArchived = ref(false)
 const archivedCount = computed(() => templates.all.value.length - templates.active.value.length)
 const shown = computed(() => (showArchived.value ? templates.all.value : templates.active.value))
 const editing = ref<{ template: TaskTemplate | null } | null>(null)
-const writable = (t: TaskTemplate) => (t.project_id ? board.value.can_edit : admin.value)
+const writable = (template: TaskTemplate) => (template.project_id ? board.value.can_edit : admin.value)
 
 /** A copy stays where the original is, or lands in this project when the original is not yours to change. */
-function duplicate(t: TaskTemplate) {
+function duplicate(template: TaskTemplate) {
   actions.create.mutate({
-    project_id: writable(t) ? t.project_id : projectId.value,
-    name: `${t.name.slice(0, 73)} (copy)`,
-    title: t.title,
-    description: t.description,
-    description_text: t.description_text,
-    priority: t.priority,
-    type: t.type,
-    estimate_hours: t.estimate_hours,
-    story_points: t.story_points,
-    label_names: t.label_names,
-    label_colors: t.label_colors,
-    checklist: t.checklist,
-    subtasks: t.subtasks,
-    ...(t.milestone_name && { milestone_name: t.milestone_name }),
+    project_id: writable(template) ? template.project_id : projectId.value,
+    name: t('{name} (copy)', { name: template.name.slice(0, 73) }),
+    title: template.title,
+    description: template.description,
+    description_text: template.description_text,
+    priority: template.priority,
+    type: template.type,
+    estimate_hours: template.estimate_hours,
+    story_points: template.story_points,
+    label_names: template.label_names,
+    label_colors: template.label_colors,
+    checklist: template.checklist,
+    subtasks: template.subtasks,
+    ...(template.milestone_name && { milestone_name: template.milestone_name }),
   })
 }
-async function remove(t: TaskTemplate) {
+async function remove(template: TaskTemplate) {
   if (
     await confirm({
-      title: `Delete template “${t.name}”?`,
-      description: 'Tasks already created from it are not affected.',
-      confirmLabel: 'Delete',
+      title: t('Delete template “{name}”?', { name: template.name }),
+      description: t('Tasks already created from it are not affected.'),
+      confirmLabel: t('Delete'),
       destructive: true,
     })
   )
-    actions.remove.mutate(t.id)
+    actions.remove.mutate(template.id)
 }
 
-function menu(t: TaskTemplate): MenuItem[] {
+function menu(template: TaskTemplate): MenuItem[] {
   const copy: MenuItem = {
-    label: writable(t) ? 'Duplicate' : 'Copy to this project',
+    label: writable(template) ? t('Duplicate') : t('Copy to this project'),
     icon: Copy,
-    onSelect: () => duplicate(t),
+    onSelect: () => duplicate(template),
   }
-  if (!writable(t)) return [copy]
+  if (!writable(template)) return [copy]
   return [
     copy,
     {
-      label: t.archived_at ? 'Restore' : 'Archive',
-      icon: t.archived_at ? ArchiveRestore : Archive,
-      onSelect: () => actions.update.mutate({ id: t.id, archived_at: t.archived_at ? null : new Date().toISOString() }),
+      label: template.archived_at ? t('Restore') : t('Archive'),
+      icon: template.archived_at ? ArchiveRestore : Archive,
+      onSelect: () => actions.update.mutate({ id: template.id, archived_at: template.archived_at ? null : new Date().toISOString() }),
     },
-    ...(t.archived_at ? [{ label: 'Delete', icon: Trash2, danger: true, onSelect: () => void remove(t) }] : []),
+    ...(template.archived_at ? [{ label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void remove(template) }] : []),
   ]
 }
 </script>
@@ -76,47 +77,47 @@ function menu(t: TaskTemplate): MenuItem[] {
   <section v-if="!templates.missing.value" aria-labelledby="templates-heading">
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
-        <h2 id="templates-heading" class="font-semibold">Task templates</h2>
+        <h2 id="templates-heading" class="font-semibold">{{ t('Task templates') }}</h2>
         <p class="mt-0.5 text-xs text-muted">
-          Reusable starting points for new tasks. You can also save any task as a template from its menu.
+          {{ t('Reusable starting points for new tasks. You can also save any task as a template from its menu.') }}
         </p>
       </div>
-      <UiButton v-if="board.can_edit" size="sm" @click="editing = { template: null }"><Plus />New template</UiButton>
+      <UiButton v-if="board.can_edit" size="sm" @click="editing = { template: null }"><Plus />{{ t('New template') }}</UiButton>
     </div>
     <p v-if="templates.query.error.value" class="mt-2 text-xs text-destructive" role="alert">
-      Templates could not be loaded.
-      <button type="button" class="underline" @click="templates.query.refetch()">Retry</button>
+      {{ t('Templates could not be loaded.') }}
+      <button type="button" class="underline" @click="templates.query.refetch()">{{ t('Retry') }}</button>
     </p>
     <UiSkeleton v-else-if="templates.query.isPending.value" class="mt-2 h-12" />
     <template v-else>
       <ul class="mt-2">
-        <li v-for="t in shown" :key="t.id" class="flex items-center gap-2 border-t py-2">
-          <div class="min-w-0 flex-1" :class="t.archived_at && 'text-muted'">
+        <li v-for="item in shown" :key="item.id" class="flex items-center gap-2 border-t py-2">
+          <div class="min-w-0 flex-1" :class="item.archived_at && 'text-muted'">
             <p class="truncate">
-              {{ t.name }}
+              {{ item.name }}
               <span class="ml-1 text-xs text-subtle"
-                >{{ t.project_id ? 'This project' : 'Workspace' }}{{ t.archived_at ? ' · Archived' : '' }}</span
+                >{{ item.project_id ? t('This project') : t('Workspace') }}{{ item.archived_at ? ` · ${t('Archived')}` : '' }}</span
               >
             </p>
             <p class="truncate text-xs text-subtle">
-              {{ t.title }}<template v-if="describeTemplate(t)"> · {{ describeTemplate(t) }}</template>
+              {{ item.title }}<template v-if="describeTemplate(item)"> · {{ describeTemplate(item) }}</template>
             </p>
           </div>
           <UiButton
-            v-if="writable(t)"
+            v-if="writable(item)"
             variant="ghost"
             size="icon-sm"
-            :aria-label="`Edit template ${t.name}`"
-            @click="editing = { template: t }"
+            :aria-label="t('Edit template {name}', { name: item.name })"
+            @click="editing = { template: item }"
             ><Pencil
           /></UiButton>
-          <ActionMenu v-if="board.can_edit" :items="menu(t)" align="end"
-            ><UiButton variant="ghost" size="icon-sm" :aria-label="`Actions for template ${t.name}`"
+          <ActionMenu v-if="board.can_edit" :items="menu(item)" align="end"
+            ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for template {name}', { name: item.name })"
               ><Ellipsis /></UiButton
           ></ActionMenu>
         </li>
       </ul>
-      <p v-if="!shown.length" class="text-xs text-subtle">No templates yet.</p>
+      <p v-if="!shown.length" class="text-xs text-subtle">{{ t('No templates yet.') }}</p>
       <button
         v-if="archivedCount"
         type="button"
@@ -124,7 +125,7 @@ function menu(t: TaskTemplate): MenuItem[] {
         :aria-pressed="showArchived"
         @click="showArchived = !showArchived"
       >
-        {{ showArchived ? 'Hide archived' : `Show archived (${archivedCount})` }}
+        {{ showArchived ? t('Hide archived') : t('Show archived ({count})', { count: archivedCount }) }}
       </button>
     </template>
     <LazyTaskTemplateDialog v-if="editing" :template="editing.template" :admin="admin" @close="editing = null" />

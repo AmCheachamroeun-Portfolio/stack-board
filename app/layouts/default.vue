@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
 import { useWorkspace } from '~/features/workspaces/queries'
 import { useNotificationStream } from '~/features/notifications/queries'
+import { useReminderDelivery } from '~/features/reminders/queries'
 import { useTimeSync } from '~/features/time/queries'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 
@@ -9,6 +11,7 @@ const route = useRoute()
 const { context } = useWorkspace()
 useNotificationStream()
 useTimeSync()
+useReminderDelivery()
 useShortcuts()
 // Overlays are downloaded the first time they are wanted, then stay mounted so they can animate out.
 const paletteUsed = useOnceTrue(() => ui.palette)
@@ -32,21 +35,23 @@ watch(
 </script>
 
 <template>
-  <div class="flex h-full overflow-hidden">
+  <div
+    class="flex h-full overflow-hidden pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+  >
     <a
       href="#main"
       class="sr-only z-(--z-popover) rounded-md bg-elevated px-3 py-2 shadow-float focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
-      >Skip to content</a
+      >{{ t('Skip to content') }}</a
     >
     <AppSidebar class="hidden md:flex" />
     <DialogRoot v-model:open="ui.mobileNav">
       <DialogPortal>
         <DialogOverlay class="anim-overlay fixed inset-0 z-(--z-overlay) bg-(--overlay) md:hidden" />
         <DialogContent
-          class="anim-pop fixed inset-y-0 left-0 z-(--z-overlay) flex md:hidden"
+          class="anim-pop fixed inset-y-0 left-0 z-(--z-overlay) flex bg-(--glass-solid) pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden"
           :aria-describedby="undefined"
         >
-          <DialogTitle class="sr-only">Navigation</DialogTitle>
+          <DialogTitle class="sr-only">{{ t('Navigation') }}</DialogTitle>
           <AppSidebar mobile />
         </DialogContent>
       </DialogPortal>

@@ -1,14 +1,16 @@
+import { msg } from './i18n'
+
 /**
  * Reads GitHub addresses. The database makes the final decision (private.parse_github_url applies the same
  * rules); this copy lets a form say what it understood before anything is sent.
  */
 export const LINK_KINDS = {
-  repository: 'Repository',
-  issue: 'Issue',
-  pull_request: 'Pull request',
-  commit: 'Commit',
-  branch: 'Branch',
-  release: 'Release',
+  repository: msg('Repository'),
+  issue: msg('Issue'),
+  pull_request: msg('Pull request'),
+  commit: msg('Commit'),
+  branch: msg('Branch'),
+  release: msg('Release'),
 } as const
 
 export type LinkKind = keyof typeof LINK_KINDS

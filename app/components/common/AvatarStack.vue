@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Member } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 
 const props = withDefaults(
   defineProps<{ ids: string[]; members: Member[]; max?: number; size?: number; online?: string[] }>(),
@@ -21,7 +22,7 @@ const people = computed(() =>
       <span
         v-if="online.includes(person.user_id)"
         class="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-primary ring-2 ring-surface"
-        ><span class="sr-only">online</span></span
+        ><span class="sr-only">{{ t('online') }}</span></span
       >
     </span>
     <span v-if="people.length > max" class="ml-1 text-[0.6875rem] font-medium text-muted"

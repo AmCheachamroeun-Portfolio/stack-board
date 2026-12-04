@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
+
 const { state, answer } = useConfirm()
 const typed = ref('')
 const current = shallowRef(state.value)
@@ -19,13 +21,13 @@ const blocked = computed(() => !!current.value?.requireText && typed.value.trim(
 
 <template>
   <UiDialog v-model:open="open" :title="current?.title ?? ''" :description="current?.description">
-    <UiField v-if="current?.requireText" v-slot="{ id }" :label="`Type “${current.requireText}” to confirm`">
+    <UiField v-if="current?.requireText" v-slot="{ id }" :label="t('Type “{text}” to confirm', { text: current.requireText })">
       <UiInput :id="id" v-model="typed" autocomplete="off" />
     </UiField>
     <template #footer>
-      <UiButton variant="ghost" @click="answer(false)">Cancel</UiButton>
+      <UiButton variant="ghost" @click="answer(false)">{{ t('Cancel') }}</UiButton>
       <UiButton :variant="current?.destructive ? 'destructive' : 'primary'" :disabled="blocked" @click="answer(true)">
-        {{ current?.confirmLabel ?? 'Confirm' }}
+        {{ current?.confirmLabel ?? t('Confirm') }}
       </UiButton>
     </template>
   </UiDialog>

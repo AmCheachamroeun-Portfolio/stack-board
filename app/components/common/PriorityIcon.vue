@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '#shared/utils/i18n'
 import { PRIORITIES, type Priority } from '#shared/constants'
 
 const props = withDefaults(defineProps<{ priority: Priority; showLabel?: boolean }>(), { showLabel: false })
@@ -6,7 +7,7 @@ const meta = computed(() => PRIORITIES.find((p) => p.value === props.priority)!)
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5" :title="meta.label">
+  <span class="inline-flex items-center gap-1.5" :title="t(meta.label)">
     <!-- Shape carries the meaning; colour only reinforces it. -->
     <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
       <template v-if="priority === 'urgent'">
@@ -35,7 +36,7 @@ const meta = computed(() => PRIORITIES.find((p) => p.value === props.priority)!)
         />
       </template>
     </svg>
-    <span v-if="showLabel">{{ meta.label }}</span>
-    <span v-else class="sr-only">Priority: {{ meta.label }}</span>
+    <span v-if="showLabel">{{ t(meta.label) }}</span>
+    <span v-else class="sr-only">{{ t('Priority: {priority}', { priority: t(meta.label) }) }}</span>
   </span>
 </template>

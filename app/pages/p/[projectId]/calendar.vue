@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { CalendarOptions } from '@fullcalendar/core'
+import kmLocale from '@fullcalendar/core/locales/km'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import listPlugin from '@fullcalendar/list'
 import FullCalendar from '@fullcalendar/vue3'
 import { CircleAlert } from '@lucide/vue'
 import { dueState, toDateKey } from '#shared/utils/dates'
+import { t, currentLocale } from '#shared/utils/i18n'
 import { datedMilestones, milestoneState } from '#shared/utils/milestones'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
@@ -23,7 +25,7 @@ const events = computed(() => [
     const state = milestoneState(m)
     return {
       id: `milestone:${m.id}`,
-      title: `◆ Milestone: ${m.name}`,
+      title: t('◆ Milestone: {name}', { name: m.name }),
       start: m.target_date,
       allDay: true,
       // A target date is changed on the milestone itself, never by a stray drag.
@@ -53,8 +55,9 @@ const options = computed<CalendarOptions>(() => ({
   headerToolbar: narrow
     ? { left: 'prev,next', center: 'title', right: 'listMonth,listWeek' }
     : { left: 'prev,next today', center: 'title', right: 'dayGridMonth,dayGridWeek' },
-  buttonText: { today: 'Today', month: 'Month', week: 'Week', listMonth: 'Month', listWeek: 'Week' },
-  noEventsContent: 'No deadlines in this period.',
+  buttonText: { today: t('Today'), month: t('Month'), week: t('Week'), listMonth: t('Month'), listWeek: t('Week') },
+  noEventsContent: t('No deadlines in this period.'),
+  locale: currentLocale() === 'km' ? kmLocale : 'en',
   firstDay: 1,
   height: '100%',
   dayMaxEvents: true,
@@ -89,7 +92,7 @@ const options = computed<CalendarOptions>(() => ({
     <div v-if="overdue.length || undated" class="flex items-center gap-3 overflow-x-auto text-xs">
       <template v-if="overdue.length">
         <span class="flex shrink-0 items-center gap-1 font-semibold text-destructive"
-          ><CircleAlert class="size-3.5" />{{ overdue.length }} overdue</span
+          ><CircleAlert class="size-3.5" />{{ t('{count} overdue', { count: overdue.length }) }}</span
         >
         <button
           v-for="task in overdue.slice(0, 5)"
@@ -101,10 +104,12 @@ const options = computed<CalendarOptions>(() => ({
           {{ task.title }}
         </button>
       </template>
-      <span v-if="undated" class="ml-auto shrink-0 text-subtle">{{ undated }} open without a due date</span>
+      <span v-if="undated" class="ml-auto shrink-0 text-subtle">{{
+        t('{count} open without a due date', { count: undated })
+      }}</span>
     </div>
     <p v-if="board.can_edit" class="sr-only">
-      Select a day to create a task. Drag a task to reschedule it, or open it and change its due date.
+      {{ t('Select a day to create a task. Drag a task to reschedule it, or open it and change its due date.') }}
     </p>
     <div class="min-h-96 flex-1 rounded-xl bg-surface p-2 shadow-card"><FullCalendar :options="options" /></div>
   </div>

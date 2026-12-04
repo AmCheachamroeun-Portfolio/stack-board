@@ -2,6 +2,7 @@
 import { Pencil } from '@lucide/vue'
 import { taskTitleSchema } from '#shared/schemas'
 import type { TaskCard } from '#shared/types/models'
+import { t } from '#shared/utils/i18n'
 import { useProjectContext } from '~/features/projects/context'
 
 const props = defineProps<{ task: TaskCard }>()
@@ -28,7 +29,7 @@ function edit() {
       autofocus
       class="h-7"
       maxlength="200"
-      aria-label="Task title"
+      :aria-label="t('Task title')"
       @blur="save"
       @keydown.esc.stop.prevent="draft = null"
     />
@@ -48,7 +49,7 @@ function edit() {
       variant="ghost"
       size="icon-sm"
       class="size-5 opacity-0 group-hover/title:opacity-100 focus-visible:opacity-100 max-md:hidden"
-      :aria-label="`Rename ${task.title}`"
+      :aria-label="t('Rename {name}', { name: task.title })"
       @click="edit"
       ><Pencil
     /></UiButton>
