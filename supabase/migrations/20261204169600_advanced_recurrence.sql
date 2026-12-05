@@ -164,9 +164,9 @@ begin
   return result;
 end $$;
 
-revoke execute on function private.next_series_date(public.task_recurrences),
+revoke execute on function private.next_series_date(public.task_recurrences, date),
   private.generate_task_occurrence(public.tasks) from public, anon, authenticated;
-grant execute on function private.next_series_date(public.task_recurrences) to authenticated;
+grant execute on function private.next_series_date(public.task_recurrences, date) to authenticated;
 revoke execute on function public.configure_task_recurrence(uuid, text, integer, integer[], date, integer, boolean, boolean, text),
   public.preview_task_recurrence(uuid) from public, anon;
 grant execute on function public.configure_task_recurrence(uuid, text, integer, integer[], date, integer, boolean, boolean, text),
