@@ -6,6 +6,64 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+type RetrospectiveRecord = {
+  sprint_id: string
+  project_id: string
+  went_well: string
+  improve: string
+  action_notes: string
+  version: number
+  updated_by: string | null
+  updated_at: string
+}
+type RetrospectiveActionRecord = {
+  id: string
+  sprint_id: string
+  project_id: string
+  task_id: string | null
+  title: string
+  created_at: string
+}
+
+type NoteVersionRecord = {
+  note_id: string
+  revision: number
+  title: string
+  category: string
+  body: Json | null
+  body_text: string
+  recorded_at: string
+  editor_id: string | null
+}
+
+type WorkspaceAuditRecord = {
+  id: number
+  workspace_id: string
+  project_id: string | null
+  actor_id: string | null
+  entity_id: string
+  event: string
+  context: Json
+  created_at: string
+}
+
+type ProjectGoalRecord = {
+  id: string
+  project_id: string
+  title: string
+  description: string
+  owner_id: string | null
+  start_date: string | null
+  target_date: string | null
+  status: 'planned' | 'active' | 'completed'
+  progress_mode: 'manual' | 'tasks'
+  manual_progress: number
+  archived_at: string | null
+  version: number
+  created_at: string
+  updated_at: string
+}
+
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -1108,6 +1166,13 @@ export type Database = {
           project_id: string
           task_id: string
           timezone: string
+          interval_count: number
+          weekdays: number[]
+          ends_on: string | null
+          max_occurrences: number | null
+          occurrence_count: number
+          paused: boolean
+          skip_next: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1115,12 +1180,26 @@ export type Database = {
           project_id: string
           task_id: string
           timezone?: string
+          interval_count?: number
+          weekdays?: number[]
+          ends_on?: string | null
+          max_occurrences?: number | null
+          occurrence_count?: number
+          paused?: boolean
+          skip_next?: boolean
         }
         Update: {
           frequency?: string
           project_id?: string
           task_id?: string
           timezone?: string
+          interval_count?: number
+          weekdays?: number[]
+          ends_on?: string | null
+          max_occurrences?: number | null
+          occurrence_count?: number
+          paused?: boolean
+          skip_next?: boolean
         }
         Relationships: []
       }
@@ -1388,6 +1467,228 @@ export type Database = {
           },
         ]
       }
+      sprint_retrospectives: {
+        Row: RetrospectiveRecord
+        Insert: Omit<RetrospectiveRecord, 'updated_at' | 'version'> & { updated_at?: string; version?: number }
+        Update: Partial<RetrospectiveRecord>
+        Relationships: [
+          {
+            foreignKeyName: 'sprint_retrospectives_sprint_id_project_id_fkey'
+            columns: ['sprint_id', 'project_id']
+            isOneToOne: true
+            referencedRelation: 'sprints'
+            referencedColumns: ['id', 'project_id']
+          },
+          {
+            foreignKeyName: 'sprint_retrospectives_updated_by_fkey'
+            columns: ['updated_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      sprint_retrospective_actions: {
+        Row: RetrospectiveActionRecord
+        Insert: Omit<RetrospectiveActionRecord, 'created_at'> & { created_at?: string }
+        Update: Partial<RetrospectiveActionRecord>
+        Relationships: [
+          {
+            foreignKeyName: 'sprint_retrospective_actions_sprint_id_project_id_fkey'
+            columns: ['sprint_id', 'project_id']
+            isOneToOne: false
+            referencedRelation: 'sprints'
+            referencedColumns: ['id', 'project_id']
+          },
+          {
+            foreignKeyName: 'sprint_retrospective_actions_task_id_fkey'
+            columns: ['task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      checklist_templates: {
+        Row: { id: string; project_id: string; name: string; items: string[]; created_at: string }
+        Insert: { id?: string; project_id: string; name: string; items: string[]; created_at?: string }
+        Update: { id?: string; project_id?: string; name?: string; items?: string[]; created_at?: string }
+        Relationships: [{
+          foreignKeyName: 'checklist_templates_project_id_fkey'
+          columns: ['project_id']
+          isOneToOne: false
+          referencedRelation: 'projects'
+          referencedColumns: ['id']
+        }]
+      }
+      workspace_search_history: {
+        Row: { user_id: string; workspace_id: string; term: string; term_key: string; searched_at: string }
+        Insert: { user_id: string; workspace_id: string; term: string; searched_at?: string }
+        Update: { user_id?: string; workspace_id?: string; term?: string; searched_at?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'workspace_search_history_workspace_id_fkey'
+            columns: ['workspace_id']
+            isOneToOne: false
+            referencedRelation: 'workspaces'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'workspace_search_history_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      project_goals: {
+        Row: ProjectGoalRecord
+        Insert: Pick<ProjectGoalRecord, 'project_id' | 'title'> & Partial<ProjectGoalRecord>
+        Update: Partial<ProjectGoalRecord>
+        Relationships: [
+          {
+            foreignKeyName: 'project_goals_project_id_fkey'
+            columns: ['project_id']
+            isOneToOne: false
+            referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_goals_owner_id_fkey'
+            columns: ['owner_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      project_goal_tasks: {
+        Row: { goal_id: string; task_id: string }
+        Insert: { goal_id: string; task_id: string }
+        Update: { goal_id?: string; task_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'project_goal_tasks_goal_id_fkey'
+            columns: ['goal_id']
+            isOneToOne: false
+            referencedRelation: 'project_goals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_goal_tasks_task_id_fkey'
+            columns: ['task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      project_goal_milestones: {
+        Row: { goal_id: string; milestone_id: string }
+        Insert: { goal_id: string; milestone_id: string }
+        Update: { goal_id?: string; milestone_id?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'project_goal_milestones_goal_id_fkey'
+            columns: ['goal_id']
+            isOneToOne: false
+            referencedRelation: 'project_goals'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_goal_milestones_milestone_id_fkey'
+            columns: ['milestone_id']
+            isOneToOne: false
+            referencedRelation: 'milestones'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      workspace_audit_events: {
+        Row: WorkspaceAuditRecord
+        Insert: Omit<WorkspaceAuditRecord, 'id' | 'created_at'> & { created_at?: string }
+        Update: Partial<WorkspaceAuditRecord>
+        Relationships: [
+          {
+            foreignKeyName: 'workspace_audit_events_workspace_id_fkey'
+            columns: ['workspace_id']
+            isOneToOne: false
+            referencedRelation: 'workspaces'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'workspace_audit_events_actor_id_fkey'
+            columns: ['actor_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      project_notification_mutes: {
+        Row: { user_id: string; project_id: string; expires_at: string | null }
+        Insert: { user_id: string; project_id: string; expires_at?: string | null }
+        Update: { user_id?: string; project_id?: string; expires_at?: string | null }
+        Relationships: [
+          {
+            foreignKeyName: 'project_notification_mutes_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_notification_mutes_project_id_fkey'
+            columns: ['project_id']
+            isOneToOne: false
+            referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      task_bookmarks: {
+        Row: { user_id: string; task_id: string; created_at: string }
+        Insert: { user_id?: string; task_id: string; created_at?: string }
+        Update: { user_id?: string; task_id?: string; created_at?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'task_bookmarks_user_id_fkey'
+            columns: ['user_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_bookmarks_task_id_fkey'
+            columns: ['task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      task_relationships: {
+        Row: { source_task_id: string; target_task_id: string; kind: string; created_at: string }
+        Insert: { source_task_id: string; target_task_id: string; kind: string; created_at?: string }
+        Update: { source_task_id?: string; target_task_id?: string; kind?: string; created_at?: string }
+        Relationships: [
+          {
+            foreignKeyName: 'task_relationships_source_task_id_fkey'
+            columns: ['source_task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'task_relationships_target_task_id_fkey'
+            columns: ['target_task_id']
+            isOneToOne: false
+            referencedRelation: 'tasks'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       task_dependencies: {
         Row: {
           blocked_task_id: string
@@ -1556,17 +1857,25 @@ export type Database = {
           created_at: string
           updated_at: string
           revision: number
+          category: string
+          is_pinned: boolean
+          archived_at: string | null
+          updated_by: string | null
         }
         Insert: {
           project_id: string
           title: string
           body?: Json | null
           body_text?: string
+          category?: string
         }
         Update: {
           title?: string
           body?: Json | null
           body_text?: string
+          category?: string
+          is_pinned?: boolean
+          archived_at?: string | null
         }
         Relationships: [
           {
@@ -1577,10 +1886,38 @@ export type Database = {
             referencedColumns: ['id']
           },
           {
+            foreignKeyName: 'project_notes_updated_by_fkey'
+            columns: ['updated_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+          {
             foreignKeyName: 'project_notes_project_id_fkey'
             columns: ['project_id']
             isOneToOne: false
             referencedRelation: 'projects'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      project_note_versions: {
+        Row: NoteVersionRecord
+        Insert: NoteVersionRecord
+        Update: Partial<NoteVersionRecord>
+        Relationships: [
+          {
+            foreignKeyName: 'project_note_versions_note_id_fkey'
+            columns: ['note_id']
+            isOneToOne: false
+            referencedRelation: 'project_notes'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'project_note_versions_editor_id_fkey'
+            columns: ['editor_id']
+            isOneToOne: false
+            referencedRelation: 'profiles'
             referencedColumns: ['id']
           },
         ]
@@ -2132,6 +2469,146 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      update_workspace_search_history: {
+        Args: { p_workspace: string; p_term: string | null }
+        Returns: undefined
+      }
+      export_workspace_data: {
+        Args: { p_workspace: string; p_dataset: string; p_after?: string; p_project?: string; p_from?: string; p_to?: string }
+        Returns: { cursor: string; data: Json }[]
+      }
+      get_workspace_portfolio: {
+        Args: {
+          p_workspace: string
+          p_today: string
+          p_query?: string
+          p_health?: string
+          p_sort?: string
+          p_group_health?: boolean
+          p_offset?: number
+        }
+        Returns: Json
+      }
+      get_project_goals: {
+        Args: { p_project: string; p_status?: string; p_archived?: boolean; p_offset?: number; p_limit?: number; p_goal?: string }
+        Returns: Json
+      }
+      save_project_goal: {
+        Args: {
+          p_project: string
+          p_id: string | null
+          p_version: number | null
+          p_title: string
+          p_description: string
+          p_owner: string | null
+          p_start: string | null
+          p_target: string | null
+          p_status: string
+          p_mode: string
+          p_progress: number
+          p_tasks: string[]
+          p_milestones: string[]
+        }
+        Returns: string
+      }
+      set_project_goal_archived: {
+        Args: { p_goal: string; p_version: number; p_archived: boolean }
+        Returns: undefined
+      }
+      restore_project_note_revision: {
+        Args: { p_note: string; p_revision: number; p_expected: number }
+        Returns: undefined
+      }
+      set_project_notification_mute: {
+        Args: { p_project: string; p_hours: number | null }
+        Returns: undefined
+      }
+      configure_task_recurrence: {
+        Args: {
+          p_task: string
+          p_frequency: string | null
+          p_interval: number
+          p_weekdays: number[]
+          p_ends_on: string | null
+          p_max: number | null
+          p_paused: boolean
+          p_skip_next: boolean
+          p_timezone: string
+        }
+        Returns: string | null
+      }
+      preview_task_recurrence: { Args: { p_task: string }; Returns: string[] }
+      get_project_files: {
+        Args: { p_project: string; p_query?: string; p_type?: string; p_sort?: string; p_offset?: number }
+        Returns: {
+          id: string
+          task_id: string
+          task_number: number
+          task_title: string
+          uploader_name: string | null
+          file_name: string
+          mime_type: string
+          size_bytes: number
+          created_at: string
+          storage_path: string
+        }[]
+      }
+      get_personal_tasks: {
+        Args: {
+          p_workspace: string
+          p_today: string
+          p_collection?: string
+          p_bucket?: string
+          p_project?: string
+          p_priority?: Database['public']['Enums']['task_priority']
+          p_type?: Database['public']['Enums']['task_type']
+          p_from?: string
+          p_to?: string
+          p_query?: string
+          p_sort?: string
+          p_offset?: number
+        }
+        Returns: Json
+      }
+      set_task_bookmark: { Args: { p_task: string; p_enabled: boolean }; Returns: undefined }
+      save_sprint_retrospective: {
+        Args: { p_sprint: string; p_went_well: string; p_improve: string; p_action_notes: string; p_version: number }
+        Returns: number
+      }
+      create_retrospective_task: {
+        Args: { p_sprint: string; p_action: string; p_title: string }
+        Returns: string | null
+      }
+      add_checklist_item: { Args: { p_task: string; p_content: string }; Returns: undefined }
+      save_checklist_template: { Args: { p_task: string; p_name: string }; Returns: string }
+      append_task_checklist: {
+        Args: { p_task: string; p_source?: string; p_template?: string }
+        Returns: number
+      }
+      convert_checklist_item: { Args: { p_task: string; p_item: string }; Returns: string }
+      get_task_relationships: {
+        Args: { p_task: string }
+        Returns: {
+          source_task_id: string
+          target_task_id: string
+          kind: 'blocks' | 'relates' | 'duplicates'
+          id: string
+          project_id: string
+          project_key: string
+          number: number
+          title: string
+          completed_at: string | null
+          can_remove: boolean
+        }[]
+      }
+      search_relationship_tasks: {
+        Args: { p_task: string; p_query: string; p_same_project: boolean; p_has_checklist?: boolean }
+        Returns: { id: string; project_id: string; project_key: string; number: number; title: string }[]
+      }
+      set_task_relationship: {
+        Args: { p_source: string; p_target: string; p_kind: 'blocks' | 'relates' | 'duplicates'; p_enabled: boolean }
+        Returns: undefined
+      }
       submit_project_task_form: {
         Args: {
           p_project: string

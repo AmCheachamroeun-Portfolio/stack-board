@@ -60,6 +60,10 @@ export function useBoardSync(projectId: Ref<string>) {
     const related = [
       ...(reload || !ids.length ? [queryKeys.task.all] : ids.map((task) => queryKeys.task.of(task))),
       queryKeys.dependencies.of(id),
+      queryKeys.projectFiles.of(id),
+      queryKeys.projectGoals.of(id),
+      ...(reload || !ids.length ? [queryKeys.taskRecurrence.all] : ids.map((task) => queryKeys.taskRecurrence.of(task))),
+      ...(reload || !ids.length ? [queryKeys.taskRelationships.all] : ids.map((task) => queryKeys.taskRelationships.of(task))),
     ]
     const details = Promise.all(related.map((queryKey) => client.invalidateQueries({ queryKey })))
     // Estimates, dates and assignees all move planned hours. Only a workload view on screen reads again.

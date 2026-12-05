@@ -15,14 +15,26 @@ export const queryKeys = {
   capabilities: family<[]>('capabilities'),
   authProviders: family<[]>('auth-providers'),
 
+  workspaceAudit: family<[workspaceId: string, event: string, actor: string, from: string, through: string]>('workspace-audit'),
   members: family<[workspaceId: unknown]>('members'),
   invitations: family<[workspaceId: unknown]>('invitations'),
   invitation: family<[token: unknown]>('invite'),
   myInvitations: family<[]>('my-invitations'),
 
+  portfolio: family<[workspace: unknown]>('portfolio'),
   projects: family<[workspaceId: unknown]>('projects'),
   board: family<[projectId: unknown]>('board'),
   task: family<[taskId: unknown]>('task'),
+  sprintRetrospective: family<[sprintId: unknown]>('sprint-retrospective'),
+  retrospectiveActions: family<[sprintId: unknown]>('retrospective-actions'),
+  relationshipSearch: family<[task: string, phrase: string, sameProject: boolean, hasChecklist: boolean]>('relationship-search'),
+  projectGoals: family<[projectId: string]>('project-goals'),
+  projectMute: family<[user: unknown, projectId: unknown]>('project-mute'),
+  projectFiles: family<[projectId: unknown]>('project-files'),
+  checklistTemplates: family<[projectId: unknown]>('checklist-templates'),
+  taskBookmark: family<[user: unknown, task: unknown]>('task-bookmark'),
+  taskRecurrence: family<[taskId: unknown]>('task-recurrence'),
+  taskRelationships: family<[taskId: unknown]>('task-relationships'),
   descriptionHistory: family<[projectId: unknown, taskId: unknown]>('task-description-history'),
   dependencies: family<[projectId: unknown]>('dependencies'),
   destinationColumns: family<[projectId: unknown]>('destination-columns'),
@@ -52,9 +64,10 @@ export const queryKeys = {
   weeklySummary: family<[workspaceId: unknown, from: unknown]>('weekly-summary'),
   taskRequestForm: family<[projectId: unknown]>('project-task-form'),
   projectNotes: {
-    ...family<[projectId: unknown, term: unknown, page: unknown]>('project-notes'),
+    ...family<[projectId: unknown, term: unknown, category: unknown, archived: unknown, page: unknown]>('project-notes'),
     project: (projectId: unknown) => ['project-notes', projectId] as const,
   },
+  noteHistory: family<[noteId: unknown]>('note-history'),
   projectNote: family<[projectId: unknown, noteId: unknown]>('project-note'),
   projectTemplates: family<[workspaceId: unknown]>('project-templates'),
   workload: family<[workspaceId: unknown, from: unknown, to: unknown, projectId: unknown]>('workload'),
@@ -64,8 +77,9 @@ export const queryKeys = {
   home: {
     ...family<[workspaceId: unknown]>('home'),
     /** Nested under home, so refreshing home refreshes it too. */
-    mine: (workspaceId: unknown) => ['home', 'mine', workspaceId] as const,
+    personal: (collection: unknown) => ['home', 'personal', collection] as const,
   },
+  searchHistory: family<[userId: unknown, workspace: unknown]>('search-history'),
   search: family<[workspaceId: unknown, term: unknown]>('search'),
 
   /** Every time figure sits under one prefix: starting, stopping or editing changes several at once. */

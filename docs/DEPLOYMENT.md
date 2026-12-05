@@ -236,3 +236,34 @@ Sources: [Supabase pricing](https://supabase.com/pricing),
 
 How StackBoard stays small: cached queries, one request per screen, no polling and no keep-alive tricks, one realtime
 channel per open project, and 10 MB per attachment. There is no per-workspace storage quota, so watch the 1 GB.
+
+### Expansion from 5dea0ec
+
+These local migration files follow `20261204168000_internal_task_forms.sql`. Compare the hosted migration ledger
+with the complete local history and apply any earlier pending migrations before these files, in filename order.
+The new frontend reads these database objects directly and should follow the database update.
+
+| Order | Migration | Purpose |
+| --- | --- | --- |
+| 1 | `20261204169000_task_relationships.sql` | Related and duplicate task links. Adds task relationship search and read/write functions. |
+| 2 | `20261204169100_checklist_tools.sql` | Checklist templates and atomic add, copy, apply and conversion functions. Uses the relationship search picker in the frontend. |
+| 3 | `20261204169200_sprint_burnup.sql` | Extends the existing sprint history response with recorded task scope for burnup. |
+| 4 | `20261204169300_sprint_retrospectives.sql` | Retrospective notes and idempotent linked follow-up actions. |
+| 5 | `20261204169400_task_bookmarks.sql` | Personal bookmarks and assigned, bookmarked and recently viewed task collection reads. Uses the existing `recent_tasks` migration. |
+| 6 | `20261204169500_project_file_library.sql` | Indexed verified attachment library. Requires attachment verification and existing private Storage policies. |
+| 7 | `20261204169600_advanced_recurrence.sql` | Recurrence options, date preview and completion-triggered generation. Depends on existing custom fields and milestones. |
+| 8 | `20261204169700_project_notification_mutes.sql` | Private project mute settings and delivery guard. Uses the existing notification types and producers. |
+| 9 | `20261204169800_note_organization_and_history.sql` | Note pinning, categories, archives, history, restore and archived-note search filtering. |
+| 10 | `20261204169900_workspace_audit_log.sql` | Owner/admin audit history and source-table triggers, including checklist templates and note archiving. |
+| 11 | `20261204170000_project_goals.sql` | Project goals, linked work and manual or calculated progress. |
+| 12 | `20261204170100_workspace_portfolio.sql` | Portfolio aggregates from existing tasks, time, approvals, sprints, milestones and activity. |
+| 13 | `20261204170200_workspace_export_datasets.sql` | Additional export datasets and date ranges. References the relationship, retrospective, notes and goal migrations. |
+| 14 | `20261204170300_search_history_and_goals.sql` | Private, clearable search history and goal results. Requires the goals and notes migrations. |
+
+This expansion adds no environment variables, Storage buckets, scheduled jobs, external services or Realtime
+publications. It uses the existing private attachments bucket and project channels. Recurring tasks in this release
+are driven by task completion. The existing reminder and automation schedules still apply.
+
+Prefer a forward migration for corrections. A schema reversal that removes the new tables or columns would lose
+post-migration links, templates, bookmarks, retrospective notes, mute settings, note versions, audit records or
+goals. No lossless reversal is supplied for this expansion.

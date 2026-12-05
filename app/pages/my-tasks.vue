@@ -1,24 +1,29 @@
 <script setup lang="ts">
 import { ChevronDown, Pencil, Plus, SquareCheckBig } from '@lucide/vue'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { PRIORITIES, type Priority } from '#shared/constants'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { refDebounced } from '@vueuse/core'
+import { PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
 import { taskTitleSchema } from '#shared/schemas'
 import type { TaskSummary } from '#shared/types/models'
 import type { DueState } from '#shared/utils/dates'
-import { groupByDue } from '#shared/utils/dates'
+import { DUE_GROUPS, groupByDue } from '#shared/utils/dates'
 import { t } from '#shared/utils/i18n'
-import { taskKey } from '#shared/utils/tasks'
 import { useProjects } from '~/features/projects/queries'
 import { queryKeys } from '~/features/queryKeys'
 import { useWorkspace } from '~/features/workspaces/queries'
-import { useMyTasks } from '~/features/home/queries'
 
 useHead({ title: () => t('My Tasks') })
-const query = useMyTasks()
+const collection = ref<'assigned' | 'bookmarks' | 'recent'>('assigned')
+const bucket = ref<DueState | ''>('')
+const type = ref<TaskType | ''>('')
+const from = ref('')
+const through = ref('')
+const page = ref(0)
+const pageSize = 50
 const search = ref('')
 const priority = ref<Priority | ''>('')
 const project = ref('')
-const sort = ref<'due' | 'priority' | 'title'>('due')
+const sort = ref<'due' | 'priority' | 'title' | 'recent'>('due')
 const byProject = ref(false)
 const today = useToday()
 const { id: workspaceId, workspace, role } = useWorkspace()
@@ -26,6 +31,45 @@ const db = useDb()
 const userId = useUserId()
 const client = useQueryClient()
 const workspaceProjects = useProjects()
+const term = refDebounced(computed(() => search.value.trim()), 250)
+const invalidRange = computed(() => !!from.value && !!through.value && from.value > through.value)
+watch([workspaceId, collection, project, priority, sort, term, type, bucket, from, through, today],
+  () => { page.value = 0 }, { flush: 'sync' })
+watch(collection, (value) => {
+  sort.value = value === 'recent' ? 'recent' : 'due'
+  bucket.value = ''
+})
+const request = computed(() => ({
+  user: userId.value,
+  workspace: workspaceId.value,
+  today: today.value,
+  collection: collection.value,
+  bucket: bucket.value,
+  project: project.value,
+  priority: priority.value,
+  type: type.value,
+  from: from.value,
+  through: through.value,
+  sort: sort.value,
+  search: term.value,
+  offset: page.value * pageSize,
+}))
+const query = useQuery({
+  queryKey: computed(() => [...queryKeys.home.personal(collection.value), request.value] as const),
+  enabled: () => !!userId.value && !!workspaceId.value && !invalidRange.value,
+  queryFn: async ({ signal, queryKey }) => {
+    const input = queryKey[3]
+    return await unwrap(db.rpc('get_personal_tasks', {
+      p_workspace: input.workspace!, p_today: input.today, p_collection: input.collection,
+      p_bucket: input.bucket, p_project: input.project || undefined, p_priority: input.priority || undefined,
+      p_type: input.type || undefined, p_from: input.from || undefined, p_to: input.through || undefined,
+      p_query: input.search, p_sort: input.sort, p_offset: input.offset,
+    }).abortSignal(signal)) as unknown as { tasks: TaskSummary[]; counts: Partial<Record<DueState, number>> }
+  },
+})
+const hasMore = computed(() => (query.data.value?.tasks.length ?? 0) > pageSize)
+const matching = computed(() => query.data.value?.tasks.slice(0, pageSize) ?? [])
+
 const editableProjects = computed(() => {
   if (!workspace.value || workspace.value.archived_at || !role.value || role.value === 'viewer') return []
   return (workspaceProjects.data.value ?? []).filter((item) => !item.archived_at)
@@ -115,22 +159,9 @@ async function submitPlan() {
   }
 }
 const projects = computed(() =>
-  [...new Map((query.data.value ?? []).map((task) => [task.project_id, task.project_name]))]
-    .sort((a, b) => a[1].localeCompare(b[1])),
+  (workspaceProjects.data.value ?? []).filter((item) => !item.archived_at)
+    .sort((a, b) => a.name.localeCompare(b.name)),
 )
-const ranks = new Map(PRIORITIES.map((item) => [item.value, item.rank]))
-const matching = computed(() => {
-  const term = search.value.trim().toLowerCase()
-  return (query.data.value ?? [])
-    .filter((task) => (!priority.value || task.priority === priority.value) &&
-      (!project.value || project.value === task.project_id) &&
-      `${taskKey(task.project_key, task.number)} ${task.title}`.toLowerCase().includes(term))
-    .sort((a, b) => {
-      if (sort.value === 'title') return a.title.localeCompare(b.title)
-      if (sort.value === 'priority') return (ranks.get(b.priority) ?? 0) - (ranks.get(a.priority) ?? 0)
-      return (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')
-    })
-})
 const groups = computed(() =>
   groupByDue(matching.value, new Date(`${today.value}T12:00:00`))
     .filter((group) => group.tasks.length)
@@ -145,8 +176,10 @@ const groups = computed(() =>
       return { ...group, sections: [...rows.values()] }
     }),
 )
-const filtered = computed(() => !!(search.value.trim() || priority.value || project.value))
-const closed = ref<DueState[]>(['completed'])
+const filtered = computed(() => !!(search.value.trim() || priority.value || project.value ||
+  type.value || bucket.value || from.value || through.value))
+const closed = ref<DueState[]>([])
+watch(bucket, (value) => { if (value) closed.value = closed.value.filter((item) => item !== value) })
 const toggle = (state: DueState) => {
   closed.value = closed.value.includes(state) ? closed.value.filter((s) => s !== state) : [...closed.value, state]
 }
@@ -157,12 +190,14 @@ const toggle = (state: DueState) => {
     <PageHeader>
       <h1 class="font-semibold">{{ t('My Tasks') }}</h1>
       <template #actions>
+
         <UiButton v-if="editableProjects.length" size="sm" variant="primary" @click="startPlan()">
           <Plus /><span class="max-sm:sr-only">{{ t('New task') }}</span>
         </UiButton>
         <UiInput
           v-model="search"
           type="search"
+          maxlength="120"
           class="h-7 w-36 text-xs sm:w-44"
           :placeholder="t('Filter by task title or key')"
           :aria-label="t('Filter by task title or key')"
@@ -170,22 +205,47 @@ const toggle = (state: DueState) => {
     </PageHeader>
     <div class="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
       <div class="mx-auto mb-4 flex max-w-5xl flex-wrap items-center gap-2">
+        <UiSelect v-model="collection" :aria-label="t('Task collection')">
+          <option value="assigned">{{ t('Assigned to me') }}</option>
+          <option value="bookmarks">{{ t('Bookmarks') }}</option>
+          <option value="recent">{{ t('Recently viewed') }}</option>
+        </UiSelect>
+        <UiSelect v-model="bucket" :aria-label="t('Task section')">
+          <option value="">{{ t('All sections') }}</option>
+          <option v-for="group in DUE_GROUPS" :key="group.state" :value="group.state">
+            {{ t(group.label) }}
+          </option>
+        </UiSelect>
         <UiSelect v-model="project" class="w-44" :aria-label="t('Filter by project')">
           <option value="">{{ t('All projects') }}</option>
-          <option v-for="[id, name] in projects" :key="id" :value="id">{{ name }}</option>
+          <option v-for="item in projects" :key="item.id" :value="item.id">{{ item.name }}</option>
         </UiSelect>
         <UiSelect v-model="priority" class="w-36" :aria-label="t('Filter by priority')">
           <option value="">{{ t('All priorities') }}</option>
           <option v-for="item in PRIORITIES" :key="item.value" :value="item.value">{{ t(item.label) }}</option>
         </UiSelect>
+        <UiSelect v-model="type" :aria-label="t('Filter by task type')">
+          <option value="">{{ t('All task types') }}</option>
+          <option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">{{ t(item.label) }}</option>
+        </UiSelect>
         <UiSelect v-model="sort" class="w-36" :aria-label="t('Sort')">
           <option value="due">{{ t('Due date') }}</option>
           <option value="priority">{{ t('Priority') }}</option>
           <option value="title">{{ t('Title') }}</option>
+          <option v-if="collection === 'recent'" value="recent">{{ t('Recently viewed') }}</option>
         </UiSelect>
         <UiButton size="sm" :aria-pressed="byProject" @click="byProject = !byProject">{{ t('Group by project') }}</UiButton>
+        <label class="flex items-center gap-1.5 text-xs text-muted">
+          {{ t('Due from') }} <UiInput v-model="from" type="date" />
+        </label>
+        <label class="flex items-center gap-1.5 text-xs text-muted">
+          {{ t('Due through') }} <UiInput v-model="through" type="date" />
+        </label>
       </div>
-      <ErrorState v-if="query.error.value && !query.data.value" :error="query.error.value" @retry="query.refetch()" />
+      <p v-if="invalidRange" class="mx-auto max-w-5xl text-sm text-destructive" role="alert">
+        {{ t('The end date must be on or after the start date.') }}
+      </p>
+      <ErrorState v-else-if="query.error.value && !query.data.value" :error="query.error.value" @retry="query.refetch()" />
       <div
         v-else-if="!query.data.value"
         class="mx-auto flex max-w-5xl flex-col gap-2"
@@ -197,11 +257,13 @@ const toggle = (state: DueState) => {
       <div v-else-if="!groups.length" class="mx-auto max-w-5xl rounded-xl bg-surface shadow-card">
         <EmptyState
           :icon="SquareCheckBig"
-          :title="filtered ? t('No matching tasks') : t('No tasks assigned to you')"
+          :title="filtered ? t('No matching tasks') : collection === 'bookmarks' ? t('No bookmarked tasks')
+            : collection === 'recent' ? t('No recently viewed tasks') : t('No tasks assigned to you')"
           :description="
             filtered
               ? t('Try a different search or filter.')
-              : t('When someone assigns you work in this workspace it appears here, grouped by deadline.')
+              : collection === 'bookmarks' ? t('Bookmark a task from its details to find it here.')
+                : collection === 'recent' ? undefined : t('When someone assigns you work in this workspace it appears here, grouped by deadline.')
           "
         />
       </div>
@@ -218,10 +280,7 @@ const toggle = (state: DueState) => {
               <ChevronDown
                 class="size-3.5 transition-transform"
                 :class="closed.includes(group.state) && '-rotate-90'"
-              />{{ group.label }}<span class="font-normal text-subtle tabular-nums">{{ group.tasks.length }}</span>
-              <span v-if="group.state === 'completed'" class="text-[0.6875rem] font-normal text-subtle"
-                >{{ t('last 30 days') }}</span
-              >
+              />{{ group.label }}<span class="font-normal text-subtle tabular-nums">{{ query.data.value?.counts[group.state] ?? group.tasks.length }}</span>
             </button>
           </h2>
           <div v-if="!closed.includes(group.state)" class="space-y-2">
@@ -238,6 +297,11 @@ const toggle = (state: DueState) => {
             </div>
           </div>
         </section>
+      </div>
+      <div v-if="!invalidRange && (page || hasMore)"
+        class="mx-auto mt-4 flex max-w-5xl gap-2">
+        <UiButton size="sm" :disabled="!page" @click="page--">{{ t('Previous page') }}</UiButton>
+        <UiButton size="sm" :disabled="!hasMore" @click="page++">{{ t('Next page') }}</UiButton>
       </div>
     </div>
     <UiDialog v-if="plan" v-model:open="planOpen" :title="plan.id ? t('Plan task') : t('New task')">

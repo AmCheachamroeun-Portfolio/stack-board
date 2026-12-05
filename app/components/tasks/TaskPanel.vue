@@ -174,6 +174,7 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
         v-if="task && !gone" variant="ghost" size="sm" :aria-pressed="focused" @click="focused = !focused"
       >{{ focused ? t('Exit focus mode') : t('Focus mode') }}</UiButton>
       <template v-if="card && !focused && !gone">
+        <TaskBookmark v-if="!card.archived_at && !board.project.archived_at" :task-id="card.id" />
         <UiButton variant="ghost" size="icon" :aria-label="t('Copy task link')" @click="actions.copyLink(card)"
           ><Link2
         /></UiButton>

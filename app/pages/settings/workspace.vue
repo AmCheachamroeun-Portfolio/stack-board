@@ -16,7 +16,12 @@ const actions = useWorkspaceActions()
 const upload = useImageUpload()
 const { confirm } = useConfirm()
 const admin = computed(() => isAdmin(workspace.value?.role))
-const tab = computed(() => (route.query.tab === 'members' ? 'members' : 'general'))
+const sections = computed(() => [
+  { value: 'general', label: t('General') },
+  { value: 'members', label: t('Members') },
+  ...(admin.value ? [{ value: 'audit', label: t('Audit log') }] : []),
+])
+const tab = computed(() => sections.value.find((item) => item.value === route.query.tab)?.value ?? 'general')
 
 type Form = z.input<typeof workspaceSchema> & { visibility: Visibility }
 const blank = (): Form => ({
@@ -108,14 +113,14 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
         <div class="flex px-3 pb-2 sm:px-4">
           <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Section')">
             <button
-              v-for="name in ['general', 'members']"
-              :key="name"
+              v-for="section in sections"
+              :key="section.value"
               type="button"
               class="rounded-md px-2.5 py-1 text-xs font-medium text-muted capitalize aria-pressed:bg-elevated aria-pressed:text-foreground aria-pressed:shadow-card"
-              :aria-pressed="tab === name"
-              @click="router.replace({ query: name === 'general' ? {} : { tab: name } })"
+              :aria-pressed="tab === section.value"
+              @click="router.replace({ query: section.value === 'general' ? {} : { tab: section.value } })"
             >
-              {{ name }}
+              {{ section.label }}
             </button>
           </div>
         </div>
@@ -128,6 +133,7 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           {{ t('This workspace is archived and read only.') }}
         </p>
         <MembersSection v-if="tab === 'members'" :key="workspace.id" :workspace="workspace" />
+        <WorkspaceAuditLog v-else-if="tab === 'audit' && admin" :key="workspace.id" :workspace-id="workspace.id" />
         <div v-else class="flex flex-col gap-3">
           <p v-if="!admin" class="text-xs text-muted">{{ t('Only owners and admins can change workspace settings.') }}</p>
           <form :class="card" class="flex flex-col gap-3" @submit.prevent="save">

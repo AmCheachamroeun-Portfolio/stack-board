@@ -12,7 +12,7 @@ server routes for the jobs that must not run in a browser.
 
 > **Verification status.** The feature-expansion changes received static source review. Tests, runtime checks, builds,
 > linting, type checking, and benchmarks were deferred to the next round. See the
-> [feature status](docs/knowledge-base/Roadmap/Current%20Status.md#feature-expansion-from-b735b3d) and
+> [feature status](docs/knowledge-base/Roadmap/Current%20Status.md#expansion-from-5dea0ec) and
 > [migration ledger](docs/DEPLOYMENT.md#updating-the-hosted-database).
 
 ## Features
@@ -20,16 +20,16 @@ server routes for the jobs that must not run in a browser.
 | Area           | What you can do                                                                                                                                                   |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Accounts       | Email and password sign-up, email verification, password reset, optional Google and GitHub sign-in, profile photo, account deletion                               |
-| Workspaces     | A personal workspace for everyone, team workspaces, invitations, four roles (Owner, Admin, Member, Viewer), ownership transfer, archive and delete                |
+| Workspaces     | A personal workspace for everyone, team workspaces, invitations, four roles (Owner, Admin, Member, Viewer), ownership transfer, an admin audit log, archive and delete                |
 | Projects       | Task keys such as `WEB-012`, favourites, duplicate, archive, restore, delete, workspace-wide or restricted visibility                                             |
 | Board          | Custom columns, optional swimlanes, work-in-progress limits, touch drag and drop, and keyboard moves                                            |
-| Tasks          | Task types, rich-text descriptions with version history, focus mode, subtasks, reorderable checklists, dependencies, attachments, and activity  |
-| Views          | Overview, Board, List, Table, Calendar, Timeline, Milestones, searchable project notes, internal task request forms, and personal task planning                                                    |
-| Planning       | Backlog, sprints, story points, epics, burndown and sprint velocity, milestones, a project status set by a person, and workload against capacity                              |
+| Tasks          | Task types, rich-text descriptions with version history, focus mode, subtasks, reorderable checklists, blocking and related task links, bookmarks, attachments, and activity  |
+| Views          | Overview, Board, List, Table, Calendar, Timeline, Milestones, project notes and files, internal task request forms, and paginated personal task planning                                                    |
+| Planning       | Backlog, sprints, story points, epics, burndown, burnup, velocity, retrospectives, milestones, project goals, a workspace portfolio, and workload against capacity                              |
 | Time           | One running timer per person, manual entries, paginated personal time reports, weekly CSV export, and tracked time against estimates                                                  |
 | Development    | Paste links to GitHub issues, pull requests, commits, branches and releases onto tasks; list a project's repositories                                             |
-| Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, following tasks, notification inbox, optional email                                          |
-| Reuse          | Project templates, task templates, saved views, repeating tasks, task CSV with custom fields, workspace CSV and JSON exports, and archive recovery                                                    |
+| Collaboration  | Live updates, who-is-here presence, threaded comments, `@` mentions, following tasks, notification inbox, project mutes, optional email                                          |
+| Reuse          | Project templates, task templates, checklist templates, saved views, completion-triggered recurrence, task CSV with custom fields, workspace CSV and JSON exports, and archive recovery                                                    |
 | Everyday tools | Command palette (`⌘K` / `Ctrl+K`), search, dashboards and analytics from real data, light and dark themes, comfortable and compact density, phone-friendly layout |
 
 ### Keyboard shortcuts

@@ -31,6 +31,7 @@ const sprintChoices = computed(() =>
     .filter((s) => s.status !== 'planned')
     .sort((a, b) => (b.started_at ?? '').localeCompare(a.started_at ?? '')),
 )
+const sprintChart = ref<'down' | 'up'>('down')
 const velocityUnit = ref<'points' | 'tasks'>('points')
 const velocity = computed(() => sprintChoices.value
   .filter((sprint) => sprint.status === 'completed' &&
@@ -58,7 +59,6 @@ const history = useQuery({
   queryFn: async () =>
     (await unwrap(db.rpc('get_burndown', { p_sprint: sprint.value!.id }))) as unknown as BurndownPoint[],
   enabled: () => !!sprint.value,
-  placeholderData: (previous) => previous,
 })
 const burndown = computed(() =>
   history.data.value ? burndownSeries(history.data.value, sprint.value?.end_date ?? null) : null,
@@ -179,7 +179,11 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       </section>
       <section v-if="board.project.sprints_enabled" :class="card">
         <div class="mb-2 flex flex-wrap items-center gap-3">
-          <h2 class="font-semibold">{{ t('Sprint burndown') }}</h2>
+          <h2 class="font-semibold">{{ sprintChart === 'down' ? t('Sprint burndown') : t('Sprint burnup') }}</h2>
+          <UiSelect v-if="sprint" v-model="sprintChart" :aria-label="t('Sprint chart')">
+            <option value="down">{{ t('Sprint burndown') }}</option>
+            <option value="up">{{ t('Sprint burnup') }}</option>
+          </UiSelect>
           <UiSelect
             v-if="sprint"
             :model-value="sprint.id"
@@ -193,7 +197,7 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           {{ t('Burndown is drawn from recorded history once a sprint has started.') }}
         </p>
         <LazyLineChart
-          v-else-if="burndown"
+          v-else-if="burndown && sprintChart === 'down'"
           :unit="t('Day')"
           :summary="
             burndown.unit === 'points'
@@ -206,6 +210,17 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
             { name: t('Even pace'), token: 'viz-ref', dashed: true, values: burndown.ideal },
           ]"
         />
+        <LazyLineChart
+          v-else-if="burndown?.scope.some((value) => value !== null)"
+          :unit="t('Day')"
+          :summary="t('Completed work and scope in {name}', { name: sprint.name })"
+          :labels="burndown.labels"
+          :series="[
+            { name: burndown.unit === 'points' ? t('Points done') : t('Tasks done'), token: 'viz-1', values: burndown.completed },
+            { name: burndown.unit === 'points' ? t('Points in scope') : t('Tasks in scope'), token: 'viz-ref', values: burndown.scope },
+          ]"
+        />
+        <ErrorState v-else-if="history.error.value" :error="history.error.value" @retry="history.refetch()" />
         <UiSkeleton v-else-if="history.isLoading.value" class="h-52" />
         <p v-else class="text-xs text-subtle">{{ t('No history was recorded for this sprint.') }}</p>
       </section>

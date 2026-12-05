@@ -107,6 +107,11 @@ export interface Board {
 export type Repository = Pick<Row<'project_repositories'>, 'id' | 'url' | 'repo_owner' | 'repo_name'>
 export type DevelopmentLink = Row<'development_links'>
 export type TaskTemplate = Row<'task_templates'>
+export type ProjectGoal = Row<'project_goals'> & {
+  progress: number | null
+  tasks: { id: string; number: number; title: string }[]
+  milestones: { id: string; name: string }[]
+}
 
 export interface TaskDetail extends TaskCard {
   description: Json | null
@@ -125,7 +130,7 @@ export interface TaskDetail extends TaskCard {
   recurrence?: { frequency: Frequency; timezone: string; next_task_id: string | null; spent: boolean } | null
 }
 
-export type Frequency = 'daily' | 'weekly' | 'monthly'
+export type Frequency = 'daily' | 'weekly' | 'monthly' | 'yearly'
 
 export interface TaskSummary {
   id: string
@@ -172,6 +177,7 @@ export interface BurndownPoint {
   remaining_points: number
   remaining_count: number
   scope_points: number
+  scope_count?: number
 }
 
 export interface SearchResults {

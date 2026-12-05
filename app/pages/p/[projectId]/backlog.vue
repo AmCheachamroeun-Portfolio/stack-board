@@ -96,6 +96,7 @@ const sprintAction = useMutation({
 })
 
 const form = reactive<{ open: boolean; sprint: Sprint | null }>({ open: false, sprint: null })
+const retrospective = ref<Sprint | null>(null)
 const completing = ref<{ sprint: Sprint; moveTo: string } | null>(null)
 function complete() {
   const value = completing.value!
@@ -310,6 +311,7 @@ const epics = computed(() =>
               <th class="font-medium">{{ t('Completed on') }}</th>
               <th class="text-right font-medium">{{ t('Tasks done') }}</th>
               <th class="text-right font-medium">{{ t('Points done') }}</th>
+              <th><span class="sr-only">{{ t('Retrospective') }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -318,12 +320,17 @@ const epics = computed(() =>
               <td>{{ formatDate(s.completed_at, dateStyle) }}</td>
               <td class="text-right tabular-nums">{{ s.completed_count }}/{{ s.committed_count }}</td>
               <td class="text-right tabular-nums">{{ s.completed_points }}/{{ s.committed_points }}</td>
+              <td class="pl-2 text-right">
+                <UiButton size="sm" variant="ghost" @click="retrospective = s">{{ t('Retrospective') }}</UiButton>
+              </td>
             </tr>
           </tbody>
         </table>
       </section>
     </div>
 
+    <SprintRetrospective v-if="retrospective" :key="retrospective.id" :sprint="retrospective"
+      :can-edit="board.can_edit" @close="retrospective = null" />
     <SprintForm v-model:open="form.open" :sprint="form.sprint" />
     <UiDialog
       :open="!!completing"

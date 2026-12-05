@@ -16,10 +16,11 @@ import {
   UserCheck,
   Zap,
 } from '@lucide/vue'
-import { formatDistanceToNowStrict, parseISO } from 'date-fns'
+import { parseISO } from 'date-fns'
 import { toast } from 'vue-sonner'
 import { ROLE_LABELS, type NotificationType } from '#shared/constants'
 import type { Notification } from '#shared/types/models'
+import { formatDate, formatDateTime, toDateKey } from '#shared/utils/dates'
 import { t, msg } from '#shared/utils/i18n'
 import { describeNotification, notificationPath } from '#shared/utils/notifications'
 import { useMarkRead, useNotifications, useUnreadCount, type InboxFilter } from '~/features/notifications/queries'
@@ -33,6 +34,18 @@ const mark = useMarkRead()
 const invitations = useMyInvitations()
 const respond = useRespondInvitation()
 const items = computed(() => query.data.value?.pages.flat() ?? [])
+const today = useToday()
+const { dateStyle, timeFormat } = usePrefs()
+const groups = computed(() => {
+  const grouped = new Map<string, Notification[]>()
+  for (const item of items.value) {
+    const key = toDateKey(parseISO(item.created_at))
+    const existing = grouped.get(key)
+    if (existing) existing.push(item)
+    else grouped.set(key, [item])
+  }
+  return [...grouped]
+})
 const filters = computed<[InboxFilter, string][]>(() => [
   ['all', t('All')],
   ['unread', t('Unread')],
@@ -150,44 +163,51 @@ async function answer(id: string, accept: boolean, name: string) {
             :description="t('Assignments, mentions, comments and deadlines arrive here.')"
           />
         </div>
-        <ul v-else class="overflow-hidden rounded-xl bg-surface shadow-card">
-          <li
-            v-for="item in items"
-            :key="item.id"
-            class="flex items-center gap-2 border-b pr-2 last:border-b-0 hover:bg-hover"
-          >
-            <button
-              type="button"
-              class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
-              @click="open(item)"
-            >
-              <component
-                :is="icons[item.type]"
-                class="size-4 shrink-0"
-                :class="item.read_at ? 'text-subtle' : 'text-primary'"
-                aria-hidden="true"
-              />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate" :class="!item.read_at && 'font-semibold'"
-                  >{{ describeNotification(item).headline
-                  }}<span v-if="!item.read_at" class="sr-only"> {{ t('(unread)') }}</span></span
+        <div v-else class="space-y-3">
+          <section v-for="[day, records] in groups" :key="day" :aria-labelledby="`inbox-${day}`">
+            <h2 :id="`inbox-${day}`" class="mb-1 px-1 text-xs font-semibold text-muted">
+              {{ day === today ? t('Today') : formatDate(day, dateStyle) }}
+            </h2>
+            <ul class="overflow-hidden rounded-xl bg-surface shadow-card">
+              <li
+                v-for="item in records"
+                :key="item.id"
+                class="flex items-center gap-2 border-b pr-2 last:border-b-0 hover:bg-hover"
+              >
+                <button
+                  type="button"
+                  class="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
+                  @click="open(item)"
                 >
-                <span class="block truncate text-xs text-muted">{{ describeNotification(item).detail }}</span>
-              </span>
-              <time class="shrink-0 text-[0.6875rem] text-subtle" :datetime="item.created_at">{{
-                formatDistanceToNowStrict(parseISO(item.created_at))
-              }}</time>
-            </button>
-            <UiButton
-              variant="ghost"
-              size="icon-sm"
-              :aria-label="item.read_at ? t('Mark as unread') : t('Mark as read')"
-              :title="item.read_at ? t('Mark as unread') : t('Mark as read')"
-              @click="mark.mutate({ id: item.id, read: !item.read_at })"
-              ><component :is="item.read_at ? CircleDot : Check"
-            /></UiButton>
-          </li>
-        </ul>
+                  <component
+                    :is="icons[item.type]"
+                    class="size-4 shrink-0"
+                    :class="item.read_at ? 'text-subtle' : 'text-primary'"
+                    aria-hidden="true"
+                  />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate" :class="!item.read_at && 'font-semibold'"
+                      >{{ describeNotification(item).headline
+                      }}<span v-if="!item.read_at" class="sr-only"> {{ t('(unread)') }}</span></span
+                    >
+                    <span class="block truncate text-xs text-muted">{{ describeNotification(item).detail }}</span>
+                  </span>
+                  <time class="shrink-0 text-[0.6875rem] text-subtle max-sm:hidden" :datetime="item.created_at">{{
+                    formatDateTime(item.created_at, dateStyle, timeFormat)
+                  }}</time>
+                </button>
+                <UiButton
+                  variant="ghost"
+                  size="icon-sm"
+                  :aria-label="item.read_at ? t('Mark as unread') : t('Mark as read')"
+                  :title="item.read_at ? t('Mark as unread') : t('Mark as read')"
+                  @click="mark.mutate({ id: item.id, read: !item.read_at })"
+                  ><component :is="item.read_at ? CircleDot : Check"
+                /></UiButton>
+              </li>
+            </ul>
+          </section>
+        </div>
         <p v-if="query.isFetchNextPageError.value" class="text-xs text-destructive" role="alert">
           {{ toMessage(query.error.value) }}
         </p>

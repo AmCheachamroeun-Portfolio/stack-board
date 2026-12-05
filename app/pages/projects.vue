@@ -79,6 +79,7 @@ const empty = computed(
       <h1 class="font-semibold">{{ t('Projects') }}</h1>
       <span class="truncate text-xs text-subtle">{{ workspace?.name }}</span>
       <template #actions>
+        <UiButton as-child size="sm" variant="ghost"><NuxtLink to="/portfolio">{{ t('Portfolio') }}</NuxtLink></UiButton>
         <UiInput
           v-model="search"
           type="search"

@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import type { Priority, TaskType } from '#shared/constants'
 import type { BulkChanges } from '#shared/types/bulk'
 import type { Database, Json } from '#shared/types/database.types'
-import type { Board, Frequency, TaskCard } from '#shared/types/models'
+import type { Board, TaskCard } from '#shared/types/models'
 import { positionBefore } from '#shared/utils/ordering'
 import type { BoardChange } from '#shared/utils/boardSync'
 import { patchTasks, pendingWrites } from './board'
@@ -298,9 +298,7 @@ export function useTaskMutations(projectId: Ref<string>) {
       | { allDone: boolean }
     )) => {
       if ('add' in v)
-        return check(
-          db.from('checklist_items').insert({ task_id: v.taskId, project_id: projectId.value, content: v.add }),
-        )
+        return check(db.rpc('add_checklist_item', { p_task: v.taskId, p_content: v.add }))
       if ('allDone' in v)
         return check(db.from('checklist_items').update({ is_done: v.allDone })
           .eq('task_id', v.taskId).eq('project_id', projectId.value).neq('is_done', v.allDone))
@@ -316,19 +314,26 @@ export function useTaskMutations(projectId: Ref<string>) {
     onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
   })
 
-  const dependency = useMutation({
+  const copyChecklist = useMutation({
     mutationKey: key(),
     scope,
-    mutationFn: (v: { blocking: string; blocked: string; on: boolean }) =>
-      check(
-        v.on
-          ? db
-              .from('task_dependencies')
-              .insert({ blocking_task_id: v.blocking, blocked_task_id: v.blocked, project_id: projectId.value })
-          : db.from('task_dependencies').delete().eq('blocking_task_id', v.blocking).eq('blocked_task_id', v.blocked),
-      ),
-    onSuccess: (_d, v) => announce(projectId.value, [v.blocking, v.blocked]),
-    onSettled: (_d, _e, v) => settle({ ids: [v.blocking, v.blocked] }),
+    mutationFn: (value: { taskId: string } & ({ sourceId: string } | { templateId: string })) =>
+      unwrap(db.rpc('append_task_checklist', {
+        p_task: value.taskId,
+        p_source: 'sourceId' in value ? value.sourceId : undefined,
+        p_template: 'templateId' in value ? value.templateId : undefined,
+      })),
+    onSuccess: (_count, value) => announce(projectId.value, [value.taskId]),
+    onSettled: (_data, _error, value) => settle({ ids: [value.taskId] }),
+  })
+
+  const convertChecklistItem = useMutation({
+    mutationKey: key(),
+    scope,
+    mutationFn: (value: { taskId: string; itemId: string }) =>
+      unwrap(db.rpc('convert_checklist_item', { p_task: value.taskId, p_item: value.itemId })),
+    onSuccess: (childId, value) => announce(projectId.value, [value.taskId, childId]),
+    onSettled: (childId, _error, value) => settle({ ids: childId ? [value.taskId, childId] : [value.taskId] }),
   })
 
   const comment = useMutation({
@@ -364,19 +369,10 @@ export function useTaskMutations(projectId: Ref<string>) {
   const repeat = useMutation({
     mutationKey: key(),
     scope,
-    mutationFn: (v: { taskId: string; frequency: Frequency | null; exists: boolean }) => {
-      const rules = db.from('task_recurrences')
-      if (!v.frequency) return check(rules.delete().eq('task_id', v.taskId))
-      // The time zone decides which day counts as "today" when the next date is worked out.
-      const values = { frequency: v.frequency, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
-      return check(
-        v.exists
-          ? rules.update(values).eq('task_id', v.taskId)
-          : rules.insert({ ...values, task_id: v.taskId, project_id: projectId.value }),
-      )
-    },
-    onSuccess: (_d, v) => announce(projectId.value, [v.taskId]),
-    onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
+    mutationFn: (value: Database['public']['Functions']['configure_task_recurrence']['Args']) =>
+      unwrap(db.rpc('configure_task_recurrence', value)),
+    onSuccess: (childId, value) => announce(projectId.value, childId ? [value.p_task, childId] : [value.p_task]),
+    onSettled: (childId, _error, value) => settle({ ids: childId ? [value.p_task, childId] : [value.p_task] }),
   })
 
   return {
@@ -392,7 +388,8 @@ export function useTaskMutations(projectId: Ref<string>) {
     remove,
     bulkEdit,
     checklist,
-    dependency,
+    copyChecklist,
+    convertChecklistItem,
     comment,
   }
 }

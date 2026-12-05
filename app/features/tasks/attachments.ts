@@ -127,9 +127,14 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
     onSettled: refresh,
   })
 
-  /** Short-lived links only; the bucket is private. */
-  async function signedUrl(file: Attachment, download: boolean) {
-    const { data, error } = await bucket().createSignedUrl(
+  return { upload, cancel, check, remove, signedUrl: useAttachmentLink(), current }
+}
+
+/** Short-lived links only. The private bucket checks permissions before signing. */
+export function useAttachmentLink() {
+  const db = useDb()
+  return async (file: Pick<Attachment, 'storage_path' | 'file_name'>, download: boolean) => {
+    const { data, error } = await db.storage.from('attachments').createSignedUrl(
       file.storage_path,
       60,
       download ? { download: file.file_name } : undefined,
@@ -137,6 +142,4 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
     if (error) throw error
     return data.signedUrl
   }
-
-  return { upload, cancel, check, remove, signedUrl, current }
 }

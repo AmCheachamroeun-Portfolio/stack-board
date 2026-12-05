@@ -174,6 +174,7 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
 
         <OverviewAttention />
 
+        <ProjectGoalSummary :class="card" />
         <section v-if="board.milestones" :class="card" aria-labelledby="overview-milestones-heading">
           <header class="flex flex-wrap items-center gap-2">
             <h2 id="overview-milestones-heading" class="font-semibold">{{ t('Milestones') }}</h2>

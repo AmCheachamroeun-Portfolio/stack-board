@@ -1,5 +1,8 @@
 # Improvement Roadmap
 
+See [[Roadmap/Current Status#Expansion from 5dea0ec|Expansion from 5dea0ec]] for the current implementation and
+remaining feature scope. The notes below describe earlier planning.
+
 ## Next
 
 Use the [feature-expansion status](Current%20Status.md#feature-expansion-from-b735b3d) for delivered work and

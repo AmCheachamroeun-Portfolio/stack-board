@@ -1,5 +1,11 @@
 # Known Issues
 
+- See [[Roadmap/Current Status#Expansion from 5dea0ec|Expansion from 5dea0ec]] for the current feature status
+  and exact remaining scope. The expansion migrations are pending on hosted Supabase unless applied separately.
+- New note revisions and audit records start at migration installation. Graphify extraction is code-only.
+- Expanded Khmer labels need native-speaker proofreading. The new screens and database changes have only been
+  reviewed statically.
+
 - The productivity SQL is pending on the hosted project. Check whether the four earlier milestone, availability,
   project list and attachment migrations are also pending. See [[Roadmap/Current Status|Current Status]].
 - Applying the attachment migration before deploying the new code leaves new uploads visible only to their uploader

@@ -183,3 +183,42 @@ Every new table needs RLS enabled, explicit grants and policies, and a test. Nev
 been applied to a hosted database; add a new one.
 
 `supabase/seed.sql` creates accounts with a published password. It is for local development only.
+
+### Expansion from 5dea0ec
+
+- Relationship endpoints are task UUIDs. Same-workspace related and duplicate links are readable only when both
+  current projects are accessible, and writes require edit access to both. Relates-to is symmetric. Duplicates is
+  directed and the opposite direction is rejected for the same pair. Existing blocking links use the original
+  project-local dependency model and its cycle guard.
+- Checklist copy appends unchecked items in their original order. Checklist templates belong to a project.
+  Conversion creates a child task and removes the item in one transaction. Longer item text is kept in the new
+  subtask's description.
+- Recurring generation takes the source task's local due date or today's date in the saved time zone, whichever
+  is later. Future dates use the fixed anchor and the stored interval. Monthly and yearly rules clamp to the last
+  day of shorter months and recover their anchor day on later dates. A weekly rule without selected days uses the
+  anchor weekday. Skipping consumes the next scheduled date and does not increment the count of created tasks.
+  Upgraded series count from the current occurrence. The preview reads the saved rule.
+- Sprint burnup shows recorded scope and completed work for each date. A sprint with no event history has no
+  series. Story points are used when the history contains point estimates. Retrospective edits use version-based
+  concurrency protection and follow-up task requests use a client-generated ID for retry deduplication.
+- Personal task collections join to current task and project access. Section counts cover all matches. Page
+  contents use stable ordering and calendar-date filters for due dates. The page supplies the local date for due
+  buckets. The existing recent-task history retains the latest 30 visits per account.
+- Project Files lists only `passed` attachments on unarchived tasks. It uses the existing bucket and signs each
+  view/download at the time of use. Existing legacy attachments keep their previous task-panel behavior.
+- Goal progress uses completed divided by eligible linked tasks. Archived tasks and tasks in other projects are
+  excluded from the calculation. A goal with no eligible linked tasks has unavailable automatic progress.
+- Project mutes suppress new ordinary project notifications at insert time. Existing inbox records and invitations
+  remain visible. An intentionally muted personal reminder is consumed when due.
+- Note history records the previous content when a title, category or body changes. Restoring a prior version
+  preserves the current version in the history. Pre-expansion historical edits cannot be reconstructed. Audit
+  records begin at installation and retain identifiers, timestamps and limited administrative context. No tokens,
+  invitation addresses, credentials, attachment URLs, task descriptions, or note bodies enter the audit log.
+- Workspace export JSON format version 2 contains dataset, workspace/project UUIDs, export timestamp, row count,
+  optional date bounds and rows. CSV uses deterministic columns with JSON encoded for nested values. Note bounds
+  use the most recent edit in UTC and time entry bounds use the recorded work date. Pages are checked against
+  current permissions and ordered by stable identifiers. A concurrent edit can change data between pages.
+  Exports stop with an error before downloading if they exceed 5,000 rows or the approximately 8 MiB data limit.
+- Search history is scoped to the signed-in account and workspace. A search is saved when a result is chosen.
+  The latest five distinct terms persist across sessions and can be cleared from the command palette. Goal search
+  uses active, authorized goal records.

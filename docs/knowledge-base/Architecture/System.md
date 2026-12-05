@@ -22,8 +22,9 @@ optional GitHub sign-in, optional Resend email.
 
 ## Dependency graph
 
-The feature-expansion refresh scanned 397 code files and produced 1,346 nodes, 1,802 links and 242 communities.
-The source-only copy excluded environment files, Git metadata, documentation and the plain HTML shell.
+The expansion from `5dea0ec` scanned 360 code files and produced a clustered graph with 1,144 nodes, 1,413
+links and 225 communities. The source-only copy excluded environment files, Git metadata, documentation,
+the plain HTML shell and database test files.
 The report, JSON graph and interactive HTML are in `graphify-out/`. The graph is ignored by Git.
 
 - Project screens share the project context and board cache. Cross-project moves invalidate both projects and the
@@ -34,9 +35,14 @@ The report, JSON graph and interactive HTML are in `graphify-out/`. The graph is
 - The task panel and swimlanes use existing task actions and board synchronization. Description history follows
   saved task changes and retains the project context in which each snapshot was recorded.
 - Notes, internal request forms, time pagination, and workspace exports have separate read paths under existing project access rules.
+- The portfolio aggregates task, approval, milestone, sprint, activity and time data from projects the current
+  account can open. Goals link task and milestone records and exclude moved or archived links from live progress.
+- The audit log is independent of task activity. Project muting operates at notification insert time, while
+  private search history belongs to the workspace/account pair.
 - The app shell owns the notification subscription. Project views own their private board channels.
 - The graph has limited coverage for template-only Vue files and Nuxt auto-imports. Read those source dependencies
   directly when reviewing a change.
 
-For a local refresh, install `graphifyy[sql]` in an isolated environment. Run `graphify extract . --code-only`
-and `graphify cluster-only . --no-label` on a source-only copy.
+For a local refresh, run `graphify extract . --no-cluster` on a source-only copy and run
+`graphify cluster-only . --no-label --graph <raw-source-graph>` with the raw graph as input and an empty
+cluster output path.

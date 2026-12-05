@@ -2,7 +2,7 @@
 import { Plus } from '@lucide/vue'
 import { COLORS, PRIORITIES, TASK_TYPES, type Priority, type TaskType } from '#shared/constants'
 import type { Database } from '#shared/types/database.types'
-import type { Frequency, TaskDetail } from '#shared/types/models'
+import type { TaskDetail } from '#shared/types/models'
 import { t } from '#shared/utils/i18n'
 import { taskKey } from '#shared/utils/tasks'
 import { useProjectContext } from '~/features/projects/context'
@@ -12,7 +12,6 @@ import type { MenuItem } from '~/utils/menu'
 const props = defineProps<{ task: TaskDetail }>()
 const { projectId, board, tasks } = useProjectContext()
 const db = useDb()
-const panel = useTaskPanel()
 const { invalidate } = useBoardCache()
 const locked = computed(() => !board.value.can_edit)
 const patch = (value: Database['public']['Tables']['tasks']['Update']) =>
@@ -188,41 +187,8 @@ const row = 'grid grid-cols-[6.5rem_1fr] items-center gap-2 min-h-8'
     </div>
     <div v-if="task.recurrence !== undefined" :class="row">
       <dt class="text-muted">{{ t('Repeats') }}</dt>
-      <dd class="flex flex-wrap items-center gap-2">
-        <template v-if="task.recurrence?.spent">
-          <span class="capitalize">{{ task.recurrence.frequency }}</span>
-          <UiButton
-            v-if="task.recurrence.next_task_id"
-            variant="link"
-            size="sm"
-            class="px-0"
-            @click="panel.open(task.recurrence.next_task_id)"
-            >{{ t('Open next occurrence') }}</UiButton
-          >
-          <span v-else class="text-xs text-subtle">{{ t('Series ended') }}</span>
-        </template>
-        <UiSelect
-          v-else
-          :model-value="task.recurrence?.frequency ?? ''"
-          :disabled="locked"
-          :aria-label="t('Repeats')"
-          class="w-48"
-          @update:model-value="
-            tasks.repeat.mutate({
-              taskId: task.id,
-              frequency: (String($event) || null) as Frequency | null,
-              exists: !!task.recurrence,
-            })
-          "
-        >
-          <option value="">{{ t('Does not repeat') }}</option>
-          <option value="daily">{{ t('Daily') }}</option>
-          <option value="weekly">{{ t('Weekly') }}</option>
-          <option value="monthly">{{ t('Monthly') }}</option>
-        </UiSelect>
-        <span v-if="task.recurrence && !task.recurrence.spent" class="text-xs text-subtle"
-          >{{ t('Next one is created when this is completed') }}</span
-        >
+      <dd class="min-w-0">
+        <TaskRecurrence :key="task.id" :task="task" :can-edit="!locked && !task.archived_at" />
       </dd>
     </div>
     <div :class="row">

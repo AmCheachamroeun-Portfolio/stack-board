@@ -26,7 +26,10 @@ export function useRecordTaskView() {
     if (unavailable) return
     const { error } = await db.rpc('record_task_view', { p_task: taskId })
     if (error) unavailable = isMissingFeature(error)
-    else void client.invalidateQueries({ queryKey: queryKeys.recentTasks.all })
+    else {
+      void client.invalidateQueries({ queryKey: queryKeys.recentTasks.all })
+      void client.invalidateQueries({ queryKey: queryKeys.home.personal('recent') })
+    }
   }
 }
 

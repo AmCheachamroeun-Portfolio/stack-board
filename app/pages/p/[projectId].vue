@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { downloadCsv } from '~/utils/download'
-import { Archive, ChevronRight, Download, Ellipsis, FileText, Plus, Settings, SquarePen, Star, Upload, UserPlus, WifiOff } from '@lucide/vue'
+import { Archive, ChevronRight, Download, Ellipsis, FileText, FolderOpen, Plus, Settings, SquarePen, Star, Target, Upload, UserPlus, WifiOff } from '@lucide/vue'
 import type { Board } from '#shared/types/models'
 import { exportTasks } from '#shared/utils/csv'
 import { toast } from 'vue-sonner'
 import { t } from '#shared/utils/i18n'
 import { subtaskProgress } from '#shared/utils/tasks'
 import { useProjectFields } from '~/features/fields/queries'
+import { useProjectMuteMenu } from '~/features/notifications/projectMute'
 import { createVisibleTasks, projectContextKey } from '~/features/projects/context'
 import { useProjectActions, useProjects } from '~/features/projects/queries'
 import { useBoard } from '~/features/tasks/board'
@@ -91,13 +92,17 @@ const repositoryMenu = computed<MenuItem[]>(() =>
 )
 
 const onlineIds = computed(() => online.value.filter((id) => id !== userId.value))
+const muteMenu = useProjectMuteMenu(projectId, computed(() => !!board.value && !gone.value))
 const menu = computed<MenuItem[]>(() => [
+  { label: t('Project goals'), icon: Target, onSelect: () => navigateTo(`/p/${projectId.value}/goals`) },
+  { label: t('Project files'), icon: FolderOpen, onSelect: () => navigateTo(`/p/${projectId.value}/files`) },
   { label: t('Project notes'), icon: FileText, onSelect: () => navigateTo(`/p/${projectId.value}/notes`) },
   ...(board.value?.can_edit ? [
     { label: t('Task request form'), icon: SquarePen, onSelect: () => navigateTo(`/p/${projectId.value}/requests`) },
   ] : []),
   { label: t('Project settings'), icon: Settings, onSelect: () => void navigateTo(`/p/${projectId.value}/settings`) },
   ...repositoryMenu.value,
+  ...muteMenu.value,
   {
     label: favorite.value ? t('Remove from favorites') : t('Add to favorites'),
     icon: Star,

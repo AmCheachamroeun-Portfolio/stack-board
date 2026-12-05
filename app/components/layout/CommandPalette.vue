@@ -16,9 +16,11 @@ import {
   Search,
   Settings,
   Sun,
+  Target,
+  Trash2,
   UserRound,
 } from '@lucide/vue'
-import { useQuery } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { refDebounced } from '@vueuse/core'
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import type { Component } from 'vue'
@@ -55,8 +57,33 @@ const term = refDebounced(
 )
 const index = ref(0)
 const list = ref<HTMLElement>()
-const recentSearches = ref<string[]>([])
-watch(workspaceId, () => { recentSearches.value = [] })
+const actor = useUserId()
+const client = useQueryClient()
+const history = useQuery({
+  queryKey: computed(() => queryKeys.searchHistory.of(actor.value, workspaceId.value)),
+  enabled: () => ui.palette && !!actor.value && !!workspaceId.value,
+  queryFn: ({ signal }) => unwrap(db.from('workspace_search_history').select('term')
+    .eq('user_id', actor.value!).eq('workspace_id', workspaceId.value!)
+    .order('searched_at', { ascending: false }).order('term_key').limit(5).abortSignal(signal)),
+})
+const updateHistory = useMutation({
+  meta: { silent: true },
+  mutationFn: (input: { user: string; workspace: string; term: string | null }) =>
+    check(db.rpc('update_workspace_search_history', { p_workspace: input.workspace, p_term: input.term })),
+  onSuccess: (_data, input) => client.invalidateQueries({ queryKey: queryKeys.searchHistory.of(input.user, input.workspace) }),
+})
+const historyError = ref('')
+watch([workspaceId, actor, () => ui.palette], () => { historyError.value = '' })
+function clearHistory() {
+  historyError.value = ''
+  const user = actor.value
+  const workspace = workspaceId.value
+  if (user && workspace && !updateHistory.isPending.value) {
+    updateHistory.mutate({ user, workspace, term: null }, {
+      onError: (error) => { historyError.value = toMessage(error) },
+    })
+  }
+}
 const recent = useRecentTasks(workspaceId, 8, computed(() => ui.palette && !query.value.trim()))
 
 const search = useQuery({
@@ -82,13 +109,16 @@ const planningCommand = (item: NonNullable<typeof planning.data.value>[number]):
     ? { path: `${root}/notes`, query: { note: item.id } }
     : item.kind === 'milestone'
       ? { path: `${root}/milestones`, query: { m: item.id } }
-      : { path: `${root}/backlog`, query: { sprint: item.id } }
+      : item.kind === 'goal'
+        ? { path: `${root}/goals`, query: { goal: item.id } }
+        : { path: `${root}/backlog`, query: { sprint: item.id } }
+
   return {
     id: `${item.kind}-${item.id}`,
-    group: item.kind === 'note' ? t('Project notes') : item.kind === 'milestone' ? t('Milestones') : t('Sprints'),
+    group: item.kind === 'note' ? t('Project notes') : item.kind === 'milestone' ? t('Milestones') : item.kind === 'goal' ? t('Project goals') : t('Sprints'),
     label: item.title,
     detail: item.project_name,
-    icon: item.kind === 'note' ? FileText : CalendarCheck,
+    icon: item.kind === 'note' ? FileText : item.kind === 'goal' ? Target : CalendarCheck,
     run: () => navigateTo(target),
   }
 }
@@ -150,6 +180,7 @@ const staticCommands = computed<Command[]>(() => {
     go('weekly', t('Weekly summary'), '/weekly', CalendarCheck),
     go('inbox', t('Inbox'), '/inbox', Bell),
     go('projects', t('Projects'), '/projects', Layers),
+    go('portfolio', t('Portfolio'), '/portfolio', Layers),
     go('ws', t('Workspace settings'), '/settings/workspace', Settings),
     go('account', t('Account settings'), '/settings/account', UserRound),
     ...(projects.data.value ?? [])
@@ -184,9 +215,9 @@ const staticCommands = computed<Command[]>(() => {
 const results = computed<Command[]>(() => {
   const text = query.value.trim().toLowerCase()
   if (!text) return [
-    ...recentSearches.value.map((value): Command => ({
-      id: `recent-search-${value}`, group: t('Recent searches'), label: value, icon: Search,
-      run: () => { query.value = value },
+    ...(history.error.value ? [] : history.data.value ?? []).map((item, position): Command => ({
+      id: `recent-search-${position}`, group: t('Recent searches'), label: item.term, icon: Search,
+      run: () => { query.value = item.term },
     })),
     ...((recent.data.value ?? []).slice(0, 5).map((task): Command => ({
       id: `recent-task-${task.id}`, group: t('Recently viewed tasks'), label: task.title,
@@ -264,9 +295,8 @@ function run(command?: Command) {
     return
   }
   const previous = query.value.trim()
-  if (previous.length >= 2) recentSearches.value = [
-    previous, ...recentSearches.value.filter((value) => value !== previous),
-  ].slice(0, 5)
+  if (previous.length >= 2 && actor.value && workspaceId.value && !updateHistory.isPending.value)
+    updateHistory.mutate({ user: actor.value, workspace: workspaceId.value, term: previous })
   ui.palette = false
   void command.run()
 }
@@ -297,6 +327,7 @@ function onKey(event: KeyboardEvent) {
           <input
             v-model="query"
             autofocus
+            maxlength="120"
             role="combobox"
             aria-expanded="true"
             aria-controls="palette-list"
@@ -306,8 +337,12 @@ function onKey(event: KeyboardEvent) {
             class="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle max-sm:text-base"
             @keydown="onKey"
           />
-          <span v-if="search.isFetching.value" class="text-[0.6875rem] text-subtle" role="status">{{ t('Searching…') }}</span>
+          <UiButton v-if="!query.trim() && !history.error.value && history.data.value?.length" variant="ghost" size="icon-sm"
+            :aria-label="t('Clear recent searches')" :title="t('Clear recent searches')"
+            :disabled="updateHistory.isPending.value" @click="clearHistory"><Trash2 /></UiButton>
+          <span v-if="search.isFetching.value || planning.isFetching.value" class="text-[0.6875rem] text-subtle" role="status">{{ t('Searching…') }}</span>
         </div>
+        <p v-if="historyError" class="px-3 py-1 text-xs text-destructive" role="alert">{{ historyError }}</p>
         <div id="palette-list" ref="list" role="listbox" class="min-h-0 overflow-y-auto p-1.5">
           <div v-for="group in grouped" :key="group.group" role="group" :aria-label="group.group">
             <div class="px-2 pt-2 pb-1 text-[0.6875rem] font-medium text-subtle">{{ group.group }}</div>
@@ -339,7 +374,7 @@ function onKey(event: KeyboardEvent) {
           <p v-if="search.error.value" class="px-2 py-4 text-center text-xs text-destructive" role="alert">
             {{ toMessage(search.error.value) }}
           </p>
-          <p v-else-if="!ordered.length && !search.isFetching.value" class="px-2 py-8 text-center text-muted">
+          <p v-else-if="!ordered.length && !search.isFetching.value && !planning.isFetching.value" class="px-2 py-8 text-center text-muted">
             {{ t('No matches for “{query}”.', { query }) }}
           </p>
         </div>

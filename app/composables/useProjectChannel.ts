@@ -10,7 +10,7 @@ import { queryKeys, writeKey } from '~/features/queryKeys'
 
 let active: { projectId: string; channel: RealtimeChannel } | null = null
 
-export type ProjectTopic = 'fields' | 'approvals' | 'automation'
+export type ProjectTopic = 'fields' | 'approvals' | 'automation' | 'goals'
 
 /** Lets mutations notify peers about changes that database events cannot deliver. */
 export function useProjectChannel() {
@@ -80,6 +80,8 @@ export function useProjectRealtime(projectId: Ref<string>) {
       if (taskId) void client.invalidateQueries({ queryKey: queryKeys.approvals.project(id) })
       void client.invalidateQueries({ queryKey: queryKeys.approvals.mineAll })
     }
+    if (!topic || topic === 'goals') void client.invalidateQueries({ queryKey: queryKeys.projectGoals.of(id) })
+    if (topic === 'goals') void client.invalidateQueries({ queryKey: queryKeys.search.all })
     if (!topic || topic === 'automation') void client.invalidateQueries({ queryKey: queryKeys.automation.of(id) })
   }
   const rereadTaskExtras = useDebounceFn(
@@ -130,7 +132,7 @@ export function useProjectRealtime(projectId: Ref<string>) {
     next.on('broadcast', { event: 'changed' }, ({ payload }) => {
       if (!current()) return
       const { topic, taskId } = (payload ?? {}) as { topic?: unknown; taskId?: unknown }
-      if (topic === 'fields' || topic === 'approvals' || topic === 'automation')
+      if (topic === 'fields' || topic === 'approvals' || topic === 'automation' || topic === 'goals')
         rereadExtras(id, topic, typeof taskId === 'string' ? taskId : undefined)
     })
     next.on('presence', { event: 'sync' }, () => {
