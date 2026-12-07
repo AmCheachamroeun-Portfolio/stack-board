@@ -42,9 +42,7 @@ async function submit() {
   const options = isSelect(form.kind)
     ? form.options.map((o) => ({ ...o, name: o.name.trim() })).filter((o) => o.name)
     : []
-  const taken = fields.value.fields.some(
-    (f) => f.id !== props.field?.id && f.name.toLowerCase() === name.toLowerCase(),
-  )
+  const taken = fields.value.fields.some((f) => f.id !== props.field?.id && f.name.toLowerCase() === name.toLowerCase())
   errors.name = !name ? t('Name the field.') : taken ? t('Another field already has that name.') : ''
   errors.options = !isSelect(form.kind)
     ? ''
@@ -146,7 +144,12 @@ const formId = useId()
           /></UiButton>
         </div>
         <p v-if="errors.options" class="text-xs text-destructive" role="alert">{{ errors.options }}</p>
-        <UiButton variant="ghost" size="sm" class="self-start" :disabled="form.options.length >= MAX_OPTIONS" @click="addOption"
+        <UiButton
+          variant="ghost"
+          size="sm"
+          class="self-start"
+          :disabled="form.options.length >= MAX_OPTIONS"
+          @click="addOption"
           ><Plus />{{ t('Add option') }}</UiButton
         >
       </fieldset>

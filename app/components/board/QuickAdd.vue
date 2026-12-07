@@ -51,9 +51,12 @@ function submit() {
       priority: props.priority,
       type: props.type,
       assignees: props.assignees,
-      milestoneId: props.fixedMilestone === undefined
-        ? milestones.value.some((m) => m.id === milestone.value) ? milestone.value : undefined
-        : props.fixedMilestone,
+      milestoneId:
+        props.fixedMilestone === undefined
+          ? milestones.value.some((m) => m.id === milestone.value)
+            ? milestone.value
+            : undefined
+          : props.fixedMilestone,
     },
     {
       onError: () => {
@@ -97,7 +100,9 @@ function left(event: FocusEvent) {
       ><option value="">{{ t('No milestone') }}</option>
       <option v-for="m in milestones" :key="m.id" :value="m.id">{{ milestoneOption(m) }}</option></UiSelect
     >
-    <span v-if="tasks.create.isPending.value" class="px-1 text-[0.6875rem] text-subtle" role="status">{{ t('Adding…') }}</span>
+    <span v-if="tasks.create.isPending.value" class="px-1 text-[0.6875rem] text-subtle" role="status">{{
+      t('Adding…')
+    }}</span>
   </form>
   <UiButton v-else variant="ghost" size="sm" class="w-full justify-start" @click="start"
     ><Plus />{{ label ?? t('Add task') }}</UiButton

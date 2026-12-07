@@ -65,49 +65,48 @@ The last recorded hosted state includes the migrations through `20261204132000`.
 four files beginning at `20261204140000`. The ten productivity migrations beginning at `20261204150000` are pending.
 Apply pending files in version order. The notification-enum file must commit before any later file uses its values.
 
-| File                                       | What it does                                                        | If something is wrong                      |
-| ------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------ |
-| `20261203120000_read_performance`          | Faster read policies and functions, three indexes, `get_task_cards` | Rollback restores the originals            |
-| `20261203120100_account_recovery`          | Repair function; fills in missing profiles, preferences, workspaces | Rollback removes functions, keeps rows     |
-| `20261203120200_security_hardening`        | Limits picture paths to the owner's folder                          | Rollback restores the original             |
-| `20261203120300_features`                  | Saved views, repeating tasks, templates, CSV import                 | Rollback deletes saved views and rules     |
-| `20261204090000_development_links`         | Two tables for GitHub links; board and task reads include them      | Rollback deletes the links                 |
-| `20261204100000_time_tracking`             | Time entries and timer functions                                    | Rollback deletes all tracked time          |
-| `20261204110000_task_templates`            | Task template table and two functions                               | Rollback deletes templates, not tasks      |
-| `20261204120000_watcher_notification_type` | Adds the `task_updated` notification kind                           | No rollback; an unused value is harmless   |
-| `20261204121000_task_watchers`             | Follower table; two settings columns; who gets notified             | Rollback deletes follows and those notices |
-| `20261204130000_milestones`                | Milestone table; a `milestone_id` column on tasks; wider reads      | Rollback deletes milestones, not tasks     |
-| `20261204131000_project_health`            | Four status columns on projects, a trigger and one grant            | Rollback deletes the statuses              |
-| `20261204132000_capacity`                  | Four capacity tables and four functions; existing tables unchanged  | Rollback deletes capacity settings         |
-| `20261204140000_milestone_integration`     | One template column; wider task functions                           | Rollback forgets template milestone names  |
-| `20261204141000_team_availability`         | Holiday table, a kind on availability, live topic, workload read    | Rollback deletes holidays and the kinds    |
-| `20261204142000_project_list_health`       | The project list also returns status                                | Rollback restores the original             |
-| `20261204143000_attachment_verification`   | Two attachment columns (existing files: `legacy`), stricter rules   | Rollback removes the check state           |
-| `20261204150000_productivity_notification_types` | Adds reminder, approval and automation notification kinds | Rollback deletes their notices and keeps the enum values |
-| `20261204151000_language_and_dashboard` | Adds locale and dashboard preferences | Rollback removes saved preferences |
-| `20261204152000_custom_fields` | Field definitions, values, validation and copy integration | Rollback deletes field definitions and values |
-| `20261204153000_task_reminders` | Private reminders, delivery and preference defaults | Rollback removes reminders, settings and schedule |
-| `20261204154000_task_approvals` | Approval requests, decisions and membership cleanup | Rollback removes approval history |
-| `20261204155000_productivity_reads` | Recent views, workspace Roadmap, weekly summary and digest authorization | Rollback removes recent view history and reads |
-| `20261204156000_automation` | Project rules, run history and due-date processing | Rollback removes rules, history and schedule |
-| `20261204157000_task_move_and_bulk_edit` | Task moves, previews, advanced bulk edits and cascading project keys | Rollback restores foreign keys. Previously moved tasks stay in their destination |
-| `20261204158000_project_templates` | Workspace template snapshots and project creation from a snapshot | Rollback removes snapshots. Projects created from them stay |
-| `20261204159000_time_totals` | Adds full weekly time totals and counts for capped reports | Rollback restores the older report shape |
-| `20261204160000_task_description_history.sql` | Project-scoped history, 100 snapshots per task, recorded by the task write | Dropping the table removes all recorded history |
-| `20261204161000_project_notes.sql` | Project notes, search index, RLS and revision checks | Dropping the table removes all created notes |
-| `20261204162000_checklist_order.sql` | Transactional checklist reordering | Removing the function keeps the last saved order |
-| `20261204163000_task_csv_fields.sql` | Validated custom-field CSV import in the task creation transaction | Restore the previous three-argument function before removing the overload. Imported data remains |
-| `20261204164000_personal_time_pages.sql` | Keyset pagination and project-filtered totals on personal time | Removing the function keeps time entries |
-| `20261204165000_workspace_search_items.sql` | Search notes, milestones and sprints under existing RLS. Depends on project notes and milestones | Removing the function keeps source data |
-| `20261204166000_workspace_export.sql` | Admin and owner exports scoped by project RLS. Depends on fields, milestones and time tracking | Removing the function keeps source data |
-| `20261204167000_bulk_task_type.sql` | Adds type to the existing atomic bulk edit. Depends on the advanced bulk edit migration | Restore the previous function definition. Saved types remain |
-| `20261204168000_internal_task_forms.sql` | One editable internal form per project, atomic submission RPC, and retry receipts. Depends on custom fields and existing task creation | Dropping the form and receipts removes form settings and retry history. Created tasks remain |
+| File                                             | What it does                                                                                                                           | If something is wrong                                                                            |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `20261203120000_read_performance`                | Faster read policies and functions, three indexes, `get_task_cards`                                                                    | Rollback restores the originals                                                                  |
+| `20261203120100_account_recovery`                | Repair function; fills in missing profiles, preferences, workspaces                                                                    | Rollback removes functions, keeps rows                                                           |
+| `20261203120200_security_hardening`              | Limits picture paths to the owner's folder                                                                                             | Rollback restores the original                                                                   |
+| `20261203120300_features`                        | Saved views, repeating tasks, templates, CSV import                                                                                    | Rollback deletes saved views and rules                                                           |
+| `20261204090000_development_links`               | Two tables for GitHub links; board and task reads include them                                                                         | Rollback deletes the links                                                                       |
+| `20261204100000_time_tracking`                   | Time entries and timer functions                                                                                                       | Rollback deletes all tracked time                                                                |
+| `20261204110000_task_templates`                  | Task template table and two functions                                                                                                  | Rollback deletes templates, not tasks                                                            |
+| `20261204120000_watcher_notification_type`       | Adds the `task_updated` notification kind                                                                                              | No rollback; an unused value is harmless                                                         |
+| `20261204121000_task_watchers`                   | Follower table; two settings columns; who gets notified                                                                                | Rollback deletes follows and those notices                                                       |
+| `20261204130000_milestones`                      | Milestone table; a `milestone_id` column on tasks; wider reads                                                                         | Rollback deletes milestones, not tasks                                                           |
+| `20261204131000_project_health`                  | Four status columns on projects, a trigger and one grant                                                                               | Rollback deletes the statuses                                                                    |
+| `20261204132000_capacity`                        | Four capacity tables and four functions; existing tables unchanged                                                                     | Rollback deletes capacity settings                                                               |
+| `20261204140000_milestone_integration`           | One template column; wider task functions                                                                                              | Rollback forgets template milestone names                                                        |
+| `20261204141000_team_availability`               | Holiday table, a kind on availability, live topic, workload read                                                                       | Rollback deletes holidays and the kinds                                                          |
+| `20261204142000_project_list_health`             | The project list also returns status                                                                                                   | Rollback restores the original                                                                   |
+| `20261204143000_attachment_verification`         | Two attachment columns (existing files: `legacy`), stricter rules                                                                      | Rollback removes the check state                                                                 |
+| `20261204150000_productivity_notification_types` | Adds reminder, approval and automation notification kinds                                                                              | Rollback deletes their notices and keeps the enum values                                         |
+| `20261204151000_language_and_dashboard`          | Adds locale and dashboard preferences                                                                                                  | Rollback removes saved preferences                                                               |
+| `20261204152000_custom_fields`                   | Field definitions, values, validation and copy integration                                                                             | Rollback deletes field definitions and values                                                    |
+| `20261204153000_task_reminders`                  | Private reminders, delivery and preference defaults                                                                                    | Rollback removes reminders, settings and schedule                                                |
+| `20261204154000_task_approvals`                  | Approval requests, decisions and membership cleanup                                                                                    | Rollback removes approval history                                                                |
+| `20261204155000_productivity_reads`              | Recent views, workspace Roadmap, weekly summary and digest authorization                                                               | Rollback removes recent view history and reads                                                   |
+| `20261204156000_automation`                      | Project rules, run history and due-date processing                                                                                     | Rollback removes rules, history and schedule                                                     |
+| `20261204157000_task_move_and_bulk_edit`         | Task moves, previews, advanced bulk edits and cascading project keys                                                                   | Rollback restores foreign keys. Previously moved tasks stay in their destination                 |
+| `20261204158000_project_templates`               | Workspace template snapshots and project creation from a snapshot                                                                      | Rollback removes snapshots. Projects created from them stay                                      |
+| `20261204159000_time_totals`                     | Adds full weekly time totals and counts for capped reports                                                                             | Rollback restores the older report shape                                                         |
+| `20261204160000_task_description_history.sql`    | Project-scoped history, 100 snapshots per task, recorded by the task write                                                             | Dropping the table removes all recorded history                                                  |
+| `20261204161000_project_notes.sql`               | Project notes, search index, RLS and revision checks                                                                                   | Dropping the table removes all created notes                                                     |
+| `20261204162000_checklist_order.sql`             | Transactional checklist reordering                                                                                                     | Removing the function keeps the last saved order                                                 |
+| `20261204163000_task_csv_fields.sql`             | Validated custom-field CSV import in the task creation transaction                                                                     | Restore the previous three-argument function before removing the overload. Imported data remains |
+| `20261204164000_personal_time_pages.sql`         | Keyset pagination and project-filtered totals on personal time                                                                         | Removing the function keeps time entries                                                         |
+| `20261204165000_workspace_search_items.sql`      | Search notes, milestones and sprints under existing RLS. Depends on project notes and milestones                                       | Removing the function keeps source data                                                          |
+| `20261204166000_workspace_export.sql`            | Admin and owner exports scoped by project RLS. Depends on fields, milestones and time tracking                                         | Removing the function keeps source data                                                          |
+| `20261204167000_bulk_task_type.sql`              | Adds type to the existing atomic bulk edit. Depends on the advanced bulk edit migration                                                | Restore the previous function definition. Saved types remain                                     |
+| `20261204168000_internal_task_forms.sql`         | One editable internal form per project, atomic submission RPC, and retry receipts. Depends on custom fields and existing task creation | Dropping the form and receipts removes form settings and retry history. Created tasks remain     |
 
 The nine feature-expansion migrations above were reviewed as source and have not been applied. They require the
 existing Supabase project setup and the earlier migrations in the ledger. They add no environment variables,
 schedules, storage buckets, Realtime publications, or provider configuration. Prefer a forward correction once notes
 or description snapshots exist. Preserve those rows before reversing either table migration.
-
 
 The four milestone, availability, project list and attachment files had earlier PostgreSQL 16 checks with a
 Supabase shim. The ten productivity migration and rollback files received static review only.
@@ -243,22 +242,23 @@ These local migration files follow `20261204168000_internal_task_forms.sql`. Com
 with the complete local history and apply any earlier pending migrations before these files, in filename order.
 The new frontend reads these database objects directly and should follow the database update.
 
-| Order | Migration | Purpose |
-| --- | --- | --- |
-| 1 | `20261204169000_task_relationships.sql` | Related and duplicate task links. Adds task relationship search and read/write functions. |
-| 2 | `20261204169100_checklist_tools.sql` | Checklist templates and atomic add, copy, apply and conversion functions. Uses the relationship search picker in the frontend. |
-| 3 | `20261204169200_sprint_burnup.sql` | Extends the existing sprint history response with recorded task scope for burnup. |
-| 4 | `20261204169300_sprint_retrospectives.sql` | Retrospective notes and idempotent linked follow-up actions. |
-| 5 | `20261204169400_task_bookmarks.sql` | Personal bookmarks and assigned, bookmarked and recently viewed task collection reads. Uses the existing `recent_tasks` migration. |
-| 6 | `20261204169500_project_file_library.sql` | Indexed verified attachment library. Requires attachment verification and existing private Storage policies. |
-| 7 | `20261204169600_advanced_recurrence.sql` | Recurrence options, date preview and completion-triggered generation. Depends on existing custom fields and milestones. |
-| 8 | `20261204169700_project_notification_mutes.sql` | Private project mute settings and delivery guard. Uses the existing notification types and producers. |
-| 9 | `20261204169800_note_organization_and_history.sql` | Note pinning, categories, archives, history, restore and archived-note search filtering. |
-| 10 | `20261204169900_workspace_audit_log.sql` | Owner/admin audit history and source-table triggers, including checklist templates and note archiving. |
-| 11 | `20261204170000_project_goals.sql` | Project goals, linked work and manual or calculated progress. |
-| 12 | `20261204170100_workspace_portfolio.sql` | Portfolio aggregates from existing tasks, time, approvals, sprints, milestones and activity. |
-| 13 | `20261204170200_workspace_export_datasets.sql` | Additional export datasets and date ranges. References the relationship, retrospective, notes and goal migrations. |
-| 14 | `20261204170300_search_history_and_goals.sql` | Private, clearable search history and goal results. Requires the goals and notes migrations. |
+| Order | Migration                                          | Purpose                                                                                                                            |
+| ----- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `20261204169000_task_relationships.sql`            | Related and duplicate task links. Adds task relationship search and read/write functions.                                          |
+| 2     | `20261204169100_checklist_tools.sql`               | Checklist templates and atomic add, copy, apply and conversion functions. Uses the relationship search picker in the frontend.     |
+| 3     | `20261204169200_sprint_burnup.sql`                 | Extends the existing sprint history response with recorded task scope for burnup.                                                  |
+| 4     | `20261204169300_sprint_retrospectives.sql`         | Retrospective notes and idempotent linked follow-up actions.                                                                       |
+| 5     | `20261204169400_task_bookmarks.sql`                | Personal bookmarks and assigned, bookmarked and recently viewed task collection reads. Uses the existing `recent_tasks` migration. |
+| 6     | `20261204169500_project_file_library.sql`          | Indexed verified attachment library. Requires attachment verification and existing private Storage policies.                       |
+| 7     | `20261204169600_advanced_recurrence.sql`           | Recurrence options, date preview and completion-triggered generation. Depends on existing custom fields and milestones.            |
+| 8     | `20261204169700_project_notification_mutes.sql`    | Private project mute settings and delivery guard. Uses the existing notification types and producers.                              |
+| 9     | `20261204169800_note_organization_and_history.sql` | Note pinning, categories, archives, history, restore and archived-note search filtering.                                           |
+| 10    | `20261204169900_workspace_audit_log.sql`           | Owner/admin audit history and source-table triggers, including checklist templates and note archiving.                             |
+| 11    | `20261204170000_project_goals.sql`                 | Project goals, linked work and manual or calculated progress.                                                                      |
+| 12    | `20261204170100_workspace_portfolio.sql`           | Portfolio aggregates from existing tasks, time, approvals, sprints, milestones and activity.                                       |
+| 13    | `20261204170200_workspace_export_datasets.sql`     | Additional export datasets and date ranges. References the relationship, retrospective, notes and goal migrations.                 |
+| 14    | `20261204170300_search_history_and_goals.sql`      | Private, clearable search history and goal results. Requires the goals and notes migrations.                                       |
+| 15    | `20261205100000_active_workspace_search.sql`       | Excludes tasks from archived projects in the workspace search RPC.                                                                 |
 
 This expansion adds no environment variables, Storage buckets, scheduled jobs, external services or Realtime
 publications. It uses the existing private attachments bucket and project channels. Recurring tasks in this release

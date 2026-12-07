@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="800" viewBox="0 0 1440 800" role="img" aria-labelledby="title description">
+<title id="title">Authentication and access</title><desc id="description">Supabase identifies the user. PostgreSQL and Storage enforce data access.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#7d948a"/></marker></defs>
+<rect width="1440" height="800" rx="30" fill="#f6f7f2"/>
+<g font-family="Inter, system-ui, sans-serif">
+<rect x="44" y="42" width="12" height="12" rx="4" fill="#3c7860"/>
+<text x="67" y="54" font-size="16" font-weight="700" fill="#405952">STACKBOARD / ENGINEERING</text>
+<text x="44" y="107" font-size="46" font-weight="720" fill="#152622">Authentication and access</text>
+<text x="46" y="140" font-size="18" font-weight="400" fill="#405952">Supabase identifies the user. PostgreSQL and Storage enforce data access.</text>
+<rect x="44" y="172" width="1352" height="197" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="204" font-size="17" font-weight="700" fill="#405952">IDENTITY AND SESSION</text>
+<rect x="44" y="396" width="1352" height="315" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="428" font-size="17" font-weight="700" fill="#405952">AUTHORIZATION BY REQUEST PATH</text>
+<polyline points="377,271 414,271" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="747,271 784,271" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1115,271 1152,271" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1240,316 1240,382 403,382 403,456" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1240,382 730,382 730,456" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1240,382 1240,456" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="219,560 219,592" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="730,560 730,592" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1240,560 1240,592" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="68" y="220" width="309" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="89" y="254" font-size="23" font-weight="650" fill="#ffffff">Sign in</text>
+<text x="89" y="283" font-size="16" font-weight="400" fill="#d0e6dd">Email/password or enabled</text>
+<text x="89" y="302" font-size="16" font-weight="400" fill="#d0e6dd">Google and GitHub OAuth.</text>
+<rect x="414" y="220" width="333" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="435" y="254" font-size="23" font-weight="650" fill="#152622">Supabase Auth</text>
+<text x="435" y="283" font-size="16" font-weight="400" fill="#405952">Creates and refreshes the session.</text>
+<text x="435" y="302" font-size="16" font-weight="400" fill="#405952">Auth callback completes redirects.</text>
+<rect x="784" y="220" width="331" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="805" y="254" font-size="23" font-weight="650" fill="#152622">Protected routes</text>
+<text x="805" y="283" font-size="16" font-weight="400" fill="#405952">Nuxt Supabase redirects users</text>
+<text x="805" y="302" font-size="16" font-weight="400" fill="#405952">who need a session.</text>
+<rect x="1152" y="220" width="216" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="1173" y="254" font-size="23" font-weight="650" fill="#ffffff">User JWT</text>
+<text x="1173" y="283" font-size="16" font-weight="400" fill="#d0e6dd">Identifies the caller</text>
+<text x="1173" y="302" font-size="16" font-weight="400" fill="#d0e6dd">to backend services.</text>
+<rect x="68" y="456" width="420" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="89" y="490" font-size="23" font-weight="650" fill="#152622">PostgREST table reads and writes</text>
+<text x="89" y="519" font-size="16" font-weight="400" fill="#405952">Workspace membership and project role</text>
+<text x="89" y="538" font-size="16" font-weight="400" fill="#405952">are enforced through RLS policies.</text>
+<rect x="520" y="456" width="420" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="541" y="490" font-size="23" font-weight="650" fill="#152622">Database RPC</text>
+<text x="541" y="519" font-size="16" font-weight="400" fill="#405952">Invoker operations use RLS. Privileged</text>
+<text x="541" y="538" font-size="16" font-weight="400" fill="#405952">functions check caller permissions.</text>
+<rect x="972" y="456" width="396" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="993" y="490" font-size="23" font-weight="650" fill="#ffffff">Private attachment storage</text>
+<text x="993" y="519" font-size="16" font-weight="400" fill="#d0e6dd">Object policies restrict project access.</text>
+<text x="993" y="538" font-size="16" font-weight="400" fill="#d0e6dd">Nitro checks session and attachment.</text>
+<rect x="68" y="592" width="420" height="75" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="89" y="626" font-size="23" font-weight="650" fill="#152622">Project scope</text>
+<text x="89" y="655" font-size="16" font-weight="400" fill="#405952">Workspace-visible or restricted projects.</text>
+<rect x="520" y="592" width="420" height="75" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="541" y="626" font-size="23" font-weight="650" fill="#152622">Transactional checks</text>
+<text x="541" y="655" font-size="16" font-weight="400" fill="#405952">Writes use the intended project scope.</text>
+<rect x="972" y="592" width="396" height="75" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="993" y="626" font-size="23" font-weight="650" fill="#152622">Verification</text>
+<text x="993" y="655" font-size="16" font-weight="400" fill="#405952">Uploader ownership, type and size.</text>
+<path d="M44 739H1396" stroke="#dae4dc"/>
+<text x="46" y="769" font-size="16" font-weight="500" fill="#405952">Nitro keeps privileged credentials server-side. Private Realtime channels also authorize project access.</text>
+</g></svg>

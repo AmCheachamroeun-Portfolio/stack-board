@@ -31,7 +31,9 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
         filtered ? t('Clear the filters to see everything.') : t('Create the first task to get this project moving.')
       "
     >
-      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">{{ t('New task') }}</UiButton>
+      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">{{
+        t('New task')
+      }}</UiButton>
     </EmptyState>
     <section v-for="group in visible.length ? groups : []" :key="group.id" :aria-label="group.label">
       <h2 v-if="view.group !== 'none'" class="sticky top-0 z-(--z-sticky) border-b bg-background">

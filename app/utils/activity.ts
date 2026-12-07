@@ -45,7 +45,11 @@ export function activityText(action: string, input: unknown) {
     'task.moved_out': () =>
       meta.to
         ? tp(Number(meta.count ?? 0), 'moved {count} task to {to}', 'moved {count} tasks to {to}', { to: value('to') })
-        : tp(Number(meta.count ?? 0), 'moved {count} task to another project', 'moved {count} tasks to another project'),
+        : tp(
+            Number(meta.count ?? 0),
+            'moved {count} task to another project',
+            'moved {count} tasks to another project',
+          ),
     'comment.added': () => (task ? t('commented on {task}', { task }) : t('commented')),
     'attachment.added': () => t('attached {file}', { file: value('file') }),
     'attachment.removed': () => t('removed {file}', { file: value('file') }),
@@ -62,7 +66,8 @@ export function activityText(action: string, input: unknown) {
         ? t('marked the project {health}', { health: healthLabel(value('health')) })
         : t('cleared the project status'),
     'milestone.created': () => t('added the milestone {milestone}', milestone()),
-    'milestone.updated': () => t('changed the {fields} of the milestone {milestone}', { fields: fields(), ...milestone() }),
+    'milestone.updated': () =>
+      t('changed the {fields} of the milestone {milestone}', { fields: fields(), ...milestone() }),
     'milestone.completed': () => t('completed the milestone {milestone}', milestone()),
     'milestone.reopened': () => t('reopened the milestone {milestone}', milestone()),
     'milestone.archived': () => t('archived the milestone {milestone}', milestone()),

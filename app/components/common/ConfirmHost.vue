@@ -21,7 +21,11 @@ const blocked = computed(() => !!current.value?.requireText && typed.value.trim(
 
 <template>
   <UiDialog v-model:open="open" :title="current?.title ?? ''" :description="current?.description">
-    <UiField v-if="current?.requireText" v-slot="{ id }" :label="t('Type “{text}” to confirm', { text: current.requireText })">
+    <UiField
+      v-if="current?.requireText"
+      v-slot="{ id }"
+      :label="t('Type “{text}” to confirm', { text: current.requireText })"
+    >
       <UiInput :id="id" v-model="typed" autocomplete="off" />
     </UiField>
     <template #footer>

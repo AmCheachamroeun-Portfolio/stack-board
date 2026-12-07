@@ -60,7 +60,10 @@ export async function checkAttachment(admin: Admin, file: PendingAttachment, now
   if (problem) return reject(admin, file, problem)
   const released = await admin
     .from('attachments')
-    .update({ check_status: 'passed', verified_at: new Date(now).toISOString(), size_bytes: data.size }, { count: 'exact' })
+    .update(
+      { check_status: 'passed', verified_at: new Date(now).toISOString(), size_bytes: data.size },
+      { count: 'exact' },
+    )
     .eq('id', file.id)
     .eq('storage_path', file.storage_path)
     .eq('check_status', 'pending')

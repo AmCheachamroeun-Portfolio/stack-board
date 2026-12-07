@@ -6,7 +6,7 @@ import { channelClosed, closeChannel } from '~/utils/realtime'
 import { useBoardSync } from '~/features/tasks/sync'
 import type { Board, TaskDetail } from '#shared/types/models'
 import { childChange, readTaskEvent, type BoardChange } from '#shared/utils/boardSync'
-import { queryKeys, writeKey } from '~/features/queryKeys'
+import { projectReportKeys, queryKeys, writeKey } from '~/features/queryKeys'
 
 let active: { projectId: string; channel: RealtimeChannel } | null = null
 
@@ -44,9 +44,13 @@ export function useProjectRealtime(projectId: Ref<string>) {
 
   const sync = useBoardSync(projectId)
   // While a local write is in flight this does nothing: the write fetches everything queued when it settles.
-  const flush = useDebounceFn((id: string) => {
-    if (channel && id === projectId.value) void sync.flush(0, id)
-  }, 350, { maxWait: 2000 })
+  const flush = useDebounceFn(
+    (id: string) => {
+      if (channel && id === projectId.value) void sync.flush(0, id)
+    },
+    350,
+    { maxWait: 2000 },
+  )
   function refresh(change: BoardChange, id = projectId.value) {
     sync.queue(change, id)
     void flush(id)
@@ -67,8 +71,11 @@ export function useProjectRealtime(projectId: Ref<string>) {
     // write is running, the task panel is refreshed with that write instead of underneath it.
     if (event.completionChanged || client.isMutating({ mutationKey: writeKey(projectId.value) }))
       refresh({ ids: [card.id] })
-    else if ((client.getQueryData<TaskDetail>(queryKeys.task.of(card.id))?.version ?? 0) < card.version)
-      void client.invalidateQueries({ queryKey: queryKeys.task.of(card.id) })
+    else {
+      for (const queryKey of projectReportKeys(projectId.value)) void client.invalidateQueries({ queryKey })
+      if ((client.getQueryData<TaskDetail>(queryKeys.task.of(card.id))?.version ?? 0) < card.version)
+        void client.invalidateQueries({ queryKey: queryKeys.task.of(card.id) })
+    }
   }
 
   function rereadExtras(id: string, topic?: ProjectTopic, taskId?: string) {
@@ -107,9 +114,13 @@ export function useProjectRealtime(projectId: Ref<string>) {
       config: { private: true, presence: { key: userId.value ?? 'anonymous' } },
     })
     const current = () => mine === attempt && channel === next && id === projectId.value
-    next.on('postgres_changes', { event: '*', schema: 'public', table: 'tasks', filter: `project_id=eq.${id}` }, (payload) => {
-      if (current()) onTask(payload)
-    })
+    next.on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'tasks', filter: `project_id=eq.${id}` },
+      (payload) => {
+        if (current()) onTask(payload)
+      },
+    )
     next.on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'board_columns', filter: `project_id=eq.${id}` },

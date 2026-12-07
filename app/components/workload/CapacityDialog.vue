@@ -126,9 +126,9 @@ const heading = 'text-xs font-semibold'
           </label>
         </fieldset>
         <p v-if="baseErrors.days" class="text-xs text-destructive" role="alert">{{ baseErrors.days }}</p>
-        <UiButton type="submit" size="sm" class="self-start" :loading="actions.setDefault.isPending.value"
-          >{{ t('Save default') }}</UiButton
-        >
+        <UiButton type="submit" size="sm" class="self-start" :loading="actions.setDefault.isPending.value">{{
+          t('Save default')
+        }}</UiButton>
       </form>
 
       <UiField v-slot="{ id }" :label="t('Person')"
@@ -148,7 +148,9 @@ const heading = 'text-xs font-semibold'
           <UiField
             v-slot="{ id, invalid }"
             :label="t('Own hours per week')"
-            :hint="t('Leave empty to use the default of {hours}.', { hours: hoursText(Number(data.default.weekly_hours)) })"
+            :hint="
+              t('Leave empty to use the default of {hours}.', { hours: hoursText(Number(data.default.weekly_hours)) })
+            "
             :error="ownErrors.hours"
             ><UiInput :id="id" v-model="own.hours" inputmode="decimal" class="w-32" :aria-invalid="invalid"
           /></UiField>
@@ -173,9 +175,9 @@ const heading = 'text-xs font-semibold'
             </label>
           </fieldset>
           <p v-if="ownErrors.days" class="text-xs text-destructive" role="alert">{{ ownErrors.days }}</p>
-          <UiButton type="submit" size="sm" class="self-start" :loading="actions.setMember.isPending.value"
-            >{{ t('Save hours') }}</UiButton
-          >
+          <UiButton type="submit" size="sm" class="self-start" :loading="actions.setMember.isPending.value">{{
+            t('Save hours')
+          }}</UiButton>
         </form>
 
         <form
@@ -195,9 +197,9 @@ const heading = 'text-xs font-semibold'
           <p v-if="(member.allocated_total ?? 0) > 100" class="text-xs text-warning">
             {{ t('Their shares across projects add up to {percent}%.', { percent: member.allocated_total ?? 0 }) }}
           </p>
-          <UiButton type="submit" size="sm" class="self-start" :loading="actions.setAllocation.isPending.value"
-            >{{ t('Save share') }}</UiButton
-          >
+          <UiButton type="submit" size="sm" class="self-start" :loading="actions.setAllocation.isPending.value">{{
+            t('Save share')
+          }}</UiButton>
         </form>
 
         <section v-if="data.can_configure" class="flex flex-col gap-2" aria-labelledby="away-heading">
@@ -205,15 +207,13 @@ const heading = 'text-xs font-semibold'
           <p v-if="!exceptions.length" class="text-xs text-subtle">{{ t('None current or coming.') }}</p>
           <ul v-else class="flex flex-col gap-1">
             <li v-for="e in exceptions" :key="e.id" class="flex items-center gap-2 text-xs">
-              <span class="min-w-0 flex-1 tabular-nums"
-                >{{
-                  t('{from} to {to}: {detail}', {
-                    from: formatDate(e.start_date, dateStyle),
-                    to: formatDate(e.end_date, dateStyle),
-                    detail: exceptionText(e),
-                  })
-                }}</span
-              >
+              <span class="min-w-0 flex-1 tabular-nums">{{
+                t('{from} to {to}: {detail}', {
+                  from: formatDate(e.start_date, dateStyle),
+                  to: formatDate(e.end_date, dateStyle),
+                  detail: exceptionText(e),
+                })
+              }}</span>
               <UiButton
                 variant="ghost"
                 size="icon-sm"
@@ -255,12 +255,18 @@ const heading = 'text-xs font-semibold'
                 :aria-invalid="invalid"
                 @update:model-value="away.hours = String($event)"
             /></UiField>
-            <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">{{ t('Add') }}</UiButton>
+            <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">{{
+              t('Add')
+            }}</UiButton>
           </form>
-          <p class="text-xs text-subtle">{{ t('0 means away. Only working days are affected. No reason is recorded.') }}</p>
+          <p class="text-xs text-subtle">
+            {{ t('0 means away. Only working days are affected. No reason is recorded.') }}
+          </p>
         </section>
       </template>
     </div>
-    <template #footer><UiButton variant="ghost" @click="emit('close')">{{ t('Done') }}</UiButton></template>
+    <template #footer
+      ><UiButton variant="ghost" @click="emit('close')">{{ t('Done') }}</UiButton></template
+    >
   </UiDialog>
 </template>

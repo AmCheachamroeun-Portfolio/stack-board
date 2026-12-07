@@ -66,9 +66,12 @@ function menu(template: TaskTemplate): MenuItem[] {
     {
       label: template.archived_at ? t('Restore') : t('Archive'),
       icon: template.archived_at ? ArchiveRestore : Archive,
-      onSelect: () => actions.update.mutate({ id: template.id, archived_at: template.archived_at ? null : new Date().toISOString() }),
+      onSelect: () =>
+        actions.update.mutate({ id: template.id, archived_at: template.archived_at ? null : new Date().toISOString() }),
     },
-    ...(template.archived_at ? [{ label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void remove(template) }] : []),
+    ...(template.archived_at
+      ? [{ label: t('Delete'), icon: Trash2, danger: true, onSelect: () => void remove(template) }]
+      : []),
   ]
 }
 </script>
@@ -82,7 +85,9 @@ function menu(template: TaskTemplate): MenuItem[] {
           {{ t('Reusable starting points for new tasks. You can also save any task as a template from its menu.') }}
         </p>
       </div>
-      <UiButton v-if="board.can_edit" size="sm" @click="editing = { template: null }"><Plus />{{ t('New template') }}</UiButton>
+      <UiButton v-if="board.can_edit" size="sm" @click="editing = { template: null }"
+        ><Plus />{{ t('New template') }}</UiButton
+      >
     </div>
     <p v-if="templates.query.error.value" class="mt-2 text-xs text-destructive" role="alert">
       {{ t('Templates could not be loaded.') }}
@@ -96,7 +101,8 @@ function menu(template: TaskTemplate): MenuItem[] {
             <p class="truncate">
               {{ item.name }}
               <span class="ml-1 text-xs text-subtle"
-                >{{ item.project_id ? t('This project') : t('Workspace') }}{{ item.archived_at ? ` · ${t('Archived')}` : '' }}</span
+                >{{ item.project_id ? t('This project') : t('Workspace')
+                }}{{ item.archived_at ? ` · ${t('Archived')}` : '' }}</span
               >
             </p>
             <p class="truncate text-xs text-subtle">
@@ -112,7 +118,10 @@ function menu(template: TaskTemplate): MenuItem[] {
             ><Pencil
           /></UiButton>
           <ActionMenu v-if="board.can_edit" :items="menu(item)" align="end"
-            ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for template {name}', { name: item.name })"
+            ><UiButton
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="t('Actions for template {name}', { name: item.name })"
               ><Ellipsis /></UiButton
           ></ActionMenu>
         </li>

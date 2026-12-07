@@ -187,7 +187,9 @@ const TONE: Record<MilestoneState, string> = {
     <div v-else class="mx-auto flex max-w-4xl flex-col gap-3">
       <div class="flex flex-wrap items-center gap-3">
         <h2 class="font-semibold">{{ t('Milestones') }}</h2>
-        <p class="text-xs text-subtle tabular-nums">{{ t('{open} open · {completed} completed', { open, completed }) }}</p>
+        <p class="text-xs text-subtle tabular-nums">
+          {{ t('{open} open · {completed} completed', { open, completed }) }}
+        </p>
         <label v-if="archived" class="ml-auto flex cursor-pointer items-center gap-1.5 text-xs text-muted">
           <UiCheckbox
             :model-value="showArchived"
@@ -226,12 +228,12 @@ const TONE: Record<MilestoneState, string> = {
               }}</span>
             </div>
             <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-              <span v-if="card.milestone.target_date" class="tabular-nums"
-                >{{ t('Target {date}', { date: formatDate(card.milestone.target_date, dateStyle) }) }}</span
-              >
-              <span v-if="card.milestone.completed_at" class="tabular-nums"
-                >{{ t('Completed {date}', { date: formatDate(card.milestone.completed_at, dateStyle) }) }}</span
-              >
+              <span v-if="card.milestone.target_date" class="tabular-nums">{{
+                t('Target {date}', { date: formatDate(card.milestone.target_date, dateStyle) })
+              }}</span>
+              <span v-if="card.milestone.completed_at" class="tabular-nums">{{
+                t('Completed {date}', { date: formatDate(card.milestone.completed_at, dateStyle) })
+              }}</span>
               <span v-if="card.owner" class="flex items-center gap-1.5"
                 ><UserAvatar :name="card.owner.full_name" :path="card.owner.avatar_path" :size="16" />{{
                   card.owner.full_name
@@ -270,7 +272,9 @@ const TONE: Record<MilestoneState, string> = {
           <span class="text-xs text-muted tabular-nums">
             <template v-if="card.progress.percent !== null">{{ card.progress.percent }}% · </template>
             {{ progressText(card.progress) }}
-            <template v-if="card.progress.total"> · {{ t('{count} remaining', { count: card.progress.remaining }) }}</template>
+            <template v-if="card.progress.total">
+              · {{ t('{count} remaining', { count: card.progress.remaining }) }}</template
+            >
           </span>
         </div>
 
@@ -316,7 +320,12 @@ const TONE: Record<MilestoneState, string> = {
             </button>
           </li>
           <li v-if="card.progress.total > SHOWN" class="px-1 py-1 text-xs text-subtle">
-            {{ t('Showing {shown} of {total}. The list view shows them all.', { shown: SHOWN, total: card.progress.total }) }}
+            {{
+              t('Showing {shown} of {total}. The list view shows them all.', {
+                shown: SHOWN,
+                total: card.progress.total,
+              })
+            }}
           </li>
         </ul>
       </article>

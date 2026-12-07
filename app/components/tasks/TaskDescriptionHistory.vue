@@ -28,26 +28,31 @@ const query = useInfiniteQuery({
       .limit(pageSize)
     return unwrap(pageParam === null ? request : request.lt('content_version', pageParam))
   },
-  getNextPageParam: (page) => page.length === pageSize ? page.at(-1)?.content_version : undefined,
+  getNextPageParam: (page) => (page.length === pageSize ? page.at(-1)?.content_version : undefined),
   retry: (count, error) => !isMissingFeature(error) && count < 2,
 })
 const versions = computed(() => query.data.value?.pages.flat() ?? [])
 const selectedVersion = ref<number | null>(null)
 const selected = computed(() => versions.value.find((version) => version.content_version === selectedVersion.value))
-const canRestoreSelected = computed(() =>
-  props.canRestore && selected.value &&
-  JSON.stringify(selected.value.description) !== JSON.stringify(props.task.description),
+const canRestoreSelected = computed(
+  () =>
+    props.canRestore &&
+    selected.value &&
+    JSON.stringify(selected.value.description) !== JSON.stringify(props.task.description),
 )
 
 async function restore() {
   const version = selected.value
   if (!version || !canRestoreSelected.value || props.saving) return
   const expectedVersion = props.task.content_version
-  if (!await confirm({
-    title: t('Restore this description?'),
-    description: t('Restoring saves a new version of the task description.'),
-    confirmLabel: t('Restore'),
-  })) return
+  if (
+    !(await confirm({
+      title: t('Restore this description?'),
+      description: t('Restoring saves a new version of the task description.'),
+      confirmLabel: t('Restore'),
+    }))
+  )
+    return
   emit('restore', { description: version.description, description_text: version.description_text, expectedVersion })
 }
 </script>
@@ -77,7 +82,12 @@ async function restore() {
       <p v-if="query.isFetchNextPageError.value" class="my-2 text-xs text-destructive" role="alert">
         {{ toMessage(query.error.value) }}
       </p>
-      <UiButton v-if="query.hasNextPage.value" size="sm" :loading="query.isFetching.value" @click="query.fetchNextPage()">
+      <UiButton
+        v-if="query.hasNextPage.value"
+        size="sm"
+        :loading="query.isFetching.value"
+        @click="query.fetchNextPage()"
+      >
         {{ t('Show more versions') }}
       </UiButton>
       <div v-if="selected" class="mt-3 grid gap-3 border-t pt-3 sm:grid-cols-2">
@@ -106,7 +116,9 @@ async function restore() {
       </div>
     </template>
     <template #footer>
-      <UiButton v-if="canRestoreSelected" :loading="saving" variant="primary" @click="restore">{{ t('Restore') }}</UiButton>
+      <UiButton v-if="canRestoreSelected" :loading="saving" variant="primary" @click="restore">{{
+        t('Restore')
+      }}</UiButton>
       <UiButton variant="ghost" @click="open = false">{{ t('Close') }}</UiButton>
     </template>
   </UiDialog>

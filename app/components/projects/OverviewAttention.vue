@@ -15,7 +15,12 @@ const lists = computed(() => {
   const { overdue, upcoming } = attention(board.value.tasks)
   return [
     { id: 'overdue', title: t('Overdue'), tasks: overdue, tone: 'text-destructive' },
-    { id: 'upcoming', title: t('Due within {days} days', { days: UPCOMING_DAYS }), tasks: upcoming, tone: 'text-subtle' },
+    {
+      id: 'upcoming',
+      title: t('Due within {days} days', { days: UPCOMING_DAYS }),
+      tasks: upcoming,
+      tone: 'text-subtle',
+    },
   ].filter((l) => l.tasks.length)
 })
 </script>
@@ -23,7 +28,9 @@ const lists = computed(() => {
 <template>
   <section class="rounded-xl bg-surface p-3 shadow-card sm:p-4" aria-labelledby="deadlines-heading">
     <h2 id="deadlines-heading" class="font-semibold">{{ t('Deadlines') }}</h2>
-    <p v-if="!lists.length" class="mt-2 text-xs text-muted">{{ t('Nothing overdue or due within {count} days.', { count: UPCOMING_DAYS }) }}</p>
+    <p v-if="!lists.length" class="mt-2 text-xs text-muted">
+      {{ t('Nothing overdue or due within {count} days.', { count: UPCOMING_DAYS }) }}
+    </p>
     <div v-for="list in lists" :key="list.id" class="mt-2">
       <h3 class="text-xs font-medium text-muted">
         {{ list.title }} <span class="tabular-nums">({{ list.tasks.length }})</span>
@@ -50,7 +57,11 @@ const lists = computed(() => {
     <h2 id="pending-approvals-heading" class="font-semibold">{{ t('Pending approvals') }}</h2>
     <ul class="mt-1 flex flex-col divide-y">
       <li v-for="{ task_id, tasks } in approvals.data.value" :key="task_id" class="py-1 text-xs">
-        <NuxtLink v-if="tasks" :to="{ query: { ...route.query, task: task_id } }" class="block truncate hover:underline">
+        <NuxtLink
+          v-if="tasks"
+          :to="{ query: { ...route.query, task: task_id } }"
+          class="block truncate hover:underline"
+        >
           <span class="text-subtle tabular-nums">{{ taskKey(board.project.key, tasks.number) }}</span>
           {{ tasks.title }}
         </NuxtLink>

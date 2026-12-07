@@ -1,5 +1,7 @@
 # System
 
+Portfolio diagrams use the actual Nuxt, Nitro, Supabase and Vercel topology. See the [diagram exports and editable sources](../../../projects/stack-board/README.md) and [Graphify snapshot notes](Graphify%20Snapshot.md).
+
 The browser talks to Supabase directly for almost everything; the database decides what each person may see.
 A few server routes handle jobs that need a secret.
 

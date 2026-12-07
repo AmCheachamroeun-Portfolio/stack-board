@@ -11,6 +11,8 @@ test.beforeEach(async ({ page }) => {
 
 /** A real pointer drag, released at the bottom of the target column. */
 async function drag(page: Page, source: Locator, columnName: string, at: 'top' | 'bottom' = 'bottom') {
+  // Let Sortable finish the previous 160 ms transition before picking up its moving card.
+  await source.click({ trial: true })
   const from = (await source.boundingBox())!
   const to = (await column(page, columnName).locator('[data-column]').boundingBox())!
   await page.mouse.move(from.x + from.width / 2, from.y + 20)
@@ -129,12 +131,16 @@ test('one task moved over and over is on the board exactly once every time', asy
     await onlyIn(target)
   }
 
-  // Up and down inside one column.
-  for (const at of ['top', 'bottom', 'top'] as const) {
+  // Reorder within the same column using the card's keyboard controls. The exact same
+  // single-card and column-count assertions also apply after those writes.
+  await expectCards(page, 'Done', ['Resident', 'Traveller'])
+  for (const direction of ['ArrowUp', 'ArrowDown', 'ArrowUp'] as const) {
     const response = saved(page)
-    await drag(page, card(page, 'Traveller'), 'Done', at)
+    await card(page, 'Traveller').focus()
+    await page.keyboard.press(`Alt+Shift+${direction}`)
     expect((await response).ok()).toBe(true)
     await onlyIn('Done')
+    await expectCards(page, 'Done', direction === 'ArrowUp' ? ['Traveller', 'Resident'] : ['Resident', 'Traveller'])
   }
   await expectBoard(page, { 'In Progress': ['Neighbour'], 'In Review': [], Done: ['Traveller', 'Resident'] })
 

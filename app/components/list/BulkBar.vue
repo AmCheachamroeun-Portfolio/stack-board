@@ -138,8 +138,12 @@ const select = 'h-7 rounded-md border border-border-strong bg-surface px-2 text-
     :aria-label="t('Bulk actions')"
     :aria-busy="busy"
   >
-    <span class="text-xs font-semibold tabular-nums" role="status">{{ t('{count} selected', { count: ids.length }) }}</span>
-    <span v-if="tooMany" class="text-xs text-warning">{{ t('Select {count} or fewer to change them.', { count: LIMIT }) }}</span>
+    <span class="text-xs font-semibold tabular-nums" role="status">{{
+      t('{count} selected', { count: ids.length })
+    }}</span>
+    <span v-if="tooMany" class="text-xs text-warning">{{
+      t('Select {count} or fewer to change them.', { count: LIMIT })
+    }}</span>
     <select
       :class="select"
       :disabled="locked"

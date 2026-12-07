@@ -43,11 +43,17 @@ const isBuilt = (url) =>
 
 async function fromCacheFirst(request) {
   const cache = await caches.open(ASSETS).catch(() => null)
-  const hit = cache && await cache.match(request).catch(() => undefined)
+  const hit = cache && (await cache.match(request).catch(() => undefined))
   if (hit) return hit
   const response = await fetch(request, { credentials: 'omit' })
   const cacheControl = response.headers.get('Cache-Control') ?? ''
-  if (cache && response.ok && !response.redirected && response.type === 'basic' && !/\b(?:private|no-store)\b/i.test(cacheControl)) {
+  if (
+    cache &&
+    response.ok &&
+    !response.redirected &&
+    response.type === 'basic' &&
+    !/\b(?:private|no-store)\b/i.test(cacheControl)
+  ) {
     try {
       await cache.put(request, response.clone())
       const keys = await cache.keys()

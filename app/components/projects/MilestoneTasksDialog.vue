@@ -63,7 +63,12 @@ async function save() {
     @update:open="emit('close')"
   >
     <div class="flex flex-col gap-2">
-      <UiInput v-model="text" type="search" :placeholder="t('Find a task by title or key')" :aria-label="t('Find a task')" />
+      <UiInput
+        v-model="text"
+        type="search"
+        :placeholder="t('Find a task by title or key')"
+        :aria-label="t('Find a task')"
+      />
       <ul class="max-h-[45vh] overflow-y-auto">
         <li v-for="task in matches.slice(0, SHOWN)" :key="task.id" class="border-b last:border-b-0">
           <label class="flex min-h-9 cursor-pointer items-center gap-2 px-1 text-xs">
@@ -76,9 +81,9 @@ async function save() {
             <span class="min-w-0 flex-1 truncate" :class="task.completed_at && 'text-muted line-through'">{{
               task.title
             }}</span>
-            <span v-if="elsewhere(task.milestone_id)" class="max-w-32 shrink-0 truncate text-subtle"
-              >{{ t('in {milestone}', { milestone: elsewhere(task.milestone_id) ?? '' }) }}</span
-            >
+            <span v-if="elsewhere(task.milestone_id)" class="max-w-32 shrink-0 truncate text-subtle">{{
+              t('in {milestone}', { milestone: elsewhere(task.milestone_id) ?? '' })
+            }}</span>
           </label>
         </li>
       </ul>
@@ -88,13 +93,13 @@ async function save() {
       </p>
     </div>
     <template #footer>
-      <span class="mr-auto self-center text-xs text-subtle" role="status"
-        >{{ t('{add} to add, {remove} to remove', { add: changes.add.length, remove: changes.remove.length }) }}</span
-      >
+      <span class="mr-auto self-center text-xs text-subtle" role="status">{{
+        t('{add} to add, {remove} to remove', { add: changes.add.length, remove: changes.remove.length })
+      }}</span>
       <UiButton variant="ghost" @click="emit('close')">{{ t('Cancel') }}</UiButton>
-      <UiButton variant="primary" :disabled="!changes.total" :loading="actions.assign.isPending.value" @click="save"
-        >{{ t('Save') }}</UiButton
-      >
+      <UiButton variant="primary" :disabled="!changes.total" :loading="actions.assign.isPending.value" @click="save">{{
+        t('Save')
+      }}</UiButton>
     </template>
   </UiDialog>
 </template>

@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { ArrowDown, ArrowUp } from '@lucide/vue'
-import { defaultDashboard, moveWidget, WIDGETS, type DashboardColumn, type WidgetPlacement } from '#shared/utils/dashboard'
+import {
+  defaultDashboard,
+  moveWidget,
+  WIDGETS,
+  type DashboardColumn,
+  type WidgetPlacement,
+} from '#shared/utils/dashboard'
 import { t } from '#shared/utils/i18n'
 
 /** Which widgets appear on the home page, in which column and in what order. Saved to the account. */

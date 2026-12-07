@@ -33,7 +33,10 @@ function ask() {
   requestError.value = ''
   // Asking again starts from the same people.
   const before = current.value?.approvers.map((a) => a.user_id) ?? []
-  request.value = { approvers: candidates.value.filter((m) => before.includes(m.user_id)).map((m) => m.user_id), note: '' }
+  request.value = {
+    approvers: candidates.value.filter((m) => before.includes(m.user_id)).map((m) => m.user_id),
+    note: '',
+  }
 }
 function toggle(id: string, on: boolean) {
   if (!request.value) return
@@ -125,7 +128,9 @@ const moment = (value: string) => formatDateTime(value, dateStyle.value, timeFor
               aria-hidden="true"
             />
             <span>{{ name(a.user_id) }}</span>
-            <span class="text-subtle">{{ a.decision === 'pending' ? t('not answered') : t(APPROVAL_STATUS[a.decision]) }}</span>
+            <span class="text-subtle">{{
+              a.decision === 'pending' ? t('not answered') : t(APPROVAL_STATUS[a.decision])
+            }}</span>
           </span>
           <p v-if="a.comment" class="ml-5 break-words whitespace-pre-wrap text-muted">{{ a.comment }}</p>
         </li>
@@ -141,10 +146,18 @@ const moment = (value: string) => formatDateTime(value, dateStyle.value, timeFor
         />
         <p v-if="decisionError" class="text-destructive" role="alert">{{ decisionError }}</p>
         <div class="flex justify-end gap-2">
-          <UiButton variant="secondary" size="sm" :disabled="actions.decide.isPending.value" @click="decide(current, false)"
+          <UiButton
+            variant="secondary"
+            size="sm"
+            :disabled="actions.decide.isPending.value"
+            @click="decide(current, false)"
             ><X />{{ t('Reject') }}</UiButton
           >
-          <UiButton variant="primary" size="sm" :disabled="actions.decide.isPending.value" @click="decide(current, true)"
+          <UiButton
+            variant="primary"
+            size="sm"
+            :disabled="actions.decide.isPending.value"
+            @click="decide(current, true)"
             ><Check />{{ t('Approve') }}</UiButton
           >
         </div>

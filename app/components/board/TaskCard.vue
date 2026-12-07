@@ -89,7 +89,7 @@ function onKey(event: KeyboardEvent) {
             :style="{ width: `${(progress.done / progress.total) * 100}%` }"
         /></span>
         <span class="tabular-nums"
-          >{{ progress.done }}/{{ progress.total }}<span class="sr-only"> {{ t('subtasks done') }}</span></span
+          >{{ progress.done }}/{{ progress.total }}<span class="sr-only">{{ ' ' + t('subtasks done') }}</span></span
         >
       </div>
       <div class="mt-2 flex min-h-5 items-center gap-2.5 text-[0.6875rem] text-muted">

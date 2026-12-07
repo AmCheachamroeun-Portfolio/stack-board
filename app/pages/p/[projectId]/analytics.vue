@@ -12,17 +12,9 @@ import { queryKeys } from '~/features/queryKeys'
 
 const { projectId, board } = useProjectContext()
 const db = useDb()
-// Keyed under the board so realtime invalidation refreshes figures too.
-const stamp = computed(() =>
-  board.value.tasks.reduce(
-    (latest, t) => (t.updated_at > latest ? t.updated_at : latest),
-    String(board.value.tasks.length),
-  ),
-)
 const query = useQuery({
-  queryKey: queryKeys.analytics.of(projectId, stamp),
+  queryKey: queryKeys.analytics.of(projectId),
   queryFn: async () => (await unwrap(db.rpc('get_analytics', { p_project: projectId.value }))) as unknown as Analytics,
-  placeholderData: (previous) => previous,
 })
 const data = computed(() => query.data.value)
 
@@ -33,12 +25,17 @@ const sprintChoices = computed(() =>
 )
 const sprintChart = ref<'down' | 'up'>('down')
 const velocityUnit = ref<'points' | 'tasks'>('points')
-const velocity = computed(() => sprintChoices.value
-  .filter((sprint) => sprint.status === 'completed' &&
-    (velocityUnit.value === 'points' ? sprint.completed_points !== null : sprint.completed_count !== null))
-  .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
-  .slice(0, 12)
-  .reverse())
+const velocity = computed(() =>
+  sprintChoices.value
+    .filter(
+      (sprint) =>
+        sprint.status === 'completed' &&
+        (velocityUnit.value === 'points' ? sprint.completed_points !== null : sprint.completed_count !== null),
+    )
+    .sort((a, b) => (b.completed_at ?? '').localeCompare(a.completed_at ?? ''))
+    .slice(0, 12)
+    .reverse(),
+)
 const byType = computed(() => {
   const counts = new Map<TaskType, number>()
   for (const task of board.value.tasks) counts.set(task.type, (counts.get(task.type) ?? 0) + 1)
@@ -53,8 +50,8 @@ const sprint = computed(
 )
 const history = useQuery({
   queryKey: queryKeys.burndown.of(
+    projectId,
     computed(() => sprint.value?.id),
-    stamp,
   ),
   queryFn: async () =>
     (await unwrap(db.rpc('get_burndown', { p_sprint: sprint.value!.id }))) as unknown as BurndownPoint[],
@@ -129,9 +126,9 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
         <section :class="card">
           <div class="mb-3 flex items-center gap-2">
             <h2 class="font-semibold">{{ t('Open work per person') }}</h2>
-            <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline"
-              >{{ t('Plan capacity') }}</NuxtLink
-            >
+            <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline">{{
+              t('Plan capacity')
+            }}</NuxtLink>
           </div>
           <BarList v-if="workload.length" :label="t('Open tasks per assignee')" :rows="workload" />
           <p v-else class="text-xs text-subtle">{{ t('No open task has an assignee.') }}</p>
@@ -152,7 +149,7 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       <section :class="card">
         <h2 class="mb-3 font-semibold">{{ t('By task type') }}</h2>
         <BarList :label="t('Tasks by type')" :rows="byType">
-          <template #icon="{ row }"><TypeIcon :type="row.id" /></template>
+          <template #icon="{ row }"><TypeIcon :type="row.id as TaskType" /></template>
         </BarList>
       </section>
       <ProjectTime :class="card" />
@@ -167,13 +164,19 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
         <LazyLineChart
           v-if="velocity.length"
           :unit="t('Sprint')"
-          :summary="velocityUnit === 'points' ? t('Story points completed per sprint') : t('Tasks completed per sprint')"
+          :summary="
+            velocityUnit === 'points' ? t('Story points completed per sprint') : t('Tasks completed per sprint')
+          "
           :labels="velocity.map((item) => item.name)"
-          :series="[{
-            name: velocityUnit === 'points' ? t('Points done') : t('Tasks done'),
-            token: 'viz-1',
-            values: velocity.map((item) => velocityUnit === 'points' ? item.completed_points : item.completed_count),
-          }]"
+          :series="[
+            {
+              name: velocityUnit === 'points' ? t('Points done') : t('Tasks done'),
+              token: 'viz-1',
+              values: velocity.map((item) =>
+                velocityUnit === 'points' ? item.completed_points : item.completed_count,
+              ),
+            },
+          ]"
         />
         <p v-else class="text-xs text-subtle">{{ t('No completed sprint totals are available.') }}</p>
       </section>
@@ -206,7 +209,11 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           "
           :labels="burndown.labels"
           :series="[
-            { name: burndown.unit === 'points' ? t('Remaining points') : t('Remaining tasks'), token: 'viz-1', values: burndown.remaining },
+            {
+              name: burndown.unit === 'points' ? t('Remaining points') : t('Remaining tasks'),
+              token: 'viz-1',
+              values: burndown.remaining,
+            },
             { name: t('Even pace'), token: 'viz-ref', dashed: true, values: burndown.ideal },
           ]"
         />
@@ -216,8 +223,16 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           :summary="t('Completed work and scope in {name}', { name: sprint.name })"
           :labels="burndown.labels"
           :series="[
-            { name: burndown.unit === 'points' ? t('Points done') : t('Tasks done'), token: 'viz-1', values: burndown.completed },
-            { name: burndown.unit === 'points' ? t('Points in scope') : t('Tasks in scope'), token: 'viz-ref', values: burndown.scope },
+            {
+              name: burndown.unit === 'points' ? t('Points done') : t('Tasks done'),
+              token: 'viz-1',
+              values: burndown.completed,
+            },
+            {
+              name: burndown.unit === 'points' ? t('Points in scope') : t('Tasks in scope'),
+              token: 'viz-ref',
+              values: burndown.scope,
+            },
           ]"
         />
         <ErrorState v-else-if="history.error.value" :error="history.error.value" @retry="history.refetch()" />

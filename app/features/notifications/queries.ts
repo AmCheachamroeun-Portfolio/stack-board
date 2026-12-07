@@ -7,7 +7,8 @@ import { queryKeys } from '~/features/queryKeys'
 import { channelClosed, closeChannel } from '~/utils/realtime'
 
 const PAGE = 30
-export type InboxFilter = 'all' | 'unread' | 'read' | 'mentions' | 'assigned' | 'comments' | 'deadlines' | 'approvals' | 'updates'
+export type InboxFilter =
+  'all' | 'unread' | 'read' | 'mentions' | 'assigned' | 'comments' | 'deadlines' | 'approvals' | 'updates'
 
 const categoryTypes: Partial<Record<InboxFilter, NotificationType[]>> = {
   mentions: ['task_mentioned'],
@@ -103,16 +104,21 @@ export function useNotificationStream() {
         if (!id || mine !== attempt) return
         await channelClosed(`inbox:${id}`)
         if (mine !== attempt) return
-        const refresh = useDebounceFn(() => {
-          if (mine !== attempt || id !== userId.value) return
-          for (const queryKey of [
-            queryKeys.notifications.all,
-            queryKeys.unread.all,
-            queryKeys.myInvitations.all,
-            queryKeys.approvals.mineAll,
-            queryKeys.reminders.all,
-          ]) void client.invalidateQueries({ queryKey })
-        }, 300, { maxWait: 1500 })
+        const refresh = useDebounceFn(
+          () => {
+            if (mine !== attempt || id !== userId.value) return
+            for (const queryKey of [
+              queryKeys.notifications.all,
+              queryKeys.unread.all,
+              queryKeys.myInvitations.all,
+              queryKeys.approvals.mineAll,
+              queryKeys.reminders.all,
+            ])
+              void client.invalidateQueries({ queryKey })
+          },
+          300,
+          { maxWait: 1500 },
+        )
         let dropped = false
         channel = db.channel(`inbox:${id}`)
         for (const event of ['INSERT', 'UPDATE'] as const) {

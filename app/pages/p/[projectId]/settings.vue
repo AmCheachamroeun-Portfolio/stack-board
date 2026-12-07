@@ -129,8 +129,10 @@ async function destroy() {
 }
 const startCopy = () => {
   copyError.value = ''
-  copy.value = { name: t('{name} copy', { name: project.value.name }),
-    key: suggestProjectKey(`${project.value.name} copy`) }
+  copy.value = {
+    name: t('{name} copy', { name: project.value.name }),
+    key: suggestProjectKey(`${project.value.name} copy`),
+  }
 }
 const card = 'rounded-xl bg-surface p-4 shadow-card'
 </script>
@@ -156,8 +158,13 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           >
         </UiField>
         <div v-if="!locked" class="flex justify-end gap-2">
-          <UiButton variant="ghost" :disabled="!dirty" @click="form = fromProject()">{{ t('Reset') }}</UiButton
-          ><UiButton type="submit" variant="primary" :disabled="!dirty" :loading="actions.update.isPending.value"
+          <UiButton variant="ghost" :disabled="!dirty" @click="form = fromProject()">{{
+            t('Reset')
+          }}</UiButton><UiButton
+            type="submit"
+            variant="primary"
+            :disabled="!dirty"
+            :loading="actions.update.isPending.value"
             >{{ t('Save changes') }}</UiButton
           >
         </div>
@@ -170,7 +177,9 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
         <p class="mt-0.5 text-xs text-muted">
           {{
             project.visibility === 'restricted'
-              ? t('Restricted: only workspace admins, the owner and the people switched on below can open this project.')
+              ? t(
+                  'Restricted: only workspace admins, the owner and the people switched on below can open this project.',
+                )
               : t('Everyone in the workspace can open this project. Viewers have read-only access.')
           }}
         </p>
@@ -277,9 +286,9 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           >
           <UiButton variant="destructive" @click="destroy"><Trash2 />{{ t('Delete') }}</UiButton>
         </template>
-        <span v-if="!board.can_edit && !board.can_manage" class="text-xs text-subtle"
-          >{{ t('None available with your access.') }}</span
-        >
+        <span v-if="!board.can_edit && !board.can_manage" class="text-xs text-subtle">{{
+          t('None available with your access.')
+        }}</span>
       </section>
     </div>
 
@@ -299,9 +308,9 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       </form>
       <template #footer
         ><UiButton variant="ghost" @click="copy = null">{{ t('Cancel') }}</UiButton
-        ><UiButton type="submit" form="copy-form" variant="primary" :loading="actions.duplicate.isPending.value"
-          >{{ t('Duplicate') }}</UiButton
-        ></template
+        ><UiButton type="submit" form="copy-form" variant="primary" :loading="actions.duplicate.isPending.value">{{
+          t('Duplicate')
+        }}</UiButton></template
       >
     </UiDialog>
     <SaveProjectTemplateDialog

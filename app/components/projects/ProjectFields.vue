@@ -12,7 +12,12 @@ defineProps<{ errors: Record<string, string>; lockKey?: boolean; hideSprints?: b
     <UiField v-slot="{ id, invalid }" :label="t('Name')" :error="errors.name"
       ><UiInput :id="id" v-model="form.name" maxlength="80" :aria-invalid="invalid"
     /></UiField>
-    <UiField v-slot="{ id, invalid }" :label="t('Key')" :error="errors.key" :hint="lockKey ? t('Fixed') : t('e.g. WEB-001')">
+    <UiField
+      v-slot="{ id, invalid }"
+      :label="t('Key')"
+      :error="errors.key"
+      :hint="lockKey ? t('Fixed') : t('e.g. WEB-001')"
+    >
       <UiInput
         :id="id"
         v-model="form.key"
@@ -61,7 +66,9 @@ defineProps<{ errors: Record<string, string>; lockKey?: boolean; hideSprints?: b
     <UiSwitch v-model="form.sprints" :label="t('Use sprints')" />
     <div>
       <p class="font-medium">{{ t('Use sprints') }}</p>
-      <p class="text-xs text-muted">{{ t('Adds backlog planning, sprints and burndown. Leave off for simple task tracking.') }}</p>
+      <p class="text-xs text-muted">
+        {{ t('Adds backlog planning, sprints and burndown. Leave off for simple task tracking.') }}
+      </p>
     </div>
   </div>
 </template>

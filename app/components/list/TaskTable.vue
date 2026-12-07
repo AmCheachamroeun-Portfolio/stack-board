@@ -226,7 +226,11 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                 type="button"
                 class="absolute top-1 right-0 bottom-1 w-1.5 cursor-col-resize touch-none rounded-full hover:bg-border-strong focus-visible:bg-ring"
                 :class="header.column.getIsResizing() && 'bg-ring'"
-                :aria-label="t('Resize {name} column. Use left and right arrow keys.', { name: String(header.column.columnDef.header) })"
+                :aria-label="
+                  t('Resize {name} column. Use left and right arrow keys.', {
+                    name: String(header.column.columnDef.header),
+                  })
+                "
                 @mousedown="header.getResizeHandler()($event)"
                 @touchstart="header.getResizeHandler()($event)"
                 @dblclick="header.column.resetSize()"
@@ -288,7 +292,9 @@ const quiet = 'h-7 w-full border-transparent bg-transparent text-xs hover:border
                   :disabled="!board.can_edit"
                   :aria-label="t('Type')"
                   @update:model-value="tasks.update.mutate({ id: row.id, patch: { type: $event as TaskType } })"
-                  ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">{{ t(item.label) }}</option></UiSelect
+                  ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">
+                    {{ t(item.label) }}
+                  </option></UiSelect
                 >
               </div>
               <div v-else-if="cell.column.id === 'assignees'" class="flex min-w-0 items-center gap-1.5">

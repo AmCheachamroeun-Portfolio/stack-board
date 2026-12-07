@@ -8,7 +8,8 @@ export function useImageUpload() {
   return async function upload(file: File, folder: `users/${string}` | `workspaces/${string}`) {
     if (!AVATAR_TYPES.includes(file.type))
       throw Object.assign(new Error(t('Choose a PNG, JPEG or WebP image.')), { code: 'P0001' })
-    if (file.size > MAX_AVATAR_BYTES) throw Object.assign(new Error(t('Images can be at most 2 MB.')), { code: 'P0001' })
+    if (file.size > MAX_AVATAR_BYTES)
+      throw Object.assign(new Error(t('Images can be at most 2 MB.')), { code: 'P0001' })
     const problem = await contentProblem(file)
     if (problem) throw Object.assign(new Error(problem), { code: 'P0001' })
     const path = `${folder}/${crypto.randomUUID()}-${safeFileName(file.name)}`

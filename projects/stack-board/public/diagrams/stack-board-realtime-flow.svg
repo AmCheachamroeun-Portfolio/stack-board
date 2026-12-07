@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="766" viewBox="0 0 1440 766" role="img" aria-labelledby="title description">
+<title id="title">Realtime task collaboration</title><desc id="description">A Kanban move is optimistic in the initiating tab and authoritative in PostgreSQL.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#7d948a"/></marker></defs>
+<rect width="1440" height="766" rx="30" fill="#f6f7f2"/>
+<g font-family="Inter, system-ui, sans-serif">
+<rect x="44" y="42" width="12" height="12" rx="4" fill="#3c7860"/>
+<text x="67" y="54" font-size="16" font-weight="700" fill="#405952">STACKBOARD / ENGINEERING</text>
+<text x="44" y="107" font-size="46" font-weight="720" fill="#152622">Realtime task collaboration</text>
+<text x="46" y="140" font-size="18" font-weight="400" fill="#405952">A Kanban move is optimistic in the initiating tab and authoritative in PostgreSQL.</text>
+<rect x="44" y="171" width="1352" height="184" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="203" font-size="17" font-weight="700" fill="#405952">INITIATING TAB AND DATABASE WRITE</text>
+<rect x="44" y="384" width="1352" height="193" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="416" font-size="17" font-weight="700" fill="#405952">COMMITTED CHANGES</text>
+<polyline points="370,269 401,269" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="704,269 735,269" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1038,269 1069,269" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1222,319 1222,423" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1069,475 1038,475" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="735,475 704,475" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="401,475 370,475" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1222,319 1379,319 1379,650 1350,650" fill="none" stroke="#7d948a" stroke-width="2.4" stroke-dasharray="8 6" marker-end="url(#arrow)"/>
+<rect x="68" y="217" width="302" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="89" y="251" font-size="23" font-weight="650" fill="#ffffff">1  Drag a task</text>
+<text x="89" y="280" font-size="16" font-weight="400" fill="#d0e6dd">Drop in a destination column</text>
+<text x="89" y="299" font-size="16" font-weight="400" fill="#d0e6dd">at a supported insertion point.</text>
+<rect x="401" y="217" width="303" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="422" y="251" font-size="23" font-weight="650" fill="#152622">2  Patch cached cards</text>
+<text x="422" y="280" font-size="16" font-weight="400" fill="#405952">Cancel competing reads.</text>
+<text x="422" y="299" font-size="16" font-weight="400" fill="#405952">Queue writes per board.</text>
+<rect x="735" y="217" width="303" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="756" y="251" font-size="23" font-weight="650" fill="#152622">3  Call move_task</text>
+<text x="756" y="280" font-size="16" font-weight="400" fill="#405952">PostgREST forwards the RPC</text>
+<text x="756" y="299" font-size="16" font-weight="400" fill="#405952">using the caller’s session.</text>
+<rect x="1069" y="217" width="303" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="1090" y="251" font-size="23" font-weight="650" fill="#ffffff">4  Commit move</text>
+<text x="1090" y="280" font-size="16" font-weight="400" fill="#d0e6dd">Check project edit permission.</text>
+<text x="1090" y="299" font-size="16" font-weight="400" fill="#d0e6dd">Write order and activity in SQL.</text>
+<rect x="1069" y="423" width="303" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="1090" y="457" font-size="23" font-weight="650" fill="#152622">5  Deliver change</text>
+<text x="1090" y="486" font-size="16" font-weight="400" fill="#405952">Supabase Postgres Changes</text>
+<text x="1090" y="505" font-size="16" font-weight="400" fill="#405952">plus client broadcast hints.</text>
+<rect x="735" y="423" width="303" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="756" y="457" font-size="23" font-weight="650" fill="#152622">6  Receive in other tabs</text>
+<text x="756" y="486" font-size="16" font-weight="400" fill="#405952">Authorized project channel</text>
+<text x="756" y="505" font-size="16" font-weight="400" fill="#405952">and RLS-visible task events.</text>
+<rect x="401" y="423" width="303" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="422" y="457" font-size="23" font-weight="650" fill="#152622">7  Reconcile</text>
+<text x="422" y="486" font-size="16" font-weight="400" fill="#405952">Patch a fresh card or queue</text>
+<text x="422" y="505" font-size="16" font-weight="400" fill="#405952">a targeted card read.</text>
+<rect x="68" y="423" width="302" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="89" y="457" font-size="23" font-weight="650" fill="#ffffff">8  Show saved state</text>
+<text x="89" y="486" font-size="16" font-weight="400" fill="#d0e6dd">Merge authoritative data or</text>
+<text x="89" y="505" font-size="16" font-weight="400" fill="#d0e6dd">fall back to a full board read.</text>
+<rect x="402" y="611" width="947" height="74" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="423" y="645" font-size="23" font-weight="650" fill="#152622">If the write fails</text>
+<text x="423" y="674" font-size="16" font-weight="400" fill="#405952">Undo the rejected optimistic change, preserve later pending edits, and refresh the affected data.</text>
+<path d="M44 705H1396" stroke="#dae4dc"/>
+<text x="46" y="735" font-size="16" font-weight="500" fill="#405952">Initiating tab also reconciles on settlement. Reconnected channels request a catch-up read.</text>
+</g></svg>

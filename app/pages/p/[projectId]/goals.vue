@@ -20,22 +20,42 @@ const { announceChange } = useProjectChannel()
 const statuses = { planned: 'Planned', active: 'Active', completed: 'Completed' } as const
 const status = ref('')
 const archived = ref(false)
-const selected = computed(() => typeof route.query.goal === 'string' ? route.query.goal : undefined)
+const selected = computed(() => (typeof route.query.goal === 'string' ? route.query.goal : undefined))
 const page = ref(0)
 const size = 25
-watch([status, archived, selected], () => { page.value = 0 }, { flush: 'sync' })
-const goals = useProjectGoals(projectId, computed(() => ({
-  status: selected.value ? '' : status.value,
-  archived: !selected.value && archived.value,
-  goal: selected.value, offset: page.value * size, limit: size + 1,
-})))
+watch(
+  [status, archived, selected],
+  () => {
+    page.value = 0
+  },
+  { flush: 'sync' },
+)
+const goals = useProjectGoals(
+  projectId,
+  computed(() => ({
+    status: selected.value ? '' : status.value,
+    archived: !selected.value && archived.value,
+    goal: selected.value,
+    offset: page.value * size,
+    limit: size + 1,
+  })),
+)
 const items = computed(() => goals.data.value?.slice(0, size) ?? [])
 const milestones = computed(() => board.value.milestones?.filter((item) => !item.archived_at) ?? [])
 const people = computed(() => new Map(board.value.members.map((person) => [person.user_id, person.full_name])))
 type Draft = {
-  id: string | null; version: number | null; title: string; description: string; owner: string
-  start: string; target: string; status: ProjectGoal['status']; mode: ProjectGoal['progress_mode']
-  manual: number | string; tasks: string[]; milestones: string[]
+  id: string | null
+  version: number | null
+  title: string
+  description: string
+  owner: string
+  start: string
+  target: string
+  status: ProjectGoal['status']
+  mode: ProjectGoal['progress_mode']
+  manual: number | string
+  tasks: string[]
+  milestones: string[]
 }
 const draft = ref<Draft | null>(null)
 const findTask = ref('')
@@ -45,12 +65,19 @@ const error = ref('')
 const available = computed(() => {
   const term = findTask.value.trim().toLowerCase()
   if (!term || !draft.value) return []
-  return board.value.tasks.filter((task) => !draft.value!.tasks.includes(task.id) &&
-    `${taskKey(board.value.project.key, task.number)} ${task.title}`.toLowerCase().includes(term)).slice(0, 25)
+  return board.value.tasks
+    .filter(
+      (task) =>
+        !draft.value!.tasks.includes(task.id) &&
+        `${taskKey(board.value.project.key, task.number)} ${task.title}`.toLowerCase().includes(term),
+    )
+    .slice(0, 25)
 })
 const taskMap = computed(() => new Map(board.value.tasks.map((item) => [item.id, item])))
 const milestoneMap = computed(() => new Map(milestones.value.map((item) => [item.id, item.name])))
-watch(findTask, () => { taskId.value = '' })
+watch(findTask, () => {
+  taskId.value = ''
+})
 function edit(goal?: ProjectGoal) {
   if (!board.value.can_edit) return
   findTask.value = ''
@@ -58,11 +85,18 @@ function edit(goal?: ProjectGoal) {
   milestoneId.value = ''
   error.value = ''
   draft.value = {
-    id: goal?.id ?? null, version: goal?.version ?? null, title: goal?.title ?? '',
-    description: goal?.description ?? '', owner: goal?.owner_id ?? '',
-    start: goal?.start_date ?? '', target: goal?.target_date ?? '', status: goal?.status ?? 'planned',
-    mode: goal?.progress_mode ?? 'manual', manual: goal?.manual_progress ?? 0,
-    tasks: goal?.tasks.map((item) => item.id) ?? [], milestones: goal?.milestones.map((item) => item.id) ?? [],
+    id: goal?.id ?? null,
+    version: goal?.version ?? null,
+    title: goal?.title ?? '',
+    description: goal?.description ?? '',
+    owner: goal?.owner_id ?? '',
+    start: goal?.start_date ?? '',
+    target: goal?.target_date ?? '',
+    status: goal?.status ?? 'planned',
+    mode: goal?.progress_mode ?? 'manual',
+    manual: goal?.manual_progress ?? 0,
+    tasks: goal?.tasks.map((item) => item.id) ?? [],
+    milestones: goal?.milestones.map((item) => item.id) ?? [],
   }
 }
 function refresh(project: string) {
@@ -82,9 +116,14 @@ const save = useMutation({
   },
 })
 const archive = useMutation({
-  mutationFn: (value: { goal: ProjectGoal; project: string }) => check(db.rpc('set_project_goal_archived', {
-    p_goal: value.goal.id, p_version: value.goal.version, p_archived: !value.goal.archived_at,
-  })),
+  mutationFn: (value: { goal: ProjectGoal; project: string }) =>
+    check(
+      db.rpc('set_project_goal_archived', {
+        p_goal: value.goal.id,
+        p_version: value.goal.version,
+        p_archived: !value.goal.archived_at,
+      }),
+    ),
   onSuccess: (_data, value) => refresh(value.project),
 })
 async function submit() {
@@ -97,19 +136,34 @@ async function submit() {
   }
   try {
     await save.mutateAsync({
-      p_project: projectId.value, p_id: current.id, p_version: current.version, p_title: current.title,
-      p_description: current.description, p_owner: current.owner || null, p_start: current.start || null,
-      p_target: current.target || null, p_status: current.status, p_mode: current.mode, p_progress: Number(current.manual),
-      p_tasks: current.tasks, p_milestones: current.milestones,
+      p_project: projectId.value,
+      p_id: current.id,
+      p_version: current.version,
+      p_title: current.title,
+      p_description: current.description,
+      p_owner: current.owner || null,
+      p_start: current.start || null,
+      p_target: current.target || null,
+      p_status: current.status,
+      p_mode: current.mode,
+      p_progress: Number(current.manual),
+      p_tasks: current.tasks,
+      p_milestones: current.milestones,
     })
   } catch (cause) {
     error.value = toMessage(cause)
   }
 }
 async function setArchive(goal: ProjectGoal) {
-  if (!goal.archived_at && !await confirm({
-    title: t('Archive this goal?'), description: t('You can restore it from archived goals.'), confirmLabel: t('Archive'),
-  })) return
+  if (
+    !goal.archived_at &&
+    !(await confirm({
+      title: t('Archive this goal?'),
+      description: t('You can restore it from archived goals.'),
+      confirmLabel: t('Archive'),
+    }))
+  )
+    return
   if (board.value.can_edit && !archive.isPending.value) archive.mutate({ goal, project: projectId.value })
 }
 function addTask() {
@@ -121,8 +175,12 @@ function addTask() {
 }
 function addMilestone() {
   const current = draft.value
-  if (current && current.milestones.length < 30 && milestoneMap.value.has(milestoneId.value) &&
-    !current.milestones.includes(milestoneId.value)) {
+  if (
+    current &&
+    current.milestones.length < 30 &&
+    milestoneMap.value.has(milestoneId.value) &&
+    !current.milestones.includes(milestoneId.value)
+  ) {
     current.milestones.push(milestoneId.value)
     milestoneId.value = ''
   }
@@ -157,26 +215,47 @@ function addMilestone() {
             <h2 class="min-w-0 break-words font-semibold">{{ goal.title }}</h2>
             <span class="text-xs text-muted">{{ t(statuses[goal.status]) }}</span>
           </div>
-          <p v-if="goal.description" class="whitespace-pre-wrap break-words text-sm text-muted">{{ goal.description }}</p>
-          <p v-if="goal.owner_id || goal.start_date || goal.target_date" class="flex flex-wrap gap-2 text-xs text-subtle">
-            <span v-if="goal.owner_id">{{ people.get(goal.owner_id) || t('Owner unavailable') }}</span>
-            <span v-if="goal.start_date">{{ t('Starts {date}', { date: formatDate(goal.start_date, dateStyle) }) }}</span>
-            <span v-if="goal.target_date">{{ t('Due {date}', { date: formatDate(goal.target_date, dateStyle) }) }}</span>
+          <p v-if="goal.description" class="whitespace-pre-wrap break-words text-sm text-muted">
+            {{ goal.description }}
           </p>
-          <p v-if="goal.progress !== null" class="text-xs text-muted">{{ t('{count}% complete', { count: goal.progress }) }}</p>
-          <ProgressBar v-if="goal.progress !== null" :value="goal.progress" :label="t('{name} progress', { name: goal.title })" />
+          <p
+            v-if="goal.owner_id || goal.start_date || goal.target_date"
+            class="flex flex-wrap gap-2 text-xs text-subtle"
+          >
+            <span v-if="goal.owner_id">{{ people.get(goal.owner_id) || t('Owner unavailable') }}</span>
+            <span v-if="goal.start_date">{{
+              t('Starts {date}', { date: formatDate(goal.start_date, dateStyle) })
+            }}</span>
+            <span v-if="goal.target_date">{{
+              t('Due {date}', { date: formatDate(goal.target_date, dateStyle) })
+            }}</span>
+          </p>
+          <p v-if="goal.progress !== null" class="text-xs text-muted">
+            {{ t('{count}% complete', { count: goal.progress }) }}
+          </p>
+          <ProgressBar
+            v-if="goal.progress !== null"
+            :value="goal.progress"
+            :label="t('{name} progress', { name: goal.title })"
+          />
           <p v-else class="text-xs text-muted">{{ t('No linked tasks') }}</p>
           <details v-if="goal.tasks.length || goal.milestones.length" class="text-xs">
             <summary class="cursor-pointer">{{ t('Linked work') }}</summary>
             <ul class="space-y-1 px-2 pt-1">
               <li v-for="task in goal.tasks" :key="task.id">
-                <NuxtLink class="break-words text-primary hover:underline" :to="{ query: { ...route.query, task: task.id } }">
+                <NuxtLink
+                  class="break-words text-primary hover:underline"
+                  :to="{ query: { ...route.query, task: task.id } }"
+                >
                   {{ taskKey(board.project.key, task.number) }} {{ task.title }}
                 </NuxtLink>
               </li>
               <li v-for="milestone in goal.milestones" :key="milestone.id">
-                <NuxtLink :to="{ path: `/p/${projectId}/milestones`, query: { m: milestone.id } }"
-                  class="break-words text-primary hover:underline">{{ milestone.name }}</NuxtLink>
+                <NuxtLink
+                  :to="{ path: `/p/${projectId}/milestones`, query: { m: milestone.id } }"
+                  class="break-words text-primary hover:underline"
+                  >{{ milestone.name }}</NuxtLink
+                >
               </li>
             </ul>
           </details>
@@ -190,14 +269,29 @@ function addMilestone() {
       </ul>
       <div v-if="page || (goals.data.value?.length ?? 0) > size" class="flex gap-2">
         <UiButton size="sm" :disabled="!page" @click="page--">{{ t('Previous page') }}</UiButton>
-        <UiButton size="sm" :disabled="(goals.data.value?.length ?? 0) <= size" @click="page++">{{ t('Next page') }}</UiButton>
+        <UiButton size="sm" :disabled="(goals.data.value?.length ?? 0) <= size" @click="page++">{{
+          t('Next page')
+        }}</UiButton>
       </div>
     </section>
-    <UiDialog v-if="draft" :open="true" :title="draft.id ? t('Edit goal') : t('New goal')" wide
-      @update:open="(value) => { if (!value && !save.isPending.value) draft = null }">
+    <UiDialog
+      v-if="draft"
+      :open="true"
+      :title="draft.id ? t('Edit goal') : t('New goal')"
+      wide
+      @update:open="
+        (value) => {
+          if (!value && !save.isPending.value) draft = null
+        }
+      "
+    >
       <form id="project-goal-form" class="space-y-3" @submit.prevent="submit">
-        <UiField v-slot="{ id }" :label="t('Title')"><UiInput :id="id" v-model="draft.title" required maxlength="160" /></UiField>
-        <UiField v-slot="{ id }" :label="t('Description')"><UiTextarea :id="id" v-model="draft.description" maxlength="3000" /></UiField>
+        <UiField v-slot="{ id }" :label="t('Title')"
+          ><UiInput :id="id" v-model="draft.title" required maxlength="160"
+        /></UiField>
+        <UiField v-slot="{ id }" :label="t('Description')"
+          ><UiTextarea :id="id" v-model="draft.description" maxlength="3000"
+        /></UiField>
         <div class="grid gap-2 sm:grid-cols-2">
           <UiField v-slot="{ id }" :label="t('Owner')">
             <UiSelect :id="id" v-model="draft.owner" class="w-full">
@@ -210,8 +304,12 @@ function addMilestone() {
               <option v-for="(label, value) in statuses" :key="value" :value="value">{{ t(label) }}</option>
             </UiSelect>
           </UiField>
-          <UiField v-slot="{ id }" :label="t('Start date')"><UiInput :id="id" v-model="draft.start" type="date" /></UiField>
-          <UiField v-slot="{ id }" :label="t('Target date')"><UiInput :id="id" v-model="draft.target" type="date" /></UiField>
+          <UiField v-slot="{ id }" :label="t('Start date')"
+            ><UiInput :id="id" v-model="draft.start" type="date"
+          /></UiField>
+          <UiField v-slot="{ id }" :label="t('Target date')"
+            ><UiInput :id="id" v-model="draft.target" type="date"
+          /></UiField>
           <UiField v-slot="{ id }" :label="t('Progress method')">
             <UiSelect :id="id" v-model="draft.mode" class="w-full">
               <option value="manual">{{ t('Manual') }}</option>
@@ -230,32 +328,55 @@ function addMilestone() {
             <option value="">{{ t('Choose a task') }}</option>
             <option v-for="item in available" :key="item.id" :value="item.id">{{ item.title }}</option>
           </UiSelect>
-          <UiButton size="sm" :disabled="!taskId || draft.tasks.length >= 100" @click="addTask">{{ t('Link task') }}</UiButton>
+          <UiButton size="sm" :disabled="!taskId || draft.tasks.length >= 100" @click="addTask">{{
+            t('Link task')
+          }}</UiButton>
         </div>
         <ul v-if="draft.tasks.length" class="flex flex-wrap gap-1">
           <li v-for="item in draft.tasks" :key="item">
-            <UiButton size="sm" variant="ghost" :aria-label="t('Remove {name}', { name: taskMap.get(item)?.title ?? item })"
-              @click="draft.tasks = draft.tasks.filter((entry) => entry !== item)">{{ taskMap.get(item)?.title ?? item }} ×</UiButton>
+            <UiButton
+              size="sm"
+              variant="ghost"
+              :aria-label="t('Remove {name}', { name: taskMap.get(item)?.title ?? item })"
+              @click="draft.tasks = draft.tasks.filter((entry) => entry !== item)"
+              >{{ taskMap.get(item)?.title ?? item }} ×</UiButton
+            >
           </li>
         </ul>
         <div v-if="milestones.length" class="flex flex-wrap gap-2">
           <UiSelect v-model="milestoneId" class="min-w-32 flex-1" :aria-label="t('Link a milestone')">
             <option value="">{{ t('Link a milestone') }}</option>
-            <option v-for="item in milestones" :key="item.id" :value="item.id" :disabled="draft.milestones.includes(item.id)">{{ item.name }}</option>
+            <option
+              v-for="item in milestones"
+              :key="item.id"
+              :value="item.id"
+              :disabled="draft.milestones.includes(item.id)"
+            >
+              {{ item.name }}
+            </option>
           </UiSelect>
-          <UiButton size="sm" :disabled="!milestoneId || draft.milestones.length >= 30" @click="addMilestone">{{ t('Link milestone') }}</UiButton>
+          <UiButton size="sm" :disabled="!milestoneId || draft.milestones.length >= 30" @click="addMilestone">{{
+            t('Link milestone')
+          }}</UiButton>
         </div>
         <ul v-if="draft.milestones.length" class="flex flex-wrap gap-1">
           <li v-for="item in draft.milestones" :key="item">
-            <UiButton size="sm" variant="ghost" :aria-label="t('Remove {name}', { name: milestoneMap.get(item) ?? item })"
-              @click="draft.milestones = draft.milestones.filter((entry) => entry !== item)">{{ milestoneMap.get(item) ?? item }} ×</UiButton>
+            <UiButton
+              size="sm"
+              variant="ghost"
+              :aria-label="t('Remove {name}', { name: milestoneMap.get(item) ?? item })"
+              @click="draft.milestones = draft.milestones.filter((entry) => entry !== item)"
+              >{{ milestoneMap.get(item) ?? item }} ×</UiButton
+            >
           </li>
         </ul>
         <p v-if="error" class="text-xs text-destructive" role="alert">{{ error }}</p>
       </form>
       <template #footer>
         <UiButton variant="ghost" :disabled="save.isPending.value" @click="draft = null">{{ t('Cancel') }}</UiButton>
-        <UiButton type="submit" form="project-goal-form" variant="primary" :loading="save.isPending.value">{{ t('Save') }}</UiButton>
+        <UiButton type="submit" form="project-goal-form" variant="primary" :loading="save.isPending.value">{{
+          t('Save')
+        }}</UiButton>
       </template>
     </UiDialog>
   </div>

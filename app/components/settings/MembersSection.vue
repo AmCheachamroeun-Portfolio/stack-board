@@ -120,7 +120,8 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
           <UserAvatar :name="m.full_name" :path="m.avatar_path" :size="28" />
           <div class="min-w-0 flex-1">
             <p class="truncate font-medium">
-              {{ m.full_name }}<span v-if="m.user_id === userId" class="font-normal text-subtle"> {{ t('(you)') }}</span>
+              {{ m.full_name
+              }}<span v-if="m.user_id === userId" class="font-normal text-subtle"> {{ t('(you)') }}</span>
             </p>
             <p class="truncate text-xs text-muted">{{ m.email }}</p>
           </div>

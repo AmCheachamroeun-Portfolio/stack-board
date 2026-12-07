@@ -35,15 +35,31 @@ const links = useQuery({
   refetchOnMount: 'always',
   queryFn: ({ signal }) => unwrap(db.rpc('get_task_relationships', { p_task: props.task.id }).abortSignal(signal)),
 })
-const candidates = useRelatedTaskSearch(computed(() => props.task.id), search, computed(() => canAdd.value && advanced.value), blocks)
+const candidates = useRelatedTaskSearch(
+  computed(() => props.task.id),
+  search,
+  computed(() => canAdd.value && advanced.value),
+  blocks,
+)
 const quickCandidates = computed(() => {
-  const linked = new Set(props.task.dependencies.map((edge) =>
-    edge.blocking_task_id === props.task.id ? edge.blocked_task_id : edge.blocking_task_id,
-  ))
+  const linked = new Set(
+    props.task.dependencies.map((edge) =>
+      edge.blocking_task_id === props.task.id ? edge.blocked_task_id : edge.blocking_task_id,
+    ),
+  )
   return board.value.tasks.filter((task) => task.id !== props.task.id && !linked.has(task.id))
 })
-watch([search, relation], () => { target.value = '' })
-watch(() => props.task.id, () => { search.value = ''; target.value = ''; advanced.value = false })
+watch([search, relation], () => {
+  target.value = ''
+})
+watch(
+  () => props.task.id,
+  () => {
+    search.value = ''
+    target.value = ''
+    advanced.value = false
+  },
+)
 const save = useMutation({
   mutationFn: (value: {
     source: string
@@ -51,9 +67,15 @@ const save = useMutation({
     kind: 'blocks' | 'relates' | 'duplicates'
     enabled: boolean
     project: string
-  }) => check(db.rpc('set_task_relationship', {
-    p_source: value.source, p_target: value.target, p_kind: value.kind, p_enabled: value.enabled,
-  })),
+  }) =>
+    check(
+      db.rpc('set_task_relationship', {
+        p_source: value.source,
+        p_target: value.target,
+        p_kind: value.kind,
+        p_enabled: value.enabled,
+      }),
+    ),
   onSuccess: (_data, value) => {
     for (const id of [value.source, value.target]) {
       void client.invalidateQueries({ queryKey: queryKeys.taskRelationships.of(id) })
@@ -77,16 +99,35 @@ watch(quickBlocker, (id) => {
 function add() {
   const id = props.task.id
   const selected = target.value
-  if (!canAdd.value || !candidates.ready.value || !selected || save.isPending.value || !candidates.data.value?.some((item) => item.id === selected)) return
+  if (
+    !canAdd.value ||
+    !candidates.ready.value ||
+    !selected ||
+    save.isPending.value ||
+    !candidates.data.value?.some((item) => item.id === selected)
+  )
+    return
   const choice = relation.value
   const reversed = choice === 'blocked-by' || choice === 'duplicated-by'
-  save.mutate({
-    source: reversed ? selected : id,
-    target: reversed ? id : selected,
-    kind: choice === 'relates' ? 'relates' : choice === 'duplicates' || choice === 'duplicated-by' ? 'duplicates' : 'blocks',
-    enabled: true,
-    project: props.task.project_id,
-  }, { onSuccess: () => { if (props.task.id === id && target.value === selected) target.value = '' } })
+  save.mutate(
+    {
+      source: reversed ? selected : id,
+      target: reversed ? id : selected,
+      kind:
+        choice === 'relates'
+          ? 'relates'
+          : choice === 'duplicates' || choice === 'duplicated-by'
+            ? 'duplicates'
+            : 'blocks',
+      enabled: true,
+      project: props.task.project_id,
+    },
+    {
+      onSuccess: () => {
+        if (props.task.id === id && target.value === selected) target.value = ''
+      },
+    },
+  )
 }
 function label(kind: 'blocks' | 'relates' | 'duplicates', incoming: boolean) {
   if (kind === 'relates') return t('Relates to')
@@ -117,7 +158,12 @@ function label(kind: 'blocks' | 'relates' | 'duplicates', incoming: boolean) {
         </button>
       </li>
     </ul>
-    <QuickAdd v-if="board.can_edit" :parent-id="task.id" :sprint-id="task.sprint_id ?? undefined" :label="t('Add subtask')" />
+    <QuickAdd
+      v-if="board.can_edit"
+      :parent-id="task.id"
+      :sprint-id="task.sprint_id ?? undefined"
+      :label="t('Add subtask')"
+    />
   </section>
   <section v-if="!focus && !task.archived_at" aria-labelledby="relationship-heading" class="space-y-2">
     <h3 id="relationship-heading" class="text-xs font-semibold">{{ t('Task relationships') }}</h3>
@@ -134,23 +180,40 @@ function label(kind: 'blocks' | 'relates' | 'duplicates', incoming: boolean) {
           class="min-w-0 flex-1 break-words rounded-md px-1.5 py-1 hover:bg-hover"
           :class="item.completed_at && 'text-subtle line-through'"
           :to="item.project_id === task.project_id ? { query: { ...$route.query, task: item.id } } : `/t/${item.id}`"
-        >{{ taskKey(item.project_key, item.number) }} {{ item.title }}</NuxtLink>
+          >{{ taskKey(item.project_key, item.number) }} {{ item.title }}</NuxtLink
+        >
         <UiButton
           v-if="item.can_remove"
-          variant="ghost" size="icon-sm" :disabled="save.isPending.value"
-          :aria-label="item.kind === 'blocks' ? t('Remove dependency on {name}', { name: item.title })
-            : t('Remove relationship with {name}', { name: item.title })"
-          @click="save.mutate({
-            source: item.source_task_id, target: item.target_task_id, kind: item.kind,
-            enabled: false, project: task.project_id,
-          })"
-        ><X /></UiButton>
+          variant="ghost"
+          size="icon-sm"
+          :disabled="save.isPending.value"
+          :aria-label="
+            item.kind === 'blocks'
+              ? t('Remove dependency on {name}', { name: item.title })
+              : t('Remove relationship with {name}', { name: item.title })
+          "
+          @click="
+            save.mutate({
+              source: item.source_task_id,
+              target: item.target_task_id,
+              kind: item.kind,
+              enabled: false,
+              project: task.project_id,
+            })
+          "
+          ><X
+        /></UiButton>
       </li>
     </ul>
     <p v-else class="text-xs text-subtle">{{ t('None.') }}</p>
     <div v-if="canAdd" class="flex flex-wrap gap-2">
-      <UiSelect v-if="quickCandidates.length" v-model="quickBlocker" class="min-w-32 flex-1"
-        :disabled="save.isPending.value" :aria-label="t('Add a blocking task')">
+      <UiSelect
+        v-if="quickCandidates.length"
+        v-model="quickBlocker"
+        class="min-w-32 flex-1"
+        :disabled="save.isPending.value"
+        :aria-label="t('Add a blocking task')"
+      >
         <option value="">{{ t('Add “blocked by”…') }}</option>
         <option v-for="item in quickCandidates" :key="item.id" :value="item.id">
           {{ taskKey(board.project.key, item.number) }} {{ item.title }}
@@ -165,11 +228,19 @@ function label(kind: 'blocks' | 'relates' | 'duplicates', incoming: boolean) {
         <UiSelect v-model="relation" :aria-label="t('Relationship type')">
           <option v-for="choice in choices" :key="choice.value" :value="choice.value">{{ t(choice.label) }}</option>
         </UiSelect>
-        <UiInput v-model="search" type="search" maxlength="120" :placeholder="t('Find a task by title or key')"
-          :aria-label="t('Find a task by title or key')" />
+        <UiInput
+          v-model="search"
+          type="search"
+          maxlength="120"
+          :placeholder="t('Find a task by title or key')"
+          :aria-label="t('Find a task by title or key')"
+        />
       </div>
-      <ErrorState v-if="candidates.error.value && candidates.ready.value"
-        :error="candidates.error.value" @retry="candidates.refetch()" />
+      <ErrorState
+        v-if="candidates.error.value && candidates.ready.value"
+        :error="candidates.error.value"
+        @retry="candidates.refetch()"
+      />
       <div v-else-if="candidates.ready.value && candidates.data.value?.length" class="flex flex-wrap gap-2">
         <UiSelect v-model="target" class="min-w-0 flex-1" :aria-label="t('Choose a task')">
           <option value="">{{ t('Choose a task') }}</option>

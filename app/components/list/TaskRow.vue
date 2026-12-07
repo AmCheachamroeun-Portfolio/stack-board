@@ -102,7 +102,8 @@ const quiet = 'h-7 border-transparent bg-transparent text-xs hover:border-border
       />
       <DueChip v-if="task.due_date" :due="task.due_date" :completed-at="task.completed_at" class="text-xs md:hidden" />
       <ActionMenu :items="menu" align="end"
-        ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for {name}', { name: key })"><Ellipsis /></UiButton
+        ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for {name}', { name: key })"
+          ><Ellipsis /></UiButton
       ></ActionMenu>
     </li>
   </ContextActions>

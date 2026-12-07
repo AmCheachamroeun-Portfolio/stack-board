@@ -1,0 +1,251 @@
+[
+  [
+    "01-dashboard",
+    "/",
+    "heading",
+    "Assigned to you",
+    "Dashboard",
+    "Studio North dashboard with assigned tasks, project summaries and upcoming work."
+  ],
+  [
+    "02-workspace-projects",
+    "/projects",
+    "heading",
+    "Projects",
+    "Workspace projects",
+    "Studio North project cards showing four project health and progress states."
+  ],
+  [
+    "03-project-overview",
+    "{atlas}/overview",
+    "text",
+    "Private beta",
+    "Atlas project overview",
+    "Atlas project overview with health, deadlines, milestone progress and recent activity."
+  ],
+  [
+    "04-workspace-portfolio",
+    "/portfolio",
+    "heading",
+    "Portfolio",
+    "Workspace portfolio",
+    "Workspace portfolio with progress and health across Atlas, Nova, Horizon and Orbit."
+  ],
+  [
+    "05-kanban-board",
+    "{atlas}/board",
+    "region",
+    "In Progress column",
+    "Kanban board",
+    "Atlas tasks across five Kanban columns with colored labels, assignees and priorities."
+  ],
+  [
+    "06-kanban-swimlanes",
+    "{atlas}/board",
+    "region",
+    "In Progress column",
+    "Kanban swimlanes",
+    "Atlas Kanban board grouped by priority.",
+    "swimlanes"
+  ],
+  [
+    "07-task-details",
+    "{atlas}/board?task={task}",
+    "text",
+    "Trace the current dashboard reads",
+    "Task details",
+    "Optimize dashboard API queries task with release context, fields and checklist."
+  ],
+  [
+    "08-task-table",
+    "{atlas}/table",
+    "text",
+    "Optimize dashboard API queries",
+    "Task table",
+    "Atlas task table showing structured task records and planning fields."
+  ],
+  [
+    "09-task-list",
+    "{atlas}/list",
+    "text",
+    "Optimize dashboard API queries",
+    "Task list",
+    "Atlas tasks in the list view with statuses and task metadata."
+  ],
+  [
+    "10-calendar",
+    "{atlas}/calendar",
+    "event",
+    "Optimize dashboard API queries",
+    "Calendar",
+    "Atlas calendar with scheduled task due dates."
+  ],
+  [
+    "11-project-timeline",
+    "{atlas}/timeline",
+    "text",
+    "Optimize dashboard API queries",
+    "Project timeline",
+    "Atlas timeline with scheduled task bars and task dependencies."
+  ],
+  [
+    "12-workspace-roadmap",
+    "/roadmap",
+    "heading",
+    "Roadmap",
+    "Workspace roadmap",
+    "Studio North roadmap grouping scheduled work across projects."
+  ],
+  [
+    "13-sprint-backlog",
+    "{atlas}/backlog",
+    "heading",
+    "Sprint 02 · Private beta",
+    "Sprint backlog",
+    "Atlas backlog and sprint planning with the active Private beta sprint.",
+    "sprint"
+  ],
+  [
+    "14-sprint-report",
+    "{atlas}/analytics",
+    "heading",
+    "Sprint burndown",
+    "Sprint report",
+    "Atlas sprint reporting with velocity and private beta burnup.",
+    "burnup"
+  ],
+  [
+    "15-project-milestones",
+    "{atlas}/milestones",
+    "text",
+    "Private beta",
+    "Project milestones",
+    "Atlas Private beta and Public launch milestones with target dates and task progress."
+  ],
+  [
+    "16-project-analytics",
+    "{atlas}/analytics",
+    "heading",
+    "By task type",
+    "Project analytics",
+    "Atlas analytics with completion metrics, priority breakdown and task throughput."
+  ],
+  [
+    "17-team-workload",
+    "/workload",
+    "text",
+    "Maya Chen",
+    "Team workload",
+    "Studio North workload comparing assigned effort with available capacity."
+  ],
+  [
+    "18-time-tracking",
+    "/time",
+    "heading",
+    "Time",
+    "Personal time tracking",
+    "Maya’s personal time view with logged work and weekly totals."
+  ],
+  [
+    "19-time-reports",
+    "{atlas}/analytics",
+    "heading",
+    "Tracked time",
+    "Project time reports",
+    "Atlas time report with estimates, totals and breakdowns by person and task.",
+    "time-report"
+  ],
+  [
+    "20-workflow-automation",
+    "{atlas}/settings",
+    "text",
+    "Notify assignees when review starts",
+    "Workflow automation",
+    "Atlas project settings showing an enabled review notification automation.",
+    "automation"
+  ],
+  [
+    "21-project-templates",
+    "/settings/workspace",
+    "text",
+    "Product launch sprint",
+    "Project templates",
+    "Studio North workspace settings showing a reusable product launch project template.",
+    "templates"
+  ],
+  [
+    "22-project-notes",
+    "{atlas}/notes",
+    "text",
+    "Release handoff",
+    "Project notes",
+    "Atlas project note with beta milestones, release checklist and decision log.",
+    "note"
+  ],
+  [
+    "23-personal-productivity",
+    "/weekly",
+    "heading",
+    "Weekly summary",
+    "Weekly summary",
+    "Personal weekly summary of completed work, due dates and logged time."
+  ],
+  [
+    "24-dark-mode",
+    "{atlas}/board",
+    "region",
+    "In Progress column",
+    "Kanban in dark mode",
+    "The populated Atlas Kanban board in StackBoard’s dark theme.",
+    "dark"
+  ],
+  [
+    "mobile-01-dashboard",
+    "/",
+    "heading",
+    "Assigned to you",
+    "Mobile dashboard",
+    "Studio North dashboard at phone width with assigned tasks."
+  ],
+  [
+    "mobile-02-kanban",
+    "{atlas}/board",
+    "region",
+    "In Progress column",
+    "Mobile Kanban",
+    "Atlas Kanban and horizontally scrollable status columns at phone width."
+  ],
+  [
+    "mobile-03-task-details",
+    "{atlas}/board?task={task}",
+    "text",
+    "Trace the current dashboard reads",
+    "Mobile task details",
+    "The Atlas task detail panel at phone width with ownership, dates and release fields."
+  ],
+  [
+    "mobile-04-my-tasks",
+    "/my-tasks",
+    "heading",
+    "My Tasks",
+    "Mobile My Tasks",
+    "Maya’s grouped assignments and due dates at phone width."
+  ],
+  [
+    "mobile-05-time-tracking",
+    "/time",
+    "heading",
+    "Time",
+    "Mobile time tracking",
+    "Weekly time and entries at phone width."
+  ],
+  [
+    "mobile-06-khmer-interface",
+    "/",
+    "text",
+    "Studio North",
+    "Khmer mobile dashboard",
+    "The actual Khmer dashboard at phone width with fictional workspace data.",
+    "khmer"
+  ]
+]

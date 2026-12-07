@@ -19,11 +19,7 @@ export interface ProjectContext {
 
 export const projectContextKey: InjectionKey<ProjectContext> = Symbol('project')
 
-export function createVisibleTasks(
-  projectId: Ref<string>,
-  board: Ref<Board | undefined>,
-  fields: Ref<ProjectFields>,
-) {
+export function createVisibleTasks(projectId: Ref<string>, board: Ref<Board | undefined>, fields: Ref<ProjectFields>) {
   const ui = useUiStore()
   // A saved view or an older tab can still point at a milestone that has been deleted. Left alone, such a
   // filter would hide every task with nothing on screen to explain why.

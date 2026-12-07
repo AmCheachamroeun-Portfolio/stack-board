@@ -38,8 +38,7 @@ const focus = computed(() =>
       :description="t('Tasks assigned to you show up here.')"
     />
     <footer v-if="tasks.length" class="flex items-center gap-3 border-t px-3 py-2 text-xs text-muted">
-      <span>{{ t('{done} of {count} completed', { done, count: tasks.length }) }}</span
-      ><ProgressBar
+      <span>{{ t('{done} of {count} completed', { done, count: tasks.length }) }}</span><ProgressBar
         class="flex-1"
         :value="percent(done, tasks.length)"
         :label="t('Your completion progress, including work finished in the last 30 days')"

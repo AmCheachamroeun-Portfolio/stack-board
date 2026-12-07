@@ -12,7 +12,7 @@ export function useTaskApprovals(taskId: Ref<string>) {
   })
 }
 
-export function useMyApprovals(workspaceId: Ref<string | undefined>) {
+export function useMyApprovals(workspaceId: Ref<string | null | undefined>) {
   const db = useDb()
   return useQuery({
     queryKey: computed(() => queryKeys.approvals.mine(workspaceId.value)),
@@ -28,7 +28,8 @@ export function usePendingProjectApprovals(projectId: Ref<string>) {
     queryKey: computed(() => queryKeys.approvals.project(projectId.value)),
     queryFn: async () =>
       unwrap(
-        db.from('task_approvals')
+        db
+          .from('task_approvals')
           .select('task_id, tasks!inner(id, title, number)')
           .eq('project_id', projectId.value)
           .eq('status', 'pending')

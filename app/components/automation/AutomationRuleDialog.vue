@@ -39,8 +39,7 @@ function retype(action: ActionDraft, type: ActionType) {
   if (action.type === type) return
   const labels = ['add_label', 'remove_label']
   // A chosen label still makes sense when switching between adding and removing it.
-  if (!(labels.includes(type) && labels.includes(action.type)))
-    action.target = type === 'notify' ? 'assignees' : ''
+  if (!(labels.includes(type) && labels.includes(action.type))) action.target = type === 'notify' ? 'assignees' : ''
   action.type = type
 }
 
@@ -97,7 +96,11 @@ async function submit() {
             <option value="">{{ t('Any column') }}</option>
             <option v-for="c in board.columns" :key="c.id" :value="c.id">{{ c.name }}</option>
           </UiSelect>
-          <UiSelect v-if="conditions.includes('priority')" v-model="form.priority" :aria-label="t('Priority condition')">
+          <UiSelect
+            v-if="conditions.includes('priority')"
+            v-model="form.priority"
+            :aria-label="t('Priority condition')"
+          >
             <option value="">{{ t('Any priority') }}</option>
             <option v-for="p in PRIORITIES" :key="p.value" :value="p.value">{{ t(p.label) }}</option>
           </UiSelect>
@@ -124,7 +127,11 @@ async function submit() {
           >
             <option v-for="(text, value) in ACTIONS" :key="value" :value="value">{{ t(text) }}</option>
           </UiSelect>
-          <UiSelect v-model="action.target" class="min-w-0 flex-1" :aria-label="t('Value of action {number}', { number: index + 1 })">
+          <UiSelect
+            v-model="action.target"
+            class="min-w-0 flex-1"
+            :aria-label="t('Value of action {number}', { number: index + 1 })"
+          >
             <option v-if="action.type !== 'notify'" value="">{{ t('Choose…') }}</option>
             <template v-if="action.type === 'move'">
               <option v-for="c in board.columns" :key="c.id" :value="c.id">{{ c.name }}</option>

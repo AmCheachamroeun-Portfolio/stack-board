@@ -22,14 +22,26 @@ const cursors = ref<Pick<MyTimeEntry, 'work_date' | 'created_at' | 'id'>[]>([])
 const cursor = computed(() => cursors.value.at(-1) ?? null)
 const start = computed(() => days.value[0]!)
 const end = computed(() => days.value[6]!)
-watch([start, end, project, workspaceId], () => { cursors.value = [] }, { flush: 'sync' })
-watch(workspaceId, () => { project.value = '' }, { flush: 'sync' })
+watch(
+  [start, end, project, workspaceId],
+  () => {
+    cursors.value = []
+  },
+  { flush: 'sync' },
+)
+watch(
+  workspaceId,
+  () => {
+    project.value = ''
+  },
+  { flush: 'sync' },
+)
 const { query, fetchPage } = useMyTimePage(start, end, project, cursor)
 const { timer, seconds } = useElapsed()
 const report = computed(() => query.data.value)
 const entries = computed(() => report.value?.entries ?? [])
 // The running clock counts towards the day it was started on.
-const runningDay = computed(() => report.value?.running_id === timer.value?.id ? report.value?.running_day : null)
+const runningDay = computed(() => (report.value?.running_id === timer.value?.id ? report.value?.running_day : null))
 const dayTotal = (day: string) => (report.value?.days[day] ?? 0) + (runningDay.value === day ? seconds.value : 0)
 const weekTotal = computed(() => days.value.reduce((sum, day) => sum + dayTotal(day), 0))
 const peak = computed(() => Math.max(...days.value.map(dayTotal), 1))
@@ -50,9 +62,13 @@ const finished = computed(() => entries.value.filter((e) => e.duration_seconds !
 const ENTRY_LIMIT = 1000
 const exporting = ref(false)
 const exportError = ref('')
-watch([start, project, workspaceId], () => { exportError.value = '' })
+watch([start, project, workspaceId], () => {
+  exportError.value = ''
+})
 let disposed = false
-onScopeDispose(() => { disposed = true })
+onScopeDispose(() => {
+  disposed = true
+})
 async function exportCsv() {
   if (exporting.value || !workspaceId.value) return
   const workspace = workspaceId.value
@@ -68,7 +84,8 @@ async function exportCsv() {
     do {
       pages++
       const page = await fetchPage(workspace, rangeStart, rangeEnd, projectId, before)
-      if (disposed || workspace !== workspaceId.value || rangeStart !== start.value || projectId !== project.value) return
+      if (disposed || workspace !== workspaceId.value || rangeStart !== start.value || projectId !== project.value)
+        return
       if (page.entry_count !== null && page.entry_count > 10000) {
         exportError.value = t('Choose a project to export up to 10,000 time entries.')
         return
@@ -104,7 +121,9 @@ async function exportCsv() {
           @click="exportCsv"
           ><Download
         /></UiButton>
-        <UiButton variant="ghost" size="icon" :aria-label="t('Previous week')" @click="shift--"><ChevronLeft /></UiButton>
+        <UiButton variant="ghost" size="icon" :aria-label="t('Previous week')" @click="shift--"
+          ><ChevronLeft
+        /></UiButton>
         <UiButton size="sm" :disabled="shift === 0" @click="shift = 0">{{ t('This week') }}</UiButton>
         <UiButton variant="ghost" size="icon" :aria-label="t('Next week')" :disabled="shift >= 0" @click="shift++"
           ><ChevronRight
@@ -116,7 +135,9 @@ async function exportCsv() {
         <div class="flex flex-wrap items-center gap-2">
           <UiSelect v-model="project" class="w-44" :aria-label="t('Filter by project')">
             <option value="">{{ t('All projects') }}</option>
-            <option v-for="item in availableProjects.data.value ?? []" :key="item.id" :value="item.id">{{ item.name }}</option>
+            <option v-for="item in availableProjects.data.value ?? []" :key="item.id" :value="item.id">
+              {{ item.name }}
+            </option>
           </UiSelect>
         </div>
       </div>
@@ -132,14 +153,24 @@ async function exportCsv() {
       <div v-else class="mx-auto flex max-w-3xl flex-col gap-3 pb-8">
         <LongTimerNotice />
         <p v-if="exportError" role="alert" class="text-xs text-destructive">{{ exportError }}</p>
-        <p v-if="report?.entry_count === null && entries.length >= ENTRY_LIMIT" class="text-xs text-muted" role="status">
+        <p
+          v-if="report?.entry_count === null && entries.length >= ENTRY_LIMIT"
+          class="text-xs text-muted"
+          role="status"
+        >
           {{ t('Only the {count} most recent entries of this week are shown and totalled.', { count: ENTRY_LIMIT }) }}
         </p>
-        <p v-else-if="!report?.next && !cursors.length && (report?.entry_count ?? 0) > entries.length" class="text-xs text-muted" role="status">
-          {{ t('Totals include all {total} entries. History and CSV include the latest {shown}.', {
-            total: report!.entry_count!,
-            shown: entries.length,
-          }) }}
+        <p
+          v-else-if="!report?.next && !cursors.length && (report?.entry_count ?? 0) > entries.length"
+          class="text-xs text-muted"
+          role="status"
+        >
+          {{
+            t('Totals include all {total} entries. History and CSV include the latest {shown}.', {
+              total: report!.entry_count!,
+              shown: entries.length,
+            })
+          }}
         </p>
         <section class="rounded-xl bg-surface p-4 shadow-card" aria-labelledby="week-heading">
           <div class="flex flex-wrap items-baseline gap-x-6 gap-y-1">
@@ -147,7 +178,8 @@ async function exportCsv() {
               {{ label(days[0]!, 'd MMM') }} – {{ label(days[6]!, 'd MMM yyyy') }}
             </h2>
             <p class="text-xs text-muted">
-              {{ t('Week') }} <span class="font-semibold text-foreground tabular-nums">{{ formatDuration(weekTotal) }}</span>
+              {{ t('Week') }}
+              <span class="font-semibold text-foreground tabular-nums">{{ formatDuration(weekTotal) }}</span>
             </p>
             <p v-if="shift === 0" class="text-xs text-muted">
               {{ t('Today') }}
@@ -166,11 +198,17 @@ async function exportCsv() {
             </li>
           </ul>
         </section>
-        <section v-if="projects.length > 1" class="rounded-xl bg-surface p-4 shadow-card" aria-labelledby="by-project-heading">
+        <section
+          v-if="projects.length > 1"
+          class="rounded-xl bg-surface p-4 shadow-card"
+          aria-labelledby="by-project-heading"
+        >
           <h2 id="by-project-heading" class="mb-2 text-xs font-semibold">{{ t('By project') }}</h2>
           <BarList
             :label="t('Tracked time per project')"
-            :rows="projects.map((p) => ({ id: p.id, label: p.name, value: p.seconds, text: formatDuration(p.seconds) }))"
+            :rows="
+              projects.map((p) => ({ id: p.id, label: p.name, value: p.seconds, text: formatDuration(p.seconds) }))
+            "
           />
         </section>
         <div v-if="!groups.length" class="rounded-xl bg-surface shadow-card">
@@ -207,7 +245,9 @@ async function exportCsv() {
         <div v-if="cursors.length || report?.next" class="flex items-center justify-center gap-3">
           <UiButton :disabled="!cursors.length" @click="cursors.pop()">{{ t('Previous page') }}</UiButton>
           <span class="text-xs text-subtle">{{ t('Page {count}', { count: cursors.length + 1 }) }}</span>
-          <UiButton :disabled="!report?.next" @click="report?.next && cursors.push(report.next)">{{ t('Next page') }}</UiButton>
+          <UiButton :disabled="!report?.next" @click="report?.next && cursors.push(report.next)">{{
+            t('Next page')
+          }}</UiButton>
         </div>
         <UiButton v-if="shown < entries.length" class="self-center" @click="shown += PAGE">
           {{ t('Show {count} more', { count: Math.min(PAGE, entries.length - shown) }) }}

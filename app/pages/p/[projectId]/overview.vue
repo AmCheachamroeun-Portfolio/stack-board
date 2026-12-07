@@ -84,7 +84,7 @@ const compared = computed(() => {
   return { spent, planned, percent: Math.round((spent / planned) * 100) }
 })
 
-const activity = useProjectActivity(projectId, board)
+const activity = useProjectActivity(projectId)
 
 const statuses = computed(() =>
   board.value.columns.map((c) => ({
@@ -141,11 +141,13 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
           <header class="flex flex-wrap items-center gap-2">
             <h2 id="progress-heading" class="font-semibold">{{ t('Progress') }}</h2>
             <span class="text-xs text-subtle">{{ t('Counted from tasks, including subtasks') }}</span>
-            <NuxtLink :to="`/p/${projectId}/analytics`" class="ml-auto text-xs text-primary hover:underline"
-              >{{ t('Analytics') }}</NuxtLink
-            >
+            <NuxtLink :to="`/p/${projectId}/analytics`" class="ml-auto text-xs text-primary hover:underline">{{
+              t('Analytics')
+            }}</NuxtLink>
           </header>
-          <p v-if="totals.percent === null" class="mt-2 text-xs text-muted">{{ t('This project has no tasks yet.') }}</p>
+          <p v-if="totals.percent === null" class="mt-2 text-xs text-muted">
+            {{ t('This project has no tasks yet.') }}
+          </p>
           <template v-else>
             <p class="mt-2 text-xs text-muted">
               <span class="text-xl font-semibold tracking-tight text-foreground tabular-nums"
@@ -178,12 +180,12 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
         <section v-if="board.milestones" :class="card" aria-labelledby="overview-milestones-heading">
           <header class="flex flex-wrap items-center gap-2">
             <h2 id="overview-milestones-heading" class="font-semibold">{{ t('Milestones') }}</h2>
-            <span v-if="board.milestones.length" class="text-xs text-subtle tabular-nums"
-              >{{ t('{open} open · {completed} completed', { open: milestones.length, completed: completedMilestones }) }}</span
-            >
-            <NuxtLink :to="`/p/${projectId}/milestones`" class="ml-auto text-xs text-primary hover:underline"
-              >{{ t('All milestones') }}</NuxtLink
-            >
+            <span v-if="board.milestones.length" class="text-xs text-subtle tabular-nums">{{
+              t('{open} open · {completed} completed', { open: milestones.length, completed: completedMilestones })
+            }}</span>
+            <NuxtLink :to="`/p/${projectId}/milestones`" class="ml-auto text-xs text-primary hover:underline">{{
+              t('All milestones')
+            }}</NuxtLink>
           </header>
           <p v-if="!milestones.length" class="mt-2 text-xs text-muted">{{ t('No open milestones.') }}</p>
           <ul v-else class="mt-2 flex flex-col gap-3">
@@ -217,21 +219,19 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
         <section v-if="project.sprints_enabled" :class="card" aria-labelledby="overview-sprint-heading">
           <header class="flex flex-wrap items-center gap-2">
             <h2 id="overview-sprint-heading" class="font-semibold">{{ t('Active sprint') }}</h2>
-            <NuxtLink :to="`/p/${projectId}/backlog`" class="ml-auto text-xs text-primary hover:underline"
-              >{{ t('Backlog') }}</NuxtLink
-            >
+            <NuxtLink :to="`/p/${projectId}/backlog`" class="ml-auto text-xs text-primary hover:underline">{{
+              t('Backlog')
+            }}</NuxtLink>
           </header>
           <p v-if="!sprint || !sprintFigures" class="mt-2 text-xs text-muted">{{ t('No sprint is running.') }}</p>
           <template v-else>
             <div class="mt-2 flex flex-wrap items-baseline gap-x-2">
               <span class="font-medium wrap-anywhere">{{ sprint.name }}</span>
-              <span v-if="sprint.end_date" class="text-xs" :class="sprintLate ? 'text-destructive' : 'text-subtle'"
-                >{{
-                  sprintLate
-                    ? t('Was due to end {date}', { date: formatDate(sprint.end_date, dateStyle) })
-                    : t('Ends {date}', { date: formatDate(sprint.end_date, dateStyle) })
-                }}</span
-              >
+              <span v-if="sprint.end_date" class="text-xs" :class="sprintLate ? 'text-destructive' : 'text-subtle'">{{
+                sprintLate
+                  ? t('Was due to end {date}', { date: formatDate(sprint.end_date, dateStyle) })
+                  : t('Ends {date}', { date: formatDate(sprint.end_date, dateStyle) })
+              }}</span>
             </div>
             <ProgressBar
               v-if="sprintFigures.percent !== null"
@@ -254,9 +254,9 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
         <section :class="card" aria-labelledby="effort-heading">
           <header class="flex flex-wrap items-center gap-2">
             <h2 id="effort-heading" class="font-semibold">{{ t('Hours') }}</h2>
-            <NuxtLink :to="`/p/${projectId}/analytics`" class="ml-auto text-xs text-primary hover:underline"
-              >{{ t('Time by person and task') }}</NuxtLink
-            >
+            <NuxtLink :to="`/p/${projectId}/analytics`" class="ml-auto text-xs text-primary hover:underline">{{
+              t('Time by person and task')
+            }}</NuxtLink>
           </header>
           <dl class="mt-2 grid gap-2 sm:grid-cols-2">
             <div class="rounded-lg bg-active px-2.5 py-2">
@@ -294,7 +294,9 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
           </dl>
           <p v-if="compared" class="mt-2 text-xs text-muted tabular-nums" data-compared>
             <TransText
-              :source="msg('On the tasks that have an estimate, {spent} has been logged of {planned} estimated ({percent}%).')"
+              :source="
+                msg('On the tasks that have an estimate, {spent} has been logged of {planned} estimated ({percent}%).')
+              "
             >
               <template #spent>
                 <span class="font-medium text-foreground">{{ formatDuration(compared.spent) }}</span>
@@ -354,7 +356,9 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
               {{ project.start_date ? formatDate(project.start_date, dateStyle) : t('Not set') }}
             </dd>
             <dt class="text-subtle">{{ t('Target completion') }}</dt>
-            <dd class="tabular-nums">{{ project.due_date ? formatDate(project.due_date, dateStyle) : t('Not set') }}</dd>
+            <dd class="tabular-nums">
+              {{ project.due_date ? formatDate(project.due_date, dateStyle) : t('Not set') }}
+            </dd>
             <dt class="text-subtle">{{ t('Access') }}</dt>
             <dd>{{ project.visibility === 'restricted' ? t('Restricted') : t('Everyone in the workspace') }}</dd>
           </dl>
@@ -382,7 +386,8 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
 
         <section :class="card" aria-labelledby="members-heading">
           <h2 id="members-heading" class="font-semibold">
-            {{ t('Members') }} <span class="text-xs font-normal text-subtle tabular-nums">{{ board.members.length }}</span>
+            {{ t('Members') }}
+            <span class="text-xs font-normal text-subtle tabular-nums">{{ board.members.length }}</span>
           </h2>
           <ul class="mt-2 flex max-h-56 flex-col gap-1.5 overflow-y-auto">
             <li v-for="m in board.members" :key="m.user_id" class="flex items-center gap-2 text-xs">
@@ -400,7 +405,9 @@ const card = 'rounded-xl bg-surface p-3 shadow-card sm:p-4'
             <button type="button" class="underline" @click="activity.refetch()">{{ t('Retry') }}</button>
           </p>
           <UiSkeleton v-else-if="!activity.data.value" class="mt-2 h-24" />
-          <p v-else-if="!activity.data.value.length" class="mt-2 text-xs text-subtle">{{ t('Nothing has happened yet.') }}</p>
+          <p v-else-if="!activity.data.value.length" class="mt-2 text-xs text-subtle">
+            {{ t('Nothing has happened yet.') }}
+          </p>
           <ol v-else class="mt-2 flex flex-col gap-2">
             <li v-for="entry in activity.data.value" :key="entry.id" class="text-xs text-muted wrap-anywhere">
               <strong class="font-medium text-foreground">{{

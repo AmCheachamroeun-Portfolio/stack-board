@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="794" viewBox="0 0 1440 794" role="img" aria-labelledby="title description">
+<title id="title">System architecture</title><desc id="description">A browser-rendered Nuxt app backed by Supabase, with Nitro for server-only operations.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#7d948a"/></marker></defs>
+<rect width="1440" height="794" rx="30" fill="#f6f7f2"/>
+<g font-family="Inter, system-ui, sans-serif">
+<rect x="44" y="42" width="12" height="12" rx="4" fill="#3c7860"/>
+<text x="67" y="54" font-size="16" font-weight="700" fill="#405952">STACKBOARD / ENGINEERING</text>
+<text x="44" y="107" font-size="46" font-weight="720" fill="#152622">System architecture</text>
+<text x="46" y="140" font-size="18" font-weight="400" fill="#405952">A browser-rendered Nuxt app backed by Supabase, with Nitro for server-only operations.</text>
+<rect x="44" y="174" width="1352" height="263" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="206" font-size="17" font-weight="700" fill="#405952">BROWSER CLIENT  /  VERCEL HOSTING</text>
+<rect x="44" y="468" width="1352" height="243" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="500" font-size="17" font-weight="700" fill="#405952">SUPABASE  /  MANAGED BACKEND</text>
+<polyline points="352,272 398,272" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="898,272 974,272" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="508,437 508,454 352,454 352,518 212,518 212,537" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="596,437 596,537" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="742,437 742,453 888,453 888,537" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="812,437 812,445 1193,445 1193,537" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1130,321 1130,426 692,426 692,537" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1368,269 1380,269 1380,374 1368,374" fill="none" stroke="#7d948a" stroke-width="2.4" stroke-dasharray="8 6" marker-end="url(#arrow)"/>
+<rect x="68" y="224" width="284" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="89" y="258" font-size="23" font-weight="650" fill="#ffffff">User browser</text>
+<text x="89" y="287" font-size="16" font-weight="400" fill="#d0e6dd">Authenticated application UI</text>
+<text x="89" y="306" font-size="16" font-weight="400" fill="#d0e6dd">Direct Supabase client access</text>
+<rect x="398" y="220" width="500" height="75" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="419" y="254" font-size="23" font-weight="650" fill="#ffffff">Nuxt + Vue</text>
+<text x="419" y="283" font-size="16" font-weight="400" fill="#d0e6dd">SPA, route redirects and UI</text>
+<rect x="398" y="308" width="240" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="419" y="342" font-size="23" font-weight="650" fill="#152622">Vue Query</text>
+<text x="419" y="371" font-size="16" font-weight="400" fill="#405952">Server state and cache</text>
+<rect x="658" y="308" width="240" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="679" y="342" font-size="23" font-weight="650" fill="#152622">Pinia</text>
+<text x="679" y="371" font-size="16" font-weight="400" fill="#405952">Client UI and workspace state</text>
+<rect x="974" y="220" width="394" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="995" y="254" font-size="23" font-weight="650" fill="#152622">Nitro API</text>
+<text x="995" y="283" font-size="16" font-weight="400" fill="#405952">Invites, account deletion, file verification</text>
+<text x="995" y="302" font-size="16" font-weight="400" fill="#405952">Vercel Cron → maintenance endpoint</text>
+<rect x="974" y="338" width="394" height="74" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="995" y="372" font-size="23" font-weight="650" fill="#152622">Resend</text>
+<text x="995" y="401" font-size="16" font-weight="400" fill="#405952">Optional invitation and digest delivery</text>
+<rect x="68" y="537" width="284" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="89" y="571" font-size="23" font-weight="650" fill="#152622">Supabase Auth</text>
+<text x="89" y="600" font-size="16" font-weight="400" fill="#405952">Session and OAuth providers</text>
+<text x="89" y="619" font-size="16" font-weight="400" fill="#405952">Authenticated request identity</text>
+<rect x="376" y="537" width="385" height="104" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="397" y="571" font-size="23" font-weight="650" fill="#ffffff">PostgreSQL + PostgREST</text>
+<text x="397" y="600" font-size="16" font-weight="400" fill="#d0e6dd">Authorized table operations and RPCs</text>
+<text x="397" y="619" font-size="16" font-weight="400" fill="#d0e6dd">RLS policies and transactional writes</text>
+<rect x="785" y="537" width="260" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="806" y="571" font-size="23" font-weight="650" fill="#152622">Storage</text>
+<text x="806" y="600" font-size="16" font-weight="400" fill="#405952">Private attachments</text>
+<text x="806" y="619" font-size="16" font-weight="400" fill="#405952">Project-scoped access</text>
+<rect x="1069" y="537" width="299" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="1090" y="571" font-size="23" font-weight="650" fill="#152622">Realtime</text>
+<text x="1090" y="600" font-size="16" font-weight="400" fill="#405952">Postgres Changes, broadcast</text>
+<text x="1090" y="619" font-size="16" font-weight="400" fill="#405952">and presence</text>
+<text x="379" y="679" font-size="16" font-weight="500" fill="#405952">pg_cron schedules database jobs where enabled.</text>
+<path d="M44 733H1396" stroke="#dae4dc"/>
+<text x="46" y="763" font-size="16" font-weight="500" fill="#405952">Solid arrows show service calls or subscriptions. Dashed arrows mark optional delivery.</text>
+</g></svg>

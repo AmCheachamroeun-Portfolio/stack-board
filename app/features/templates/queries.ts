@@ -43,11 +43,7 @@ export function useTemplateActions() {
     update: useMutation({
       mutationFn: (v: { id: string; name: string; description: string }) =>
         affected(
-          db
-            .from('project_templates')
-            .update({ name: v.name, description: v.description })
-            .eq('id', v.id)
-            .select('id'),
+          db.from('project_templates').update({ name: v.name, description: v.description }).eq('id', v.id).select('id'),
         ),
       onSuccess: refresh,
     }),

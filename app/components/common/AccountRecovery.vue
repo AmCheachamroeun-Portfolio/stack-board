@@ -16,7 +16,9 @@ const signOut = useSignOut()
     role="alert"
   >
     <div class="flex flex-wrap justify-center gap-2">
-      <UiButton variant="primary" :loading="retrying" @click="$emit('retry')"><RotateCw />{{ t('Try again') }}</UiButton>
+      <UiButton variant="primary" :loading="retrying" @click="$emit('retry')"
+        ><RotateCw />{{ t('Try again') }}</UiButton
+      >
       <UiButton @click="signOut"><LogOut />{{ t('Sign out') }}</UiButton>
     </div>
   </EmptyState>

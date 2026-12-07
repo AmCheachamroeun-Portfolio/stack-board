@@ -55,7 +55,11 @@ async function submit() {
   <UiDialog
     v-model:open="open"
     :title="t('Save as template')"
-    :description="t('Keeps the title, description, priority, type, estimate, labels, checklist and subtasks. Comments, history, tracked time, attachments, links, people and dates are left out.')"
+    :description="
+      t(
+        'Keeps the title, description, priority, type, estimate, labels, checklist and subtasks. Comments, history, tracked time, attachments, links, people and dates are left out.',
+      )
+    "
   >
     <form id="save-template" class="flex flex-col gap-3" @submit.prevent="submit">
       <UiField v-slot="{ id, invalid }" :label="t('Template name')" :error="error"
@@ -74,9 +78,9 @@ async function submit() {
     </form>
     <template #footer>
       <UiButton variant="ghost" @click="open = false">{{ t('Cancel') }}</UiButton>
-      <UiButton type="submit" form="save-template" variant="primary" :loading="actions.saveFromTask.isPending.value"
-        >{{ t('Save template') }}</UiButton
-      >
+      <UiButton type="submit" form="save-template" variant="primary" :loading="actions.saveFromTask.isPending.value">{{
+        t('Save template')
+      }}</UiButton>
     </template>
   </UiDialog>
 </template>

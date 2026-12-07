@@ -53,9 +53,9 @@ async function submit() {
     </form>
     <template #footer>
       <UiButton variant="ghost" @click="emit('close')">{{ t('Cancel') }}</UiButton>
-      <UiButton type="submit" form="health-form" variant="primary" :loading="save.isPending.value"
-        >{{ t('Save status') }}</UiButton
-      >
+      <UiButton type="submit" form="health-form" variant="primary" :loading="save.isPending.value">{{
+        t('Save status')
+      }}</UiButton>
     </template>
   </UiDialog>
 </template>

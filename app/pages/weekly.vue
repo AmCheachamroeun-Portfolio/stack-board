@@ -17,8 +17,8 @@ const query = useWeeklySummary(
   computed(() => days.value[6]!),
 )
 const data = computed(() => query.data.value)
-const range = computed(
-  () => localizeDigits(`${format(parseISO(days.value[0]!), 'd MMM')} – ${format(parseISO(days.value[6]!), 'd MMM yyyy')}`),
+const range = computed(() =>
+  localizeDigits(`${format(parseISO(days.value[0]!), 'd MMM')} – ${format(parseISO(days.value[6]!), 'd MMM yyyy')}`),
 )
 const completedChange = computed(() => {
   const change = (data.value?.completed.count ?? 0) - (data.value?.completed.previous ?? 0)

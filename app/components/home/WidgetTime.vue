@@ -21,7 +21,9 @@ const time = computed(() => query.data.value?.time)
     <div v-else class="p-3 text-xs">
       <p>
         <span class="text-base font-semibold tabular-nums">{{ formatDuration(time.seconds) }}</span>
-        <span class="ml-2 text-muted">{{ t('last week {duration}', { duration: formatDuration(time.previous_seconds) }) }}</span>
+        <span class="ml-2 text-muted">{{
+          t('last week {duration}', { duration: formatDuration(time.previous_seconds) })
+        }}</span>
       </p>
       <DayBars class="mt-2" :days="days" :seconds="time.days" />
     </div>

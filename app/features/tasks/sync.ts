@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/vue-query'
 import type { Board } from '#shared/types/models'
 import { mergeCards, type BoardChange, type CardRefresh } from '#shared/utils/boardSync'
-import { queryKeys, writeKey } from '~/features/queryKeys'
+import { projectReportKeys, queryKeys, writeKey } from '~/features/queryKeys'
 
 interface Pending {
   ids: Set<string>
@@ -58,12 +58,17 @@ export function useBoardSync(projectId: Ref<string>) {
     const key = queryKeys.board.of(id)
     // The dependency list is only fetched again if a screen is showing it.
     const related = [
+      ...projectReportKeys(id),
       ...(reload || !ids.length ? [queryKeys.task.all] : ids.map((task) => queryKeys.task.of(task))),
       queryKeys.dependencies.of(id),
       queryKeys.projectFiles.of(id),
       queryKeys.projectGoals.of(id),
-      ...(reload || !ids.length ? [queryKeys.taskRecurrence.all] : ids.map((task) => queryKeys.taskRecurrence.of(task))),
-      ...(reload || !ids.length ? [queryKeys.taskRelationships.all] : ids.map((task) => queryKeys.taskRelationships.of(task))),
+      ...(reload || !ids.length
+        ? [queryKeys.taskRecurrence.all]
+        : ids.map((task) => queryKeys.taskRecurrence.of(task))),
+      ...(reload || !ids.length
+        ? [queryKeys.taskRelationships.all]
+        : ids.map((task) => queryKeys.taskRelationships.of(task))),
     ]
     const details = Promise.all(related.map((queryKey) => client.invalidateQueries({ queryKey })))
     // Estimates, dates and assignees all move planned hours. Only a workload view on screen reads again.

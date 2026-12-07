@@ -160,7 +160,11 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
       >
       <template #toolbar>
         <div class="flex overflow-x-auto px-3 pb-2 sm:px-4">
-          <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Section')">
+          <div
+            class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap"
+            role="group"
+            :aria-label="t('Section')"
+          >
             <button
               v-for="value in tabs"
               :key="value"
@@ -228,18 +232,18 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
 
         <section v-else-if="tab === 'preferences'" :class="card">
           <div :class="row">
-            <span>{{ t('Language') }}</span
-            ><UiSelect
+            <span>{{ t('Language') }}</span><UiSelect
               :model-value="locale"
               class="w-44"
               :aria-label="t('Language')"
               @update:model-value="changeLocale($event as Locale)"
-              ><option v-for="code in LOCALES" :key="code" :value="code" :lang="code">{{ LOCALE_NAMES[code] }}</option></UiSelect
+              ><option v-for="code in LOCALES" :key="code" :value="code" :lang="code">
+                {{ LOCALE_NAMES[code] }}
+              </option></UiSelect
             >
           </div>
           <div :class="row">
-            <span>{{ t('Theme') }}</span
-            ><UiSelect
+            <span>{{ t('Theme') }}</span><UiSelect
               :model-value="preference"
               class="w-44"
               :aria-label="t('Theme')"
@@ -248,8 +252,7 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
             >
           </div>
           <div :class="row">
-            <span>{{ t('Density') }}</span
-            ><UiSelect
+            <span>{{ t('Density') }}</span><UiSelect
               :model-value="prefs?.density ?? 'comfortable'"
               class="w-44"
               :aria-label="t('Density')"
@@ -259,11 +262,13 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
             >
           </div>
           <div :class="row">
-            <span>{{ t('Collapse sidebar') }}</span><UiSwitch v-model="ui.sidebarCollapsed" :label="t('Collapse sidebar')" />
+            <span>{{ t('Collapse sidebar') }}</span><UiSwitch
+              v-model="ui.sidebarCollapsed"
+              :label="t('Collapse sidebar')"
+            />
           </div>
           <div :class="row">
-            <span>{{ t('Open projects in') }}</span
-            ><UiSelect
+            <span>{{ t('Open projects in') }}</span><UiSelect
               :model-value="prefs?.default_view ?? 'board'"
               class="w-44"
               :aria-label="t('Default project view')"
@@ -275,8 +280,7 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
             >
           </div>
           <div :class="row">
-            <span>{{ t('Date format') }}</span
-            ><UiSelect
+            <span>{{ t('Date format') }}</span><UiSelect
               :model-value="prefs?.date_format ?? 'medium'"
               class="w-44"
               :aria-label="t('Date format')"
@@ -288,8 +292,7 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
             >
           </div>
           <div :class="row">
-            <span>{{ t('Time format') }}</span
-            ><UiSelect
+            <span>{{ t('Time format') }}</span><UiSelect
               :model-value="prefs?.time_format ?? '24h'"
               class="w-44"
               :aria-label="t('Time format')"
@@ -372,15 +375,19 @@ const set = (patch: PrefPatch) => savePrefs.mutate(patch)
               ><UiInput :id="id" v-model="password.confirm" type="password" autocomplete="new-password"
             /></UiField>
             <div class="flex justify-end">
-              <UiButton type="submit" variant="primary" :disabled="!password.next" :loading="password.pending"
-                >{{ t('Update password') }}</UiButton
-              >
+              <UiButton type="submit" variant="primary" :disabled="!password.next" :loading="password.pending">{{
+                t('Update password')
+              }}</UiButton>
             </div>
           </form>
           <form :class="card" class="flex flex-col gap-2" @submit.prevent="canDelete && deletion.mutate()">
             <h2 class="font-semibold text-destructive">{{ t('Delete account') }}</h2>
             <p class="text-xs text-muted">
-              {{ t('Removes your profile, your personal workspace and any workspace where you are the only member. Transfer ownership of shared workspaces first. This cannot be undone.') }}
+              {{
+                t(
+                  'Removes your profile, your personal workspace and any workspace where you are the only member. Transfer ownership of shared workspaces first. This cannot be undone.',
+                )
+              }}
             </p>
             <p v-if="capabilities.data.value && !capabilities.data.value.accountDeletion" class="text-xs text-warning">
               {{ t('Unavailable: the server is missing its secret key.') }}

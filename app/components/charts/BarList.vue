@@ -20,9 +20,7 @@ const peak = computed(() => props.rows.reduce((max, row) => Math.max(max, row.va
         ><slot name="icon" :row="row" /><span class="truncate">{{ row.label }}</span></span
       >
       <span class="h-2.5" aria-hidden="true"
-        ><span
-          class="block h-full rounded-r-sm bg-(--viz-1)"
-          :style="{ width: `${(row.value / peak) * 100}%` }"
+        ><span class="block h-full rounded-r-sm bg-(--viz-1)" :style="{ width: `${(row.value / peak) * 100}%` }"
       /></span>
       <span class="min-w-8 text-right tabular-nums"
         >{{ row.text ?? row.value }}<span v-if="row.detail" class="text-subtle"> · {{ row.detail }}</span></span

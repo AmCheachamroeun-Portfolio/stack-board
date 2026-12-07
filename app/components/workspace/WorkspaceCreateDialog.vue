@@ -52,9 +52,9 @@ async function submit() {
     </form>
     <template #footer>
       <UiButton variant="ghost" @click="ui.newWorkspace = false">{{ t('Cancel') }}</UiButton>
-      <UiButton type="submit" form="new-workspace" variant="primary" :loading="actions.create.isPending.value"
-        >{{ t('Create workspace') }}</UiButton
-      >
+      <UiButton type="submit" form="new-workspace" variant="primary" :loading="actions.create.isPending.value">{{
+        t('Create workspace')
+      }}</UiButton>
     </template>
   </UiDialog>
 </template>

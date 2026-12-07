@@ -1,11 +1,7 @@
 import type { Priority } from '../constants'
 
 export type TriggerType =
-  | 'task_created'
-  | 'status_changed'
-  | 'priority_changed'
-  | 'assignee_changed'
-  | 'due_date_reached'
+  'task_created' | 'status_changed' | 'priority_changed' | 'assignee_changed' | 'due_date_reached'
 
 export interface TriggerConfig {
   column?: string

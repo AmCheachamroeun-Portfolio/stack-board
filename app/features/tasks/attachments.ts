@@ -134,11 +134,9 @@ export function useAttachments(projectId: Ref<string>, workspaceId: Ref<string>,
 export function useAttachmentLink() {
   const db = useDb()
   return async (file: Pick<Attachment, 'storage_path' | 'file_name'>, download: boolean) => {
-    const { data, error } = await db.storage.from('attachments').createSignedUrl(
-      file.storage_path,
-      60,
-      download ? { download: file.file_name } : undefined,
-    )
+    const { data, error } = await db.storage
+      .from('attachments')
+      .createSignedUrl(file.storage_path, 60, download ? { download: file.file_name } : undefined)
     if (error) throw error
     return data.signedUrl
   }

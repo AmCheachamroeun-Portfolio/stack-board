@@ -107,7 +107,9 @@ const row = 'grid grid-cols-[6.5rem_1fr] items-center gap-2 min-h-8'
           :aria-label="t('Type')"
           class="w-48"
           @update:model-value="patch({ type: $event as TaskType })"
-          ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">{{ t(item.label) }}</option></UiSelect
+          ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">
+            {{ t(item.label) }}
+          </option></UiSelect
         >
       </dd>
     </div>

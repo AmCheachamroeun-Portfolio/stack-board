@@ -22,12 +22,18 @@ const actions = useTaskActions()
 const projects = useProjectActions()
 const { dateStyle } = usePrefs()
 const route = useRoute()
-const focused = computed(() => typeof route.query.sprint === 'string' ? route.query.sprint : null)
-onMounted(() => watch(focused, async (id) => {
-  if (!id) return
-  await nextTick()
-  document.getElementById(`sprint-${id}`)?.scrollIntoView({ block: 'nearest' })
-}, { immediate: true }))
+const focused = computed(() => (typeof route.query.sprint === 'string' ? route.query.sprint : null))
+onMounted(() =>
+  watch(
+    focused,
+    async (id) => {
+      if (!id) return
+      await nextTick()
+      document.getElementById(`sprint-${id}`)?.scrollIntoView({ block: 'nearest' })
+    },
+    { immediate: true },
+  ),
+)
 
 const open = computed(() =>
   board.value.sprints
@@ -125,15 +131,19 @@ const sprintMenu = (sprint: Sprint): MenuItem[] => [
   },
 ]
 const moveMenu = (task: TaskCardModel): MenuItem[] => [
-  ...(board.value.can_edit ? [{
-    label: t('Move to sprint'),
-    icon: Flag,
-    children: [{ id: null as string | null, name: t('Backlog') }, ...open.value].map((s) => ({
-      label: s.name,
-      checked: task.sprint_id === s.id,
-      onSelect: () => tasks.update.mutate({ id: task.id, patch: { sprint_id: s.id } }),
-    })),
-  }] : []),
+  ...(board.value.can_edit
+    ? [
+        {
+          label: t('Move to sprint'),
+          icon: Flag,
+          children: [{ id: null as string | null, name: t('Backlog') }, ...open.value].map((s) => ({
+            label: s.name,
+            checked: task.sprint_id === s.id,
+            onSelect: () => tasks.update.mutate({ id: task.id, patch: { sprint_id: s.id } }),
+          })),
+        },
+      ]
+    : []),
   ...actions.menu(task),
 ]
 const epics = computed(() =>
@@ -165,8 +175,8 @@ const epics = computed(() =>
     <div v-else class="mx-auto flex max-w-5xl flex-col gap-4">
       <section
         v-for="section in sections"
-        :key="section.id"
         :id="`sprint-${section.id}`"
+        :key="section.id"
         :class="focused === section.id && 'ring-2 ring-ring'"
         class="overflow-hidden rounded-xl bg-surface shadow-card"
         :aria-label="section.sprint?.name ?? t('Backlog')"
@@ -183,17 +193,19 @@ const epics = computed(() =>
               >{{ formatDate(section.sprint.start_date, dateStyle) || '…' }} –
               {{ formatDate(section.sprint.end_date, dateStyle) || '…' }}</span
             >
-            <span class="text-xs text-subtle tabular-nums"
-              >{{
-                t('{done}/{total} tasks · {donePoints}/{points} pts', {
-                  done: totals(section.id).done,
-                  total: totals(section.id).count,
-                  donePoints: totals(section.id).donePoints,
-                  points: totals(section.id).points,
-                })
-              }}</span
-            >
-            <ProgressBar class="w-24" :value="totals(section.id).progress" :label="t('{name} progress', { name: section.sprint.name })" />
+            <span class="text-xs text-subtle tabular-nums">{{
+              t('{done}/{total} tasks · {donePoints}/{points} pts', {
+                done: totals(section.id).done,
+                total: totals(section.id).count,
+                donePoints: totals(section.id).donePoints,
+                points: totals(section.id).points,
+              })
+            }}</span>
+            <ProgressBar
+              class="w-24"
+              :value="totals(section.id).progress"
+              :label="t('{name} progress', { name: section.sprint.name })"
+            />
           </template>
           <span v-else class="text-xs text-subtle tabular-nums">{{
             t('{count} open', { count: lanes.backlog?.length ?? 0 })
@@ -208,11 +220,18 @@ const epics = computed(() =>
                 @click="sprintAction.mutate({ type: 'start', id: section.id })"
                 >{{ t('Start sprint') }}</UiButton
               >
-              <UiButton v-else size="sm" variant="primary" @click="completing = { sprint: section.sprint, moveTo: '' }"
+              <UiButton
+                v-else
+                size="sm"
+                variant="primary"
+                @click="completing = { sprint: section.sprint, moveTo: '' }"
                 >{{ t('Complete sprint') }}</UiButton
               >
               <ActionMenu :items="sprintMenu(section.sprint)" align="end"
-                ><UiButton variant="ghost" size="icon-sm" :aria-label="t('{name} options', { name: section.sprint.name })"
+                ><UiButton
+                  variant="ghost"
+                  size="icon-sm"
+                  :aria-label="t('{name} options', { name: section.sprint.name })"
                   ><Ellipsis /></UiButton
               ></ActionMenu>
             </template>
@@ -267,7 +286,8 @@ const epics = computed(() =>
               >{{ task.story_points ?? '–' }}</span
             >
             <ActionMenu :items="moveMenu(task)" align="end"
-              ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for {name}', { name: task.title })"><Ellipsis /></UiButton
+              ><UiButton variant="ghost" size="icon-sm" :aria-label="t('Actions for {name}', { name: task.title })"
+                ><Ellipsis /></UiButton
             ></ActionMenu>
           </li>
         </VueDraggable>
@@ -294,7 +314,11 @@ const epics = computed(() =>
         >
           <TypeIcon type="epic" /><span class="min-w-0 flex-1 truncate">{{ item.epic.title }}</span>
           <span class="text-xs text-subtle tabular-nums">{{ item.done }}/{{ item.total }}</span
-          ><ProgressBar class="w-28" :value="percent(item.done, item.total)" :label="t('{name} progress', { name: item.epic.title })" />
+          ><ProgressBar
+            class="w-28"
+            :value="percent(item.done, item.total)"
+            :label="t('{name} progress', { name: item.epic.title })"
+          />
         </button>
       </section>
 
@@ -311,11 +335,19 @@ const epics = computed(() =>
               <th class="font-medium">{{ t('Completed on') }}</th>
               <th class="text-right font-medium">{{ t('Tasks done') }}</th>
               <th class="text-right font-medium">{{ t('Points done') }}</th>
-              <th><span class="sr-only">{{ t('Retrospective') }}</span></th>
+              <th>
+                <span class="sr-only">{{ t('Retrospective') }}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="s in finished" :id="`sprint-${s.id}`" :key="s.id" class="border-t" :class="focused === s.id && 'bg-hover'">
+            <tr
+              v-for="s in finished"
+              :id="`sprint-${s.id}`"
+              :key="s.id"
+              class="border-t"
+              :class="focused === s.id && 'bg-hover'"
+            >
               <td class="py-1.5">{{ s.name }}</td>
               <td>{{ formatDate(s.completed_at, dateStyle) }}</td>
               <td class="text-right tabular-nums">{{ s.completed_count }}/{{ s.committed_count }}</td>
@@ -329,8 +361,13 @@ const epics = computed(() =>
       </section>
     </div>
 
-    <SprintRetrospective v-if="retrospective" :key="retrospective.id" :sprint="retrospective"
-      :can-edit="board.can_edit" @close="retrospective = null" />
+    <SprintRetrospective
+      v-if="retrospective"
+      :key="retrospective.id"
+      :sprint="retrospective"
+      :can-edit="board.can_edit"
+      @close="retrospective = null"
+    />
     <SprintForm v-model:open="form.open" :sprint="form.sprint" />
     <UiDialog
       :open="!!completing"

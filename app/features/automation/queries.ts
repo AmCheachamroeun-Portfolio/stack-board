@@ -11,7 +11,9 @@ export function useAutomationRules(projectId: Ref<string>) {
       (await unwrap(
         db
           .from('automation_rules')
-          .select('id, project_id, name, enabled, trigger_type, trigger_config, actions, timezone, created_by, updated_at')
+          .select(
+            'id, project_id, name, enabled, trigger_type, trigger_config, actions, timezone, created_by, updated_at',
+          )
           .eq('project_id', projectId.value)
           .order('created_at'),
       )) as unknown as AutomationRule[],

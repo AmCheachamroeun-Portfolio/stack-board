@@ -119,13 +119,20 @@ type MyTimeCursor = Pick<MyTimeEntry, 'work_date' | 'created_at' | 'id'>
 type MyTimePage = MyTimeReport & { next: MyTimeCursor | null }
 
 export function useMyTimePage(
-  from: Ref<string>, to: Ref<string>, project: Ref<string>, cursor: Ref<MyTimeCursor | null>,
+  from: Ref<string>,
+  to: Ref<string>,
+  project: Ref<string>,
+  cursor: Ref<MyTimeCursor | null>,
 ) {
   const db = useDb()
   const { id } = useWorkspace()
 
   async function fetchPage(
-    workspace: string, rangeStart: string, rangeEnd: string, projectId: string, before: MyTimeCursor | null,
+    workspace: string,
+    rangeStart: string,
+    rangeEnd: string,
+    projectId: string,
+    before: MyTimeCursor | null,
   ): Promise<MyTimePage> {
     const args = { p_workspace: workspace, p_from: rangeStart, p_to: rangeEnd }
     const response = await db.rpc('get_my_time_page', {
@@ -139,9 +146,10 @@ export function useMyTimePage(
       const report = response.data as unknown as MyTimeReport
       const entries = report.entries.slice(0, MY_TIME_PAGE_SIZE)
       const last = entries.at(-1)
-      const next = last && report.entries.length > MY_TIME_PAGE_SIZE
-        ? { work_date: last.work_date, created_at: last.created_at, id: last.id }
-        : null
+      const next =
+        last && report.entries.length > MY_TIME_PAGE_SIZE
+          ? { work_date: last.work_date, created_at: last.created_at, id: last.id }
+          : null
       return { ...report, entries, next }
     }
     if (!isMissingFeature(response.error) || projectId || before) throw response.error
@@ -151,7 +159,9 @@ export function useMyTimePage(
     const entries = (await unwrap(db.rpc('get_my_time', args))) as unknown as MyTimeEntry[]
     const running = entries.find((entry) => entry.duration_seconds === null)
     return {
-      entries, next: null, entry_count: null,
+      entries,
+      next: null,
+      entry_count: null,
       running_day: running?.work_date ?? null,
       running_id: running?.id ?? null,
       days: totalByDay(entries),

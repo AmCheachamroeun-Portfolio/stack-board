@@ -63,17 +63,21 @@ const problems: Record<string, string> = {
     <ErrorState v-else-if="error" :error="error" @retry="refetch()" />
     <template v-else-if="data?.status === 'pending'">
       <h1 class="text-base font-semibold">{{ t('Join {name}', { name: data.workspace ?? '' }) }}</h1>
-      <p class="mt-1 text-muted">{{
+      <p class="mt-1 text-muted">
+        {{
           t('{who} invited you as {role}.', {
             who: data.invited_by ?? t('A teammate'),
             role: t(ROLE_LABELS[data.role!]),
           })
-        }}</p>
+        }}
+      </p>
       <div class="mt-4 flex justify-center gap-2">
-        <UiButton variant="primary" :loading="respond.isPending.value" @click="answer(true)"
-          >{{ t('Accept invitation') }}</UiButton
-        >
-        <UiButton variant="ghost" :disabled="respond.isPending.value" @click="answer(false)">{{ t('Decline') }}</UiButton>
+        <UiButton variant="primary" :loading="respond.isPending.value" @click="answer(true)">{{
+          t('Accept invitation')
+        }}</UiButton>
+        <UiButton variant="ghost" :disabled="respond.isPending.value" @click="answer(false)">{{
+          t('Decline')
+        }}</UiButton>
       </div>
     </template>
     <template v-else>
@@ -86,10 +90,12 @@ const problems: Record<string, string> = {
         }}
       </p>
       <div class="mt-4 flex justify-center gap-2">
-        <UiButton v-if="data?.status === 'wrong_account'" variant="primary" @click="switchAccount"
-          >{{ t('Switch account') }}</UiButton
+        <UiButton v-if="data?.status === 'wrong_account'" variant="primary" @click="switchAccount">{{
+          t('Switch account')
+        }}</UiButton>
+        <UiButton as-child variant="ghost"
+          ><NuxtLink to="/">{{ t('Go to Home') }}</NuxtLink></UiButton
         >
-        <UiButton as-child variant="ghost"><NuxtLink to="/">{{ t('Go to Home') }}</NuxtLink></UiButton>
       </div>
     </template>
   </div>

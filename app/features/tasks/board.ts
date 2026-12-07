@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/vue-query'
 import type { Board, TaskCard, TaskDetail } from '#shared/types/models'
 import { createPendingWrites } from '#shared/utils/pendingWrites'
-import { queryKeys } from '~/features/queryKeys'
+import { projectReportKeys, queryKeys } from '~/features/queryKeys'
 
 /** Task edits made in this tab that the server has not answered yet. */
 export const pendingWrites = createPendingWrites()
@@ -65,6 +65,7 @@ export function useBoardCache() {
     invalidate: (projectId: string, taskId?: string) =>
       Promise.all([
         client.invalidateQueries({ queryKey: queryKeys.board.of(projectId) }),
+        ...projectReportKeys(projectId).map((queryKey) => client.invalidateQueries({ queryKey })),
         client.invalidateQueries({ queryKey: taskId ? queryKeys.task.of(taskId) : queryKeys.task.all }),
       ]),
   }

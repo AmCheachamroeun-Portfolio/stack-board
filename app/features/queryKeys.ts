@@ -15,7 +15,8 @@ export const queryKeys = {
   capabilities: family<[]>('capabilities'),
   authProviders: family<[]>('auth-providers'),
 
-  workspaceAudit: family<[workspaceId: string, event: string, actor: string, from: string, through: string]>('workspace-audit'),
+  workspaceAudit:
+    family<[workspaceId: string, event: string, actor: string, from: string, through: string]>('workspace-audit'),
   members: family<[workspaceId: unknown]>('members'),
   invitations: family<[workspaceId: unknown]>('invitations'),
   invitation: family<[token: unknown]>('invite'),
@@ -27,7 +28,8 @@ export const queryKeys = {
   task: family<[taskId: unknown]>('task'),
   sprintRetrospective: family<[sprintId: unknown]>('sprint-retrospective'),
   retrospectiveActions: family<[sprintId: unknown]>('retrospective-actions'),
-  relationshipSearch: family<[task: string, phrase: string, sameProject: boolean, hasChecklist: boolean]>('relationship-search'),
+  relationshipSearch:
+    family<[task: string, phrase: string, sameProject: boolean, hasChecklist: boolean]>('relationship-search'),
   projectGoals: family<[projectId: string]>('project-goals'),
   projectMute: family<[user: unknown, projectId: unknown]>('project-mute'),
   projectFiles: family<[projectId: unknown]>('project-files'),
@@ -42,7 +44,7 @@ export const queryKeys = {
   views: family<[projectId: unknown]>('views'),
   archived: family<[projectId: unknown]>('archived'),
   templates: family<[workspaceId: unknown]>('task-templates'),
-  activity: family<[projectId: unknown, stamp: unknown]>('project-activity'),
+  activity: family<[projectId: unknown]>('project-activity'),
   developmentLinks: family<[projectId: unknown]>('development-links'),
   fields: family<[projectId: unknown]>('custom-fields'),
   approvals: {
@@ -64,15 +66,17 @@ export const queryKeys = {
   weeklySummary: family<[workspaceId: unknown, from: unknown]>('weekly-summary'),
   taskRequestForm: family<[projectId: unknown]>('project-task-form'),
   projectNotes: {
-    ...family<[projectId: unknown, term: unknown, category: unknown, archived: unknown, page: unknown]>('project-notes'),
+    ...family<[projectId: unknown, term: unknown, category: unknown, archived: unknown, page: unknown]>(
+      'project-notes',
+    ),
     project: (projectId: unknown) => ['project-notes', projectId] as const,
   },
   noteHistory: family<[noteId: unknown]>('note-history'),
   projectNote: family<[projectId: unknown, noteId: unknown]>('project-note'),
   projectTemplates: family<[workspaceId: unknown]>('project-templates'),
   workload: family<[workspaceId: unknown, from: unknown, to: unknown, projectId: unknown]>('workload'),
-  analytics: family<[projectId: unknown, stamp: unknown]>('analytics'),
-  burndown: family<[sprintId: unknown, stamp: unknown]>('burndown'),
+  analytics: family<[projectId: unknown]>('analytics'),
+  burndown: family<[projectId: unknown, sprintId: unknown]>('burndown'),
 
   home: {
     ...family<[workspaceId: unknown]>('home'),
@@ -100,3 +104,7 @@ export const queryKeys = {
 
 /** Marks writes to one board, so refetching can wait until the last of them has finished. */
 export const writeKey = (projectId: string) => ['task-write', projectId] as const
+
+/** Cached reports affected by task, sprint or project writes. */
+export const projectReportKeys = (projectId: string) =>
+  [queryKeys.analytics.of(projectId), queryKeys.activity.of(projectId), [...queryKeys.burndown.all, projectId]] as const

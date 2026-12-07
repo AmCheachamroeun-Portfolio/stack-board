@@ -79,7 +79,9 @@ const empty = computed(
       <h1 class="font-semibold">{{ t('Projects') }}</h1>
       <span class="truncate text-xs text-subtle">{{ workspace?.name }}</span>
       <template #actions>
-        <UiButton as-child size="sm" variant="ghost"><NuxtLink to="/portfolio">{{ t('Portfolio') }}</NuxtLink></UiButton>
+        <UiButton as-child size="sm" variant="ghost"
+          ><NuxtLink to="/portfolio">{{ t('Portfolio') }}</NuxtLink></UiButton
+        >
         <UiInput
           v-model="search"
           type="search"
@@ -93,7 +95,11 @@ const empty = computed(
       </template>
       <template #toolbar>
         <div class="flex px-3 pb-2 sm:px-4">
-          <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Show')">
+          <div
+            class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap"
+            role="group"
+            :aria-label="t('Show')"
+          >
             <button
               v-for="[value, label] in tabs"
               :key="value"
@@ -171,7 +177,9 @@ const empty = computed(
             >
             <span class="w-36 shrink-0 max-sm:hidden"
               ><span class="mb-1 flex justify-between text-[0.6875rem] text-muted tabular-nums"
-                ><span>{{ t('{done}/{total} done', { done: project.completed_count, total: project.task_count }) }}</span
+                ><span>{{
+                  t('{done}/{total} done', { done: project.completed_count, total: project.task_count })
+                }}</span
                 ><span>{{ percent(project.completed_count, project.task_count) }}%</span></span
               ><ProgressBar
                 :value="percent(project.completed_count, project.task_count)"
@@ -187,7 +195,8 @@ const empty = computed(
             ><Star :class="project.is_favorite && 'fill-current text-(--c-amber)'"
           /></UiButton>
           <ActionMenu :items="menu(project)" align="end"
-            ><UiButton variant="ghost" size="icon-sm" :aria-label="t('{name} options', { name: project.name })"><Ellipsis /></UiButton
+            ><UiButton variant="ghost" size="icon-sm" :aria-label="t('{name} options', { name: project.name })"
+              ><Ellipsis /></UiButton
           ></ActionMenu>
         </li>
       </ul>

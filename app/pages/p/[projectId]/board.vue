@@ -12,7 +12,13 @@ type Lane = {
   label: string
   tasks: TaskCard[]
   visible: TaskCard[]
-  defaults?: { priority?: Priority; type?: TaskType; assignees?: string[]; fixedMilestone?: string | null; parentId?: string }
+  defaults?: {
+    priority?: Priority
+    type?: TaskType
+    assignees?: string[]
+    fixedMilestone?: string | null
+    parentId?: string
+  }
 }
 
 const { projectId, board, visible } = useProjectContext()
@@ -30,17 +36,23 @@ const group = computed<Group>({
     const saved = preferences.value[projectId.value]
     return choices.value.some(([key]) => saved === key) ? saved! : 'none'
   },
-  set: (value) => { preferences.value[projectId.value] = value },
+  set: (value) => {
+    preferences.value[projectId.value] = value
+  },
 })
 
 const collapsed = ref<string[]>([])
 const toggle = (key: string) => {
-  collapsed.value = collapsed.value.includes(key) ? collapsed.value.filter((value) => value !== key) : [...collapsed.value, key]
+  collapsed.value = collapsed.value.includes(key)
+    ? collapsed.value.filter((value) => value !== key)
+    : [...collapsed.value, key]
 }
 
 const pageSize = 10
 const visibleLanes = ref(pageSize)
-watch(group, () => { visibleLanes.value = pageSize })
+watch(group, () => {
+  visibleLanes.value = pageSize
+})
 
 const lanes = computed(() => {
   if (group.value === 'none') return []
@@ -57,11 +69,16 @@ const lanes = computed(() => {
       case 'assignee': {
         // Use a stable UUID order so a task with several assignees appears exactly once.
         const id = task.assignee_ids.filter((person) => members.has(person)).sort()[0]
-        return id ? { key: id, label: members.get(id)!, defaults: { assignees: [id] } }
+        return id
+          ? { key: id, label: members.get(id)!, defaults: { assignees: [id] } }
           : { key: 'none', label: t('Unassigned'), defaults: { assignees: [] } }
       }
       case 'priority':
-        return { key: task.priority, label: t(priorities.get(task.priority) ?? task.priority), defaults: { priority: task.priority } }
+        return {
+          key: task.priority,
+          label: t(priorities.get(task.priority) ?? task.priority),
+          defaults: { priority: task.priority },
+        }
       case 'type':
         return { key: task.type, label: t(types.get(task.type) ?? task.type), defaults: { type: task.type } }
       case 'epic': {
@@ -121,9 +138,16 @@ const lanes = computed(() => {
             :aria-expanded="!collapsed.includes(lane.key)"
             @click="toggle(lane.key)"
           >
-            <ChevronDown class="size-4 shrink-0" :class="collapsed.includes(lane.key) && '-rotate-90'" aria-hidden="true" />
+            <ChevronDown
+              class="size-4 shrink-0"
+              :class="collapsed.includes(lane.key) && '-rotate-90'"
+              aria-hidden="true"
+            />
             <span class="min-w-0 truncate">{{ lane.label }}</span>
-            <span class="text-subtle tabular-nums">{{ lane.visible.length }}<template v-if="lane.visible.length !== lane.tasks.length">/{{ lane.tasks.length }}</template></span>
+            <span class="text-subtle tabular-nums"
+              >{{ lane.visible.length
+              }}<template v-if="lane.visible.length !== lane.tasks.length">/{{ lane.tasks.length }}</template></span
+            >
           </button>
         </h2>
         <div v-if="!collapsed.includes(lane.key)" class="h-[clamp(15rem,42dvh,26rem)]">

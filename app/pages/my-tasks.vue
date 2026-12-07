@@ -31,10 +31,18 @@ const db = useDb()
 const userId = useUserId()
 const client = useQueryClient()
 const workspaceProjects = useProjects()
-const term = refDebounced(computed(() => search.value.trim()), 250)
+const term = refDebounced(
+  computed(() => search.value.trim()),
+  250,
+)
 const invalidRange = computed(() => !!from.value && !!through.value && from.value > through.value)
-watch([workspaceId, collection, project, priority, sort, term, type, bucket, from, through, today],
-  () => { page.value = 0 }, { flush: 'sync' })
+watch(
+  [workspaceId, collection, project, priority, sort, term, type, bucket, from, through, today],
+  () => {
+    page.value = 0
+  },
+  { flush: 'sync' },
+)
 watch(collection, (value) => {
   sort.value = value === 'recent' ? 'recent' : 'due'
   bucket.value = ''
@@ -59,12 +67,24 @@ const query = useQuery({
   enabled: () => !!userId.value && !!workspaceId.value && !invalidRange.value,
   queryFn: async ({ signal, queryKey }) => {
     const input = queryKey[3]
-    return await unwrap(db.rpc('get_personal_tasks', {
-      p_workspace: input.workspace!, p_today: input.today, p_collection: input.collection,
-      p_bucket: input.bucket, p_project: input.project || undefined, p_priority: input.priority || undefined,
-      p_type: input.type || undefined, p_from: input.from || undefined, p_to: input.through || undefined,
-      p_query: input.search, p_sort: input.sort, p_offset: input.offset,
-    }).abortSignal(signal)) as unknown as { tasks: TaskSummary[]; counts: Partial<Record<DueState, number>> }
+    return (await unwrap(
+      db
+        .rpc('get_personal_tasks', {
+          p_workspace: input.workspace!,
+          p_today: input.today,
+          p_collection: input.collection,
+          p_bucket: input.bucket,
+          p_project: input.project || undefined,
+          p_priority: input.priority || undefined,
+          p_type: input.type || undefined,
+          p_from: input.from || undefined,
+          p_to: input.through || undefined,
+          p_query: input.search,
+          p_sort: input.sort,
+          p_offset: input.offset,
+        })
+        .abortSignal(signal),
+    )) as unknown as { tasks: TaskSummary[]; counts: Partial<Record<DueState, number>> }
   },
 })
 const hasMore = computed(() => (query.data.value?.tasks.length ?? 0) > pageSize)
@@ -88,11 +108,17 @@ const plan = ref<TaskPlan | null>(null)
 const planError = ref('')
 const planOpen = computed({
   get: () => !!plan.value,
-  set: (open) => { if (!open) plan.value = null },
+  set: (open) => {
+    if (!open) plan.value = null
+  },
 })
-watch(workspaceId, () => { project.value = ''; plan.value = null })
+watch(workspaceId, () => {
+  project.value = ''
+  plan.value = null
+})
 function startPlan(task?: TaskSummary) {
-  const destination = task?.project_id ?? (editableIds.value.has(project.value) ? project.value : editableProjects.value[0]?.id)
+  const destination =
+    task?.project_id ?? (editableIds.value.has(project.value) ? project.value : editableProjects.value[0]?.id)
   if (!destination || !editableIds.value.has(destination)) return
   planError.value = ''
   plan.value = {
@@ -109,39 +135,48 @@ const savePlan = useMutation({
   meta: { silent: true },
   mutationFn: async (value: TaskPlan & { actor: string }) => {
     if (!value.id) {
-      return unwrap(db.rpc('create_task', {
-        p_project: value.projectId,
-        p_title: value.title,
-        p_due_date: value.due || undefined,
-        p_priority: value.priority,
-        p_assignees: [value.actor],
-      }))
+      return unwrap(
+        db.rpc('create_task', {
+          p_project: value.projectId,
+          p_title: value.title,
+          p_due_date: value.due || undefined,
+          p_priority: value.priority,
+          p_assignees: [value.actor],
+        }),
+      )
     }
     const due = value.due || null
     const changedDue = due !== value.originalDue
     const changedPriority = value.priority !== value.originalPriority
     if (!changedDue && !changedPriority) return
-    let update = db.from('tasks')
+    let update = db
+      .from('tasks')
       .update({ ...(changedDue && { due_date: due }), ...(changedPriority && { priority: value.priority }) })
       .eq('project_id', value.projectId)
       .eq('id', value.id)
       .is('archived_at', null)
-    if (changedDue) update = value.originalDue === null
-      ? update.is('due_date', null)
-      : update.eq('due_date', value.originalDue)
+    if (changedDue)
+      update = value.originalDue === null ? update.is('due_date', null) : update.eq('due_date', value.originalDue)
     if (changedPriority) update = update.eq('priority', value.originalPriority)
     const rows = await unwrap(update.select('id'))
     if (!rows.length) {
       void client.invalidateQueries({ queryKey: queryKeys.home.all })
-      throw Object.assign(new Error('The task changed or is no longer editable. Reopen it to continue.'), { code: 'P0001' })
+      throw Object.assign(new Error('The task changed or is no longer editable. Reopen it to continue.'), {
+        code: 'P0001',
+      })
     }
   },
   onSuccess: (_data, value) => {
     for (const queryKey of [
-      queryKeys.board.of(value.projectId), queryKeys.home.all, queryKeys.workload.all,
-      queryKeys.timeline.all, queryKeys.weeklySummary.all, queryKeys.projects.all,
+      queryKeys.board.of(value.projectId),
+      queryKeys.home.all,
+      queryKeys.workload.all,
+      queryKeys.timeline.all,
+      queryKeys.weeklySummary.all,
+      queryKeys.projects.all,
       ...(value.id ? [queryKeys.task.of(value.id)] : []),
-    ]) void client.invalidateQueries({ queryKey })
+    ])
+      void client.invalidateQueries({ queryKey })
   },
 })
 async function submitPlan() {
@@ -159,8 +194,7 @@ async function submitPlan() {
   }
 }
 const projects = computed(() =>
-  (workspaceProjects.data.value ?? []).filter((item) => !item.archived_at)
-    .sort((a, b) => a.name.localeCompare(b.name)),
+  (workspaceProjects.data.value ?? []).filter((item) => !item.archived_at).sort((a, b) => a.name.localeCompare(b.name)),
 )
 const groups = computed(() =>
   groupByDue(matching.value, new Date(`${today.value}T12:00:00`))
@@ -176,10 +210,22 @@ const groups = computed(() =>
       return { ...group, sections: [...rows.values()] }
     }),
 )
-const filtered = computed(() => !!(search.value.trim() || priority.value || project.value ||
-  type.value || bucket.value || from.value || through.value))
+const filtered = computed(
+  () =>
+    !!(
+      search.value.trim() ||
+      priority.value ||
+      project.value ||
+      type.value ||
+      bucket.value ||
+      from.value ||
+      through.value
+    ),
+)
 const closed = ref<DueState[]>([])
-watch(bucket, (value) => { if (value) closed.value = closed.value.filter((item) => item !== value) })
+watch(bucket, (value) => {
+  if (value) closed.value = closed.value.filter((item) => item !== value)
+})
 const toggle = (state: DueState) => {
   closed.value = closed.value.includes(state) ? closed.value.filter((s) => s !== state) : [...closed.value, state]
 }
@@ -190,7 +236,6 @@ const toggle = (state: DueState) => {
     <PageHeader>
       <h1 class="font-semibold">{{ t('My Tasks') }}</h1>
       <template #actions>
-
         <UiButton v-if="editableProjects.length" size="sm" variant="primary" @click="startPlan()">
           <Plus /><span class="max-sm:sr-only">{{ t('New task') }}</span>
         </UiButton>
@@ -234,7 +279,9 @@ const toggle = (state: DueState) => {
           <option value="title">{{ t('Title') }}</option>
           <option v-if="collection === 'recent'" value="recent">{{ t('Recently viewed') }}</option>
         </UiSelect>
-        <UiButton size="sm" :aria-pressed="byProject" @click="byProject = !byProject">{{ t('Group by project') }}</UiButton>
+        <UiButton size="sm" :aria-pressed="byProject" @click="byProject = !byProject">{{
+          t('Group by project')
+        }}</UiButton>
         <label class="flex items-center gap-1.5 text-xs text-muted">
           {{ t('Due from') }} <UiInput v-model="from" type="date" />
         </label>
@@ -245,7 +292,11 @@ const toggle = (state: DueState) => {
       <p v-if="invalidRange" class="mx-auto max-w-5xl text-sm text-destructive" role="alert">
         {{ t('The end date must be on or after the start date.') }}
       </p>
-      <ErrorState v-else-if="query.error.value && !query.data.value" :error="query.error.value" @retry="query.refetch()" />
+      <ErrorState
+        v-else-if="query.error.value && !query.data.value"
+        :error="query.error.value"
+        @retry="query.refetch()"
+      />
       <div
         v-else-if="!query.data.value"
         class="mx-auto flex max-w-5xl flex-col gap-2"
@@ -257,13 +308,23 @@ const toggle = (state: DueState) => {
       <div v-else-if="!groups.length" class="mx-auto max-w-5xl rounded-xl bg-surface shadow-card">
         <EmptyState
           :icon="SquareCheckBig"
-          :title="filtered ? t('No matching tasks') : collection === 'bookmarks' ? t('No bookmarked tasks')
-            : collection === 'recent' ? t('No recently viewed tasks') : t('No tasks assigned to you')"
+          :title="
+            filtered
+              ? t('No matching tasks')
+              : collection === 'bookmarks'
+                ? t('No bookmarked tasks')
+                : collection === 'recent'
+                  ? t('No recently viewed tasks')
+                  : t('No tasks assigned to you')
+          "
           :description="
             filtered
               ? t('Try a different search or filter.')
-              : collection === 'bookmarks' ? t('Bookmark a task from its details to find it here.')
-                : collection === 'recent' ? undefined : t('When someone assigns you work in this workspace it appears here, grouped by deadline.')
+              : collection === 'bookmarks'
+                ? t('Bookmark a task from its details to find it here.')
+                : collection === 'recent'
+                  ? undefined
+                  : t('When someone assigns you work in this workspace it appears here, grouped by deadline.')
           "
         />
       </div>
@@ -280,7 +341,10 @@ const toggle = (state: DueState) => {
               <ChevronDown
                 class="size-3.5 transition-transform"
                 :class="closed.includes(group.state) && '-rotate-90'"
-              />{{ group.label }}<span class="font-normal text-subtle tabular-nums">{{ query.data.value?.counts[group.state] ?? group.tasks.length }}</span>
+              />{{ group.label
+              }}<span class="font-normal text-subtle tabular-nums">{{
+                query.data.value?.counts[group.state] ?? group.tasks.length
+              }}</span>
             </button>
           </h2>
           <div v-if="!closed.includes(group.state)" class="space-y-2">
@@ -289,17 +353,21 @@ const toggle = (state: DueState) => {
               <ul class="overflow-hidden rounded-xl bg-surface shadow-card">
                 <SummaryRow v-for="task in section.tasks" :key="task.id" :task="task">
                   <UiButton
-                    v-if="editableIds.has(task.project_id)" size="icon-sm" variant="ghost" class="mr-1"
-                    :aria-label="t('Plan {name}', { name: task.title })" @click="startPlan(task)"
-                  ><Pencil /></UiButton>
+                    v-if="editableIds.has(task.project_id)"
+                    size="icon-sm"
+                    variant="ghost"
+                    class="mr-1"
+                    :aria-label="t('Plan {name}', { name: task.title })"
+                    @click="startPlan(task)"
+                    ><Pencil
+                  /></UiButton>
                 </SummaryRow>
               </ul>
             </div>
           </div>
         </section>
       </div>
-      <div v-if="!invalidRange && (page || hasMore)"
-        class="mx-auto mt-4 flex max-w-5xl gap-2">
+      <div v-if="!invalidRange && (page || hasMore)" class="mx-auto mt-4 flex max-w-5xl gap-2">
         <UiButton size="sm" :disabled="!page" @click="page--">{{ t('Previous page') }}</UiButton>
         <UiButton size="sm" :disabled="!hasMore" @click="page++">{{ t('Next page') }}</UiButton>
       </div>

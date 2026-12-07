@@ -18,16 +18,29 @@ const search = ref('')
 const category = ref('')
 const archived = ref(false)
 const historyOpen = ref(false)
-const term = refDebounced(computed(() => search.value.trim()), 220)
-const categoryTerm = refDebounced(computed(() => category.value.trim()), 220)
+const term = refDebounced(
+  computed(() => search.value.trim()),
+  220,
+)
+const categoryTerm = refDebounced(
+  computed(() => category.value.trim()),
+  220,
+)
 const pageSize = 25
 const page = ref(0)
-watch([term, categoryTerm, archived], () => { page.value = 0 }, { flush: 'sync' })
+watch(
+  [term, categoryTerm, archived],
+  () => {
+    page.value = 0
+  },
+  { flush: 'sync' },
+)
 
 const notes = useQuery({
   queryKey: queryKeys.projectNotes.of(projectId, term, categoryTerm, archived, page),
   queryFn: () => {
-    let request = db.from('project_notes')
+    let request = db
+      .from('project_notes')
       .select('id, title, category, is_pinned')
       .eq('project_id', projectId.value)
       .order('is_pinned', { ascending: false })
@@ -36,25 +49,42 @@ const notes = useQuery({
       .range(page.value * pageSize, (page.value + 1) * pageSize)
     request = archived.value ? request.not('archived_at', 'is', null) : request.is('archived_at', null)
     if (categoryTerm.value) request = request.eq('category', categoryTerm.value)
-    return unwrap(term.value ? request.textSearch('search_document', term.value, { config: 'simple', type: 'plain' }) : request)
+    return unwrap(
+      term.value ? request.textSearch('search_document', term.value, { config: 'simple', type: 'plain' }) : request,
+    )
   },
   retry: (count, error) => !isMissingFeature(error) && count < 2,
 })
 const items = computed(() => notes.data.value?.slice(0, pageSize) ?? [])
-const id = computed(() => typeof route.query.note === 'string' ? route.query.note : null)
-watch(id, () => { historyOpen.value = false })
+const id = computed(() => (typeof route.query.note === 'string' ? route.query.note : null))
+watch(id, () => {
+  historyOpen.value = false
+})
 const note = useQuery({
   queryKey: queryKeys.projectNote.of(projectId, id),
   enabled: () => !!id.value,
-  queryFn: () => unwrap(db.from('project_notes')
-    .select('id, title, body, body_text, category, is_pinned, archived_at, updated_at, revision, author:profiles!project_notes_author_id_fkey(full_name)')
-    .eq('id', id.value!)
-    .eq('project_id', projectId.value)
-    .single()),
+  queryFn: () =>
+    unwrap(
+      db
+        .from('project_notes')
+        .select(
+          'id, title, body, body_text, category, is_pinned, archived_at, updated_at, revision, author:profiles!project_notes_author_id_fkey(full_name)',
+        )
+        .eq('id', id.value!)
+        .eq('project_id', projectId.value)
+        .single(),
+    ),
   retry: (count, error) => !isMissingFeature(error) && (error as { code?: string }).code !== 'PGRST116' && count < 2,
 })
 
-type Draft = { id: string | null; title: string; category: string; body: Json | null; body_text: string; revision: number | null }
+type Draft = {
+  id: string | null
+  title: string
+  category: string
+  body: Json | null
+  body_text: string
+  revision: number | null
+}
 const draft = ref<Draft | null>(null)
 const error = ref('')
 const routeAfterSave = ref(false)
@@ -74,16 +104,28 @@ const save = useMutation({
   mutationFn: async (value: Draft) => {
     const fields = { title: value.title, category: value.category.trim(), body: value.body, body_text: value.body_text }
     if (!value.id) {
-      return unwrap(db.from('project_notes').insert({ project_id: projectId.value, ...fields }).select('id').single())
+      return unwrap(
+        db
+          .from('project_notes')
+          .insert({ project_id: projectId.value, ...fields })
+          .select('id')
+          .single(),
+      )
     }
-    const rows = await unwrap(db.from('project_notes')
-      .update(fields)
-      .eq('project_id', projectId.value)
-      .eq('id', value.id)
-      .eq('revision', value.revision!)
-      .is('archived_at', null)
-      .select('id'))
-    if (!rows.length) throw Object.assign(new Error('The note changed or is no longer editable. Your draft is still here.'), { code: 'P0001' })
+    const rows = await unwrap(
+      db
+        .from('project_notes')
+        .update(fields)
+        .eq('project_id', projectId.value)
+        .eq('id', value.id)
+        .eq('revision', value.revision!)
+        .is('archived_at', null)
+        .select('id'),
+    )
+    if (!rows.length)
+      throw Object.assign(new Error('The note changed or is no longer editable. Your draft is still here.'), {
+        code: 'P0001',
+      })
     return rows[0]!
   },
 })
@@ -97,15 +139,25 @@ function refreshNote(project: string, noteId: string) {
   ])
 }
 const organize = useMutation({
-  mutationFn: (value: { noteId: string; project: string; patch: { is_pinned: boolean } | { archived_at: string | null } }) =>
-    affected(db.from('project_notes').update(value.patch).eq('id', value.noteId).eq('project_id', value.project).select('id')),
+  mutationFn: (value: {
+    noteId: string
+    project: string
+    patch: { is_pinned: boolean } | { archived_at: string | null }
+  }) =>
+    affected(
+      db.from('project_notes').update(value.patch).eq('id', value.noteId).eq('project_id', value.project).select('id'),
+    ),
   onSuccess: (_rows, value) => refreshNote(value.project, value.noteId),
 })
 const restore = useMutation({
   mutationFn: (value: { noteId: string; project: string; revision: number; expected: number }) =>
-    check(db.rpc('restore_project_note_revision', {
-      p_note: value.noteId, p_revision: value.revision, p_expected: value.expected,
-    })),
+    check(
+      db.rpc('restore_project_note_revision', {
+        p_note: value.noteId,
+        p_revision: value.revision,
+        p_expected: value.expected,
+      }),
+    ),
   onSuccess: async (_data, value) => {
     await refreshNote(value.project, value.noteId)
     if (id.value === value.noteId) historyOpen.value = false
@@ -118,14 +170,21 @@ function restoreVersion(revision: number, expected: number) {
 async function toggleArchive() {
   const current = note.data.value
   if (!current || !board.value.can_edit || organize.isPending.value) return
-  if (!current.archived_at && !await confirm({
-    title: t('Archive this note?'),
-    description: t('You can restore it from archived notes.'),
-    confirmLabel: t('Archive'),
-  })) return
-  if (id.value === current.id) organize.mutate({
-    noteId: current.id, project: projectId.value, patch: { archived_at: current.archived_at ? null : new Date().toISOString() },
-  })
+  if (
+    !current.archived_at &&
+    !(await confirm({
+      title: t('Archive this note?'),
+      description: t('You can restore it from archived notes.'),
+      confirmLabel: t('Archive'),
+    }))
+  )
+    return
+  if (id.value === current.id)
+    organize.mutate({
+      noteId: current.id,
+      project: projectId.value,
+      patch: { archived_at: current.archived_at ? null : new Date().toISOString() },
+    })
 }
 
 async function submit() {
@@ -153,13 +212,18 @@ async function submit() {
 function mayLeave() {
   if (routeAfterSave.value || !draft.value) return true
   if (save.isPending.value) return false
-  return confirm({ title: t('Discard unsaved changes?'), description: t('Your note edits have not been saved.'), confirmLabel: t('Discard'), destructive: true })
+  return confirm({
+    title: t('Discard unsaved changes?'),
+    description: t('Your note edits have not been saved.'),
+    confirmLabel: t('Discard'),
+    destructive: true,
+  })
 }
 
 onBeforeRouteLeave(mayLeave)
 onBeforeRouteUpdate(async (to, from) => {
   if (to.query.note === from.query.note) return true
-  if (!await mayLeave()) return false
+  if (!(await mayLeave())) return false
   draft.value = null
   return true
 })
@@ -177,13 +241,23 @@ onBeforeRouteUpdate(async (to, from) => {
       <div class="grid items-start gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <section class="min-w-0 rounded-xl bg-surface p-3 shadow-card" :aria-label="t('Project notes')">
           <UiInput
-            v-model="search" type="search" maxlength="120"
-            :aria-label="t('Search project notes')" :placeholder="t('Search project notes')"
+            v-model="search"
+            type="search"
+            maxlength="120"
+            :aria-label="t('Search project notes')"
+            :placeholder="t('Search project notes')"
           />
           <div class="mt-2 flex flex-wrap gap-2">
-            <UiInput v-model="category" maxlength="60" class="min-w-32 flex-1"
-              :placeholder="t('Filter by exact category')" :aria-label="t('Filter by exact category')" />
-            <UiButton size="sm" :aria-pressed="archived" @click="archived = !archived">{{ t('Archived notes') }}</UiButton>
+            <UiInput
+              v-model="category"
+              maxlength="60"
+              class="min-w-32 flex-1"
+              :placeholder="t('Filter by exact category')"
+              :aria-label="t('Filter by exact category')"
+            />
+            <UiButton size="sm" :aria-pressed="archived" @click="archived = !archived">{{
+              t('Archived notes')
+            }}</UiButton>
           </div>
           <ErrorState v-if="notes.isError.value" :error="notes.error.value" @retry="notes.refetch()" />
           <UiSkeleton v-else-if="notes.isPending.value" class="mt-2 h-16" />
@@ -223,13 +297,19 @@ onBeforeRouteUpdate(async (to, from) => {
               :content="draft.body"
               :editable="board.can_edit && !save.isPending.value"
               :label="t('Note')"
-              @change="draft && Object.assign(draft, { body: $event.empty ? null : $event.json, body_text: $event.text })"
+              @change="
+                draft && Object.assign(draft, { body: $event.empty ? null : $event.json, body_text: $event.text })
+              "
               @submit="submit"
             />
             <p v-if="error" class="text-xs text-destructive" role="alert">{{ error }}</p>
             <div class="flex flex-wrap gap-2">
-              <UiButton type="submit" variant="primary" :disabled="!board.can_edit" :loading="save.isPending.value">{{ t('Save') }}</UiButton>
-              <UiButton variant="ghost" :disabled="save.isPending.value" @click="draft = null">{{ t('Cancel') }}</UiButton>
+              <UiButton type="submit" variant="primary" :disabled="!board.can_edit" :loading="save.isPending.value">{{
+                t('Save')
+              }}</UiButton>
+              <UiButton variant="ghost" :disabled="save.isPending.value" @click="draft = null">{{
+                t('Cancel')
+              }}</UiButton>
             </div>
           </form>
           <EmptyState v-else-if="!id" :icon="FileText" :title="t('Select a note')" />
@@ -241,11 +321,23 @@ onBeforeRouteUpdate(async (to, from) => {
               <div class="flex flex-wrap gap-1">
                 <UiButton size="sm" variant="ghost" @click="historyOpen = true">{{ t('Note history') }}</UiButton>
                 <template v-if="board.can_edit">
-                  <UiButton v-if="!note.data.value.archived_at" size="sm" variant="ghost" @click="edit">{{ t('Edit') }}</UiButton>
-                  <UiButton v-if="!note.data.value.archived_at" size="sm" variant="ghost" :disabled="organize.isPending.value"
-                    @click="organize.mutate({
-                      noteId: note.data.value.id, project: projectId, patch: { is_pinned: !note.data.value.is_pinned },
-                    })">{{ note.data.value.is_pinned ? t('Unpin note') : t('Pin note') }}</UiButton>
+                  <UiButton v-if="!note.data.value.archived_at" size="sm" variant="ghost" @click="edit">{{
+                    t('Edit')
+                  }}</UiButton>
+                  <UiButton
+                    v-if="!note.data.value.archived_at"
+                    size="sm"
+                    variant="ghost"
+                    :disabled="organize.isPending.value"
+                    @click="
+                      organize.mutate({
+                        noteId: note.data.value.id,
+                        project: projectId,
+                        patch: { is_pinned: !note.data.value.is_pinned },
+                      })
+                    "
+                    >{{ note.data.value.is_pinned ? t('Unpin note') : t('Pin note') }}</UiButton
+                  >
                   <UiButton size="sm" variant="ghost" :disabled="organize.isPending.value" @click="toggleArchive">
                     {{ note.data.value.archived_at ? t('Restore') : t('Archive') }}
                   </UiButton>
@@ -258,9 +350,16 @@ onBeforeRouteUpdate(async (to, from) => {
               <template v-if="note.data.value.category"> · {{ note.data.value.category }}</template>
               <template v-if="note.data.value.archived_at"> · {{ t('Archived') }}</template>
             </p>
-            <ProjectNoteHistory v-if="historyOpen" :key="note.data.value.id" :note-id="note.data.value.id"
-              :revision="note.data.value.revision" :can-restore="board.can_edit && !note.data.value.archived_at"
-              :busy="restore.isPending.value" @restore="restoreVersion" @close="historyOpen = false" />
+            <ProjectNoteHistory
+              v-if="historyOpen"
+              :key="note.data.value.id"
+              :note-id="note.data.value.id"
+              :revision="note.data.value.revision"
+              :can-restore="board.can_edit && !note.data.value.archived_at"
+              :busy="restore.isPending.value"
+              @restore="restoreVersion"
+              @close="historyOpen = false"
+            />
             <LazyRichEditor
               v-if="note.data.value.body"
               :key="`${note.data.value.id}:${note.data.value.revision}`"

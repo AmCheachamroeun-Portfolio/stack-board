@@ -9,7 +9,12 @@ const most = computed(() => Math.max(3600, ...props.days.map((d) => props.second
 
 <template>
   <ul class="grid grid-cols-7 gap-1">
-    <li v-for="day in days" :key="day" class="flex flex-col items-center gap-1" :title="formatDuration(seconds[day] ?? 0)">
+    <li
+      v-for="day in days"
+      :key="day"
+      class="flex flex-col items-center gap-1"
+      :title="formatDuration(seconds[day] ?? 0)"
+    >
       <span class="flex h-12 w-full items-end overflow-hidden rounded-sm bg-active" aria-hidden="true"
         ><span class="w-full bg-primary" :style="{ height: `${((seconds[day] ?? 0) / most) * 100}%` }"
       /></span>

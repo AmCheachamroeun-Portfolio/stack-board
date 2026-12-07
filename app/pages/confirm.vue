@@ -29,7 +29,9 @@ useTimeoutFn(() => {
     <template v-if="failure">
       <h1 class="text-base font-semibold">{{ t('We could not sign you in') }}</h1>
       <p class="mt-1 text-muted" role="alert">{{ failure }}</p>
-      <UiButton as-child variant="primary" class="mt-4"><NuxtLink to="/login">{{ t('Back to sign in') }}</NuxtLink></UiButton>
+      <UiButton as-child variant="primary" class="mt-4"
+        ><NuxtLink to="/login">{{ t('Back to sign in') }}</NuxtLink></UiButton
+      >
     </template>
     <p v-else class="flex items-center justify-center gap-2 text-muted" role="status">
       <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />{{ t('Signing you in…') }}

@@ -15,7 +15,10 @@ const panel = useTaskPanel()
 const editing = ref(false)
 const hasRule = computed(() => !!props.task.recurrence && !props.task.recurrence.spent)
 const frequencies: Record<Frequency, string> = {
-  daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly',
+  daily: 'Daily',
+  weekly: 'Weekly',
+  monthly: 'Monthly',
+  yearly: 'Yearly',
 }
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const settings = useQuery({
@@ -24,9 +27,14 @@ const settings = useQuery({
   queryFn: async ({ signal }) => {
     const taskId = props.task.id
     const [rule, dates] = await Promise.all([
-      unwrap(db.from('task_recurrences')
-        .select('interval_count, weekdays, ends_on, max_occurrences, occurrence_count, paused, skip_next, timezone')
-        .eq('task_id', taskId).single().abortSignal(signal)),
+      unwrap(
+        db
+          .from('task_recurrences')
+          .select('interval_count, weekdays, ends_on, max_occurrences, occurrence_count, paused, skip_next, timezone')
+          .eq('task_id', taskId)
+          .abortSignal(signal)
+          .single(),
+      ),
       unwrap(db.rpc('preview_task_recurrence', { p_task: taskId }).abortSignal(signal)),
     ])
     return { rule, dates }
@@ -56,9 +64,18 @@ function dayChanged(day: number, checked: boolean) {
     ? [...new Set([...selectedDays.value, day])].sort((a, b) => a - b)
     : selectedDays.value.filter((item) => item !== day)
 }
-function persist(next: Frequency | '', input: {
-  interval: number; days: number[]; end: string | null; max: number | null; paused: boolean; skip: boolean
-}, afterSave?: () => void) {
+function persist(
+  next: Frequency | '',
+  input: {
+    interval: number
+    days: number[]
+    end: string | null
+    max: number | null
+    paused: boolean
+    skip: boolean
+  },
+  afterSave?: () => void,
+) {
   if (!props.canEdit || tasks.repeat.isPending.value || props.task.recurrence?.spent) return
   const active = !!next
   const args: Database['public']['Functions']['configure_task_recurrence']['Args'] = {
@@ -74,7 +91,7 @@ function persist(next: Frequency | '', input: {
   }
   tasks.repeat.mutate(args, { onSuccess: afterSave })
 }
-function quickChange(value: string | number | null) {
+function quickChange(value: string | number | null | undefined) {
   const next = String(value || '') as Frequency | ''
   if (hasRule.value && !rule.value) return
   persist(next, {
@@ -87,26 +104,47 @@ function quickChange(value: string | number | null) {
   })
 }
 function save() {
-  persist(frequency.value, {
-    interval: Number(interval.value), days: selectedDays.value, end: end.value || null,
-    max: maximum.value === '' ? null : Number(maximum.value), paused: paused.value, skip: skip.value,
-  }, () => { editing.value = false })
+  persist(
+    frequency.value,
+    {
+      interval: Number(interval.value),
+      days: selectedDays.value,
+      end: end.value || null,
+      max: maximum.value === '' ? null : Number(maximum.value),
+      paused: paused.value,
+      skip: skip.value,
+    },
+    () => {
+      editing.value = false
+    },
+  )
 }
 </script>
 
 <template>
   <div v-if="task.recurrence?.spent" class="flex flex-wrap items-center gap-2">
     <span>{{ t(frequencies[task.recurrence.frequency]) }}</span>
-    <UiButton v-if="task.recurrence.next_task_id" variant="link" size="sm" class="px-0"
-      @click="panel.open(task.recurrence.next_task_id)">{{ t('Open next occurrence') }}</UiButton>
+    <UiButton
+      v-if="task.recurrence.next_task_id"
+      variant="link"
+      size="sm"
+      class="px-0"
+      @click="panel.open(task.recurrence.next_task_id)"
+      >{{ t('Open next occurrence') }}</UiButton
+    >
     <span v-else class="text-xs text-subtle">{{ t('Series ended') }}</span>
   </div>
   <div v-else class="space-y-1">
     <ErrorState v-if="hasRule && settings.error.value" :error="settings.error.value" @retry="settings.refetch()" />
     <div v-else class="flex flex-wrap items-center gap-2">
-      <UiSelect v-if="canEdit" class="w-40" :model-value="task.recurrence?.frequency ?? ''"
-        :aria-label="t('Repeats')" :disabled="tasks.repeat.isPending.value || (hasRule && !rule)"
-        @update:model-value="quickChange">
+      <UiSelect
+        v-if="canEdit"
+        class="w-40"
+        :model-value="task.recurrence?.frequency ?? ''"
+        :aria-label="t('Repeats')"
+        :disabled="tasks.repeat.isPending.value || (hasRule && !rule)"
+        @update:model-value="quickChange"
+      >
         <option value="">{{ t('Does not repeat') }}</option>
         <option v-for="(name, value) in frequencies" :key="value" :value="value">{{ t(name) }}</option>
       </UiSelect>
@@ -115,7 +153,13 @@ function save() {
       <span v-else-if="rule && rule.interval_count > 1" class="text-xs text-subtle">
         {{ t('Interval: {count}', { count: rule.interval_count }) }}
       </span>
-      <UiButton v-if="canEdit" size="sm" variant="ghost" :disabled="tasks.repeat.isPending.value || (hasRule && !rule)" @click="edit">
+      <UiButton
+        v-if="canEdit"
+        size="sm"
+        variant="ghost"
+        :disabled="tasks.repeat.isPending.value || (hasRule && !rule)"
+        @click="edit"
+      >
         {{ t('Set recurrence') }}
       </UiButton>
     </div>
@@ -147,26 +191,39 @@ function save() {
         <fieldset v-if="frequency === 'weekly'" class="flex flex-wrap gap-2">
           <legend class="mb-1 text-xs font-medium">{{ t('Repeat on') }}</legend>
           <label v-for="(day, index) in days" :key="day" class="flex items-center gap-1 text-xs">
-            <UiCheckbox :label="t(day)" :model-value="selectedDays.includes(index + 1)"
-              @update:model-value="dayChanged(index + 1, $event === true)" />
+            <UiCheckbox
+              :label="t(day)"
+              :model-value="selectedDays.includes(index + 1)"
+              @update:model-value="dayChanged(index + 1, $event === true)"
+            />
             {{ t(day) }}
           </label>
         </fieldset>
-        <UiField v-slot="{ id }" :label="t('Maximum occurrences')" :hint="t('Includes the current occurrence and earlier occurrences counted in this series.')">
+        <UiField
+          v-slot="{ id }"
+          :label="t('Maximum occurrences')"
+          :hint="t('Includes the current occurrence and earlier occurrences counted in this series.')"
+        >
           <UiInput :id="id" v-model="maximum" type="number" min="1" max="10000" />
         </UiField>
         <label class="flex items-center gap-2 text-sm">
-          <UiCheckbox :label="t('Pause recurrence')" v-model="paused" />{{ t('Pause recurrence') }}
+          <UiCheckbox v-model="paused" :label="t('Pause recurrence')" />{{ t('Pause recurrence') }}
         </label>
         <label class="flex items-center gap-2 text-sm">
-          <UiCheckbox :label="t('Skip the next date')" v-model="skip" />{{ t('Skip the next date') }}
+          <UiCheckbox v-model="skip" :label="t('Skip the next date')" />{{ t('Skip the next date') }}
         </label>
       </template>
     </form>
     <template #footer>
       <UiButton variant="ghost" @click="editing = false">{{ t('Cancel') }}</UiButton>
-      <UiButton type="submit" form="task-recurrence-form" variant="primary" :disabled="!canEdit"
-        :loading="tasks.repeat.isPending.value">{{ t('Save') }}</UiButton>
+      <UiButton
+        type="submit"
+        form="task-recurrence-form"
+        variant="primary"
+        :disabled="!canEdit"
+        :loading="tasks.repeat.isPending.value"
+        >{{ t('Save') }}</UiButton
+      >
     </template>
   </UiDialog>
 </template>

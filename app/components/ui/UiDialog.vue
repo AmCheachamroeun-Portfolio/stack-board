@@ -36,7 +36,9 @@ const open = defineModel<boolean>('open', { required: true })
           ></DialogClose>
         </header>
         <div class="min-h-0 overflow-y-auto px-4 pb-4"><slot /></div>
-        <footer v-if="$slots.footer" class="flex flex-wrap justify-end gap-2 border-t px-4 py-3"><slot name="footer" /></footer>
+        <footer v-if="$slots.footer" class="flex flex-wrap justify-end gap-2 border-t px-4 py-3">
+          <slot name="footer" />
+        </footer>
       </DialogContent>
     </DialogPortal>
   </DialogRoot>

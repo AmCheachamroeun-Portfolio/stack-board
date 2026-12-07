@@ -66,15 +66,17 @@ async function submit() {
           :aria-describedby="described"
         />
       </UiField>
-      <NuxtLink to="/forgot-password" class="self-end text-xs text-primary hover:underline">{{ t('Forgot password?') }}</NuxtLink>
+      <NuxtLink to="/forgot-password" class="self-end text-xs text-primary hover:underline">{{
+        t('Forgot password?')
+      }}</NuxtLink>
       <p v-if="failure" role="alert" class="text-xs text-destructive">{{ failure }}</p>
       <UiButton type="submit" variant="primary" size="lg" :loading="pending">{{ t('Sign in') }}</UiButton>
     </form>
     <p class="mt-4 text-center text-xs text-muted">
       {{ t('New to StackBoard?') }}
-      <NuxtLink :to="{ path: '/register', query: route.query }" class="font-medium text-primary hover:underline"
-        >{{ t('Create an account') }}</NuxtLink
-      >
+      <NuxtLink :to="{ path: '/register', query: route.query }" class="font-medium text-primary hover:underline">{{
+        t('Create an account')
+      }}</NuxtLink>
     </p>
   </div>
 </template>

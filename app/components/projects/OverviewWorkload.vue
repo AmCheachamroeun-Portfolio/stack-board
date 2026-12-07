@@ -46,7 +46,9 @@ const figures = computed(() => {
   >
     <header class="flex flex-wrap items-center gap-2">
       <h2 id="overview-workload-heading" class="font-semibold">{{ t('Workload, next 2 weeks') }}</h2>
-      <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline">{{ t('Details') }}</NuxtLink>
+      <NuxtLink :to="`/p/${projectId}/workload`" class="ml-auto text-xs text-primary hover:underline">{{
+        t('Details')
+      }}</NuxtLink>
     </header>
     <p v-if="query.error.value && !query.data.value" class="mt-2 text-xs text-destructive" role="alert">
       {{ t('Workload could not be loaded.') }}
@@ -70,7 +72,9 @@ const figures = computed(() => {
       <p v-if="figures.unestimated || figures.unassigned" class="mt-1 text-xs text-subtle tabular-nums">
         <template v-if="figures.unassigned">{{ t('{count} open unassigned', { count: figures.unassigned }) }}</template>
         <template v-if="figures.unassigned && figures.unestimated"> · </template>
-        <template v-if="figures.unestimated">{{ t('{count} open without estimate', { count: figures.unestimated }) }}</template>
+        <template v-if="figures.unestimated">{{
+          t('{count} open without estimate', { count: figures.unestimated })
+        }}</template>
       </p>
     </template>
   </section>

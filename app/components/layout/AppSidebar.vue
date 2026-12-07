@@ -173,7 +173,11 @@ function openSearch() {
       </ActionMenu>
     </div>
 
-    <nav class="mt-3 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-2" :aria-label="t('Main')" @keydown="roam">
+    <nav
+      class="mt-3 flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-2"
+      :aria-label="t('Main')"
+      @keydown="roam"
+    >
       <NuxtLink
         to="/"
         data-nav

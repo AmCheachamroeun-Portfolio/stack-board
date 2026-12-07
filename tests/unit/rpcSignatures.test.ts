@@ -51,8 +51,14 @@ function splitParams(list: string) {
   return [...parts, current].map((part) => part.trim()).filter(Boolean)
 }
 
+function accepts(params: Param[], args: string[]) {
+  return (
+    args.every((arg) => params.some((p) => p.name === arg)) && params.every((p) => p.optional || args.includes(p.name))
+  )
+}
+
 function sqlFunctions() {
-  const functions = new Map<string, Param[]>()
+  const functions = new Map<string, Param[][]>()
   const overloads: string[] = []
   for (const file of files('supabase/migrations', /\.sql$/)) {
     const sql = readFileSync(file, 'utf8').replace(/--.*$/gm, '')
@@ -65,10 +71,26 @@ function sqlFunctions() {
       const params = splitParams(enclosed(sql, match.index + text.length - 1))
         .filter((part) => !/^out\s/i.test(part))
         .map((part) => ({ name: part.split(/\s+/)[0]!, optional: /\sdefault\s/i.test(part) }))
-      const previous = functions.get(name)
+      const previous = functions.get(name) ?? []
       // A second signature without a drop would leave two functions behind, which PostgREST cannot choose between.
-      if (previous && previous.map((p) => p.name).join() !== params.map((p) => p.name).join()) overloads.push(name)
-      functions.set(name, params)
+      const signatures = previous.filter(
+        (signature) => signature.map((p) => p.name).join() !== params.map((p) => p.name).join(),
+      )
+      if (
+        signatures.some(
+          (signature) =>
+            accepts(
+              signature,
+              params.filter((p) => !p.optional).map((p) => p.name),
+            ) ||
+            accepts(
+              params,
+              signature.filter((p) => !p.optional).map((p) => p.name),
+            ),
+        )
+      )
+        overloads.push(name)
+      functions.set(name, [...signatures, params])
     }
   }
   return { functions, overloads }
@@ -88,6 +110,7 @@ interface Call {
 }
 
 function rpcCalls() {
+  const typedFunctions = declaredFunctions()
   const calls: Call[] = []
   const unreadable: string[] = []
   for (const file of [...files('app', /\.(ts|vue)$/), ...files('server', /\.ts$/)]) {
@@ -106,8 +129,19 @@ function rpcCalls() {
       const [name, args] = node.arguments
       const at = file.slice(root.length + 1)
       if (!name || !ts.isStringLiteral(name)) return void unreadable.push(`${at}: function name is not a literal`)
-      if (args && !ts.isObjectLiteralExpression(args))
-        return void unreadable.push(`${at}: ${name.text} arguments are not an object literal`)
+      const object = args && (ts.isObjectLiteralExpression(args) ? args : objects.get(args.getText()))
+      if (args && !object) {
+        let parent: ts.Node | undefined = node.parent
+        while (parent && !ts.isArrowFunction(parent)) parent = parent.parent
+        const parameter = parent?.parameters.find((item) => item.name.getText() === args.getText())
+        const declared = typedFunctions.get(name.text)
+        const expected = "Database['public']['Functions']['" + name.text + "']['Args']"
+        if (parameter?.type?.getText() === expected && declared?.length === 1) {
+          calls.push({ at, name: name.text, args: declared[0]!.map((item) => item.name) })
+          return
+        }
+        return void unreadable.push(`${at}: ${name.text} arguments are not a resolvable object literal`)
+      }
       // A spread is followed when it names an object literal declared in the same file.
       const keys = (object: ts.ObjectLiteralExpression): string[] =>
         object.properties.flatMap((property) => {
@@ -118,7 +152,7 @@ function rpcCalls() {
           unreadable.push(`${at}: ${name.text} has arguments this test cannot follow`)
           return []
         })
-      calls.push({ at, name: name.text, args: args && ts.isObjectLiteralExpression(args) ? keys(args) : [] })
+      calls.push({ at, name: name.text, args: object ? keys(object) : [] })
     })
   }
   return { calls, unreadable }
@@ -126,7 +160,7 @@ function rpcCalls() {
 
 function declaredFunctions() {
   const file = join(root, 'shared/types/database.types.ts')
-  const declared = new Map<string, Param[]>()
+  const declared = new Map<string, Param[][]>()
   const member = (type: ts.TypeNode | undefined, name: string) =>
     type && ts.isTypeLiteralNode(type)
       ? type.members.find((m): m is ts.PropertySignature => ts.isPropertySignature(m) && m.name.getText() === name)
@@ -141,11 +175,13 @@ function declaredFunctions() {
       const args = member(entry.type, 'Args')
       declared.set(
         entry.name.getText(),
-        args && ts.isTypeLiteralNode(args)
-          ? args.members
-              .filter(ts.isPropertySignature)
-              .map((a) => ({ name: a.name.getText(), optional: !!a.questionToken }))
-          : [],
+        (args && ts.isUnionTypeNode(args) ? args.types : [args]).map((signature) =>
+          signature && ts.isTypeLiteralNode(signature)
+            ? signature.members
+                .filter(ts.isPropertySignature)
+                .map((a) => ({ name: a.name.getText(), optional: !!a.questionToken }))
+            : [],
+        ),
       )
     }
   })
@@ -157,6 +193,8 @@ const describeParams = (params: Param[]) =>
     .map((p) => `${p.name}${p.optional ? '?' : ''}`)
     .sort()
     .join(', ')
+
+const describeSignatures = (signatures: Param[][]) => signatures.map(describeParams).sort().join(') or (')
 
 describe('database function calls', () => {
   const { functions, overloads } = sqlFunctions()
@@ -173,12 +211,9 @@ describe('database function calls', () => {
     const problems = calls.flatMap(({ at, name, args }) => {
       const params = functions.get(name)
       if (!params) return [`${at}: ${name} is not created by any migration`]
-      const unknown = args.filter((arg) => !params.some((p) => p.name === arg))
-      const missing = params.filter((p) => !p.optional && !args.includes(p.name)).map((p) => p.name)
-      return [
-        ...unknown.map((arg) => `${at}: ${name} has no parameter ${arg}`),
-        ...missing.map((arg) => `${at}: ${name} is missing ${arg}`),
-      ]
+      return params.some((signature) => accepts(signature, args))
+        ? []
+        : [`${at}: ${name} accepts no signature with (${args.join(', ')})`]
     })
     expect(problems).toEqual([])
   })
@@ -189,9 +224,9 @@ describe('database function calls', () => {
     const problems = [...declared].flatMap(([name, params]) => {
       const sql = functions.get(name)
       if (!sql) return [`${name} is typed but no migration creates it`]
-      return describeParams(sql) === describeParams(params)
+      return describeSignatures(sql) === describeSignatures(params)
         ? []
-        : [`${name}: SQL (${describeParams(sql)}) differs from types (${describeParams(params)})`]
+        : [`${name}: SQL (${describeSignatures(sql)}) differs from types (${describeSignatures(params)})`]
     })
     expect(problems).toEqual([])
   })

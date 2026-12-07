@@ -30,9 +30,10 @@ async function choose(event: Event) {
   fileName.value = file.name
   preview.value = null
   try {
-    const result = file.size > MAX_IMPORT_BYTES
-      ? { rows: [], errors: [t('The file is larger than 512 KB.')], ignored: [] }
-      : readImport(await file.text(), board.value, fields.value)
+    const result =
+      file.size > MAX_IMPORT_BYTES
+        ? { rows: [], errors: [t('The file is larger than 512 KB.')], ignored: [] }
+        : readImport(await file.text(), board.value, fields.value)
     if (current === read) preview.value = result
   } catch {
     if (current === read) preview.value = { rows: [], errors: [t('The CSV file could not be read.')], ignored: [] }
@@ -44,13 +45,15 @@ const ready = computed(() => !!preview.value?.rows.length && !preview.value.erro
 
 const run = useMutation({
   mutationFn: (input: { project: string; rows: Json; milestones: boolean; fields: boolean }) =>
-    unwrap(db.rpc('import_tasks', {
-      p_project: input.project,
-      p_rows: input.rows,
-      // Explicitly use the extended signature when there are custom field values.
-      p_with_milestones: input.fields ? input.milestones : input.milestones || undefined,
-      p_with_fields: input.fields || undefined,
-    })),
+    unwrap(
+      db.rpc('import_tasks', {
+        p_project: input.project,
+        p_rows: input.rows,
+        // Explicitly use the extended signature when there are custom field values.
+        p_with_milestones: input.fields ? input.milestones : input.milestones || undefined,
+        p_with_fields: input.fields || undefined,
+      }),
+    ),
   onSuccess: async (count, input) => {
     announce(input.project)
     if (input.fields) announceChange(input.project, 'fields')
@@ -86,18 +89,31 @@ function submit() {
     <p v-if="fields.fields.length" class="mb-2 text-xs text-muted">
       {{ t('Use an exported CSV as a template for custom fields.') }}
     </p>
-    <input type="file" accept=".csv,text/csv" :aria-label="t('CSV file')" class="text-xs" :disabled="run.isPending.value" @change="choose" />
+    <input
+      type="file"
+      accept=".csv,text/csv"
+      :aria-label="t('CSV file')"
+      class="text-xs"
+      :disabled="run.isPending.value"
+      @change="choose"
+    />
     <div v-if="preview" class="mt-3" aria-live="polite">
       <div v-if="preview.errors.length" class="text-destructive" role="alert">
         <p class="font-medium">{{ t('Nothing will be imported until these are fixed:') }}</p>
         <ul class="mt-1 max-h-40 list-disc overflow-y-auto pl-5 text-xs">
           <li v-for="error in preview.errors.slice(0, 50)" :key="error">{{ error }}</li>
         </ul>
-        <p v-if="preview.errors.length > 50" class="mt-1 text-xs">{{ t('and {count} more.', { count: preview.errors.length - 50 }) }}</p>
+        <p v-if="preview.errors.length > 50" class="mt-1 text-xs">
+          {{ t('and {count} more.', { count: preview.errors.length - 50 }) }}
+        </p>
       </div>
       <template v-else>
-        <p class="font-medium">{{ t('{count} tasks ready from {file}', { count: preview.rows.length, file: fileName }) }}</p>
-        <p v-if="preview.ignored.length" class="text-xs text-muted">{{ t('Not imported: {columns}.', { columns: preview.ignored.join(', ') }) }}</p>
+        <p class="font-medium">
+          {{ t('{count} tasks ready from {file}', { count: preview.rows.length, file: fileName }) }}
+        </p>
+        <p v-if="preview.ignored.length" class="text-xs text-muted">
+          {{ t('Not imported: {columns}.', { columns: preview.ignored.join(', ') }) }}
+        </p>
         <div class="mt-2 max-h-56 overflow-auto rounded-lg border">
           <table class="w-full text-left text-xs">
             <thead class="sticky top-0 bg-elevated text-subtle">
@@ -126,9 +142,9 @@ function submit() {
     </div>
     <template #footer>
       <UiButton variant="ghost" @click="open = false">{{ t('Cancel') }}</UiButton>
-      <UiButton variant="primary" :disabled="!ready" :loading="run.isPending.value" @click="submit"
-        >{{ t('Import') }}</UiButton
-      >
+      <UiButton variant="primary" :disabled="!ready" :loading="run.isPending.value" @click="submit">{{
+        t('Import')
+      }}</UiButton>
     </template>
   </UiDialog>
 </template>

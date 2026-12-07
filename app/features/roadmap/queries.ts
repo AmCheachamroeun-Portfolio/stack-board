@@ -44,8 +44,13 @@ export function useReschedule() {
     scope: { id: 'roadmap-dates' },
     mutationFn: async (v: { task: RoadmapTask; patch: Partial<Dated> }) => {
       const rows = await unwrap(
-        db.from('tasks').update(v.patch).eq('id', v.task.id).eq('project_id', v.task.project_id)
-          .eq('version', v.task.version).select('id'),
+        db
+          .from('tasks')
+          .update(v.patch)
+          .eq('id', v.task.id)
+          .eq('project_id', v.task.project_id)
+          .eq('version', v.task.version)
+          .select('id'),
       )
       if (!rows.length)
         throw Object.assign(new Error(t('That task changed or can no longer be edited. The roadmap was reloaded.')), {
@@ -56,9 +61,7 @@ export function useReschedule() {
       await client.cancelQueries({ queryKey: queryKeys.timeline.all })
       const before = client.getQueriesData<Roadmap>({ queryKey: queryKeys.timeline.all })
       client.setQueriesData<Roadmap>({ queryKey: queryKeys.timeline.all }, (data) =>
-        data
-          ? { ...data, tasks: data.tasks.map((x) => (x.id === v.task.id ? { ...x, ...v.patch } : x)) }
-          : data,
+        data ? { ...data, tasks: data.tasks.map((x) => (x.id === v.task.id ? { ...x, ...v.patch } : x)) } : data,
       )
       return { before }
     },
@@ -66,14 +69,18 @@ export function useReschedule() {
       for (const [key, data] of context?.before ?? []) {
         const previous = data?.tasks.find((task) => task.id === v.task.id)
         if (!previous) continue
-        client.setQueryData<Roadmap>(key, (current) => current && ({
-          ...current,
-          tasks: current.tasks.map((task) =>
-            task.id === previous.id && task.version === previous.version
-              ? { ...task, start_date: previous.start_date, due_date: previous.due_date }
-              : task,
-          ),
-        }))
+        client.setQueryData<Roadmap>(
+          key,
+          (current) =>
+            current && {
+              ...current,
+              tasks: current.tasks.map((task) =>
+                task.id === previous.id && task.version === previous.version
+                  ? { ...task, start_date: previous.start_date, due_date: previous.due_date }
+                  : task,
+              ),
+            },
+        )
       }
     },
     onSettled: (_d, _e, v) =>

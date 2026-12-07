@@ -65,8 +65,9 @@ function edit(link?: DevelopmentLink) {
 async function save() {
   const value = parsed.value
   if (!value)
-    return void (error.value =
-      t('Paste a github.com link to a repository, issue, pull request, commit, branch or release.'))
+    return void (error.value = t(
+      'Paste a github.com link to a repository, issue, pull request, commit, branch or release.',
+    ))
   const duplicate = rows.value.some(
     (row) => row.link.id !== editing.value && row.href?.toLowerCase() === value.url.toLowerCase(),
   )
@@ -116,7 +117,8 @@ async function remove(link: DevelopmentLink) {
             target="_blank"
             rel="noopener noreferrer"
             class="block truncate font-medium hover:text-primary hover:underline"
-            >{{ row.link.title ?? row.reference }}<span class="sr-only"> {{ t('(opens GitHub in a new tab)') }}</span></a
+            >{{ row.link.title ?? row.reference
+            }}<span class="sr-only"> {{ t('(opens GitHub in a new tab)') }}</span></a
           >
           <span v-else class="block truncate">{{ row.link.title ?? row.link.url }}</span>
           <p class="truncate text-[0.6875rem] text-subtle">
@@ -132,7 +134,11 @@ async function remove(link: DevelopmentLink) {
           </p>
         </div>
         <template v-if="board.can_edit">
-          <UiButton variant="ghost" size="icon-sm" :aria-label="t('Edit link {name}', { name: row.reference })" @click="edit(row.link)"
+          <UiButton
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="t('Edit link {name}', { name: row.reference })"
+            @click="edit(row.link)"
             ><Pencil
           /></UiButton>
           <UiButton

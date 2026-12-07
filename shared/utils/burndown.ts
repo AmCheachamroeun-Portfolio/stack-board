@@ -20,7 +20,7 @@ export function burndownSeries(history: BurndownPoint[], endDate: string | null)
   })
   const scope = days.map((day) => {
     const point = byDate.get(day)
-    return point ? (usePoints ? point.scope_points : point.scope_count ?? null) : null
+    return point ? (usePoints ? point.scope_points : (point.scope_count ?? null)) : null
   })
   const completed = scope.map((total, i) => {
     const left = remaining[i]

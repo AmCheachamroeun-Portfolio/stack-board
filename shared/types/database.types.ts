@@ -2871,7 +2871,9 @@ export type Database = {
         Returns: string
       }
       import_tasks: {
-        Args: { p_project: string; p_rows: Json; p_with_milestones?: boolean; p_with_fields?: boolean }
+        Args:
+          | { p_project: string; p_rows: Json; p_with_milestones?: boolean }
+          | { p_project: string; p_rows: Json; p_with_milestones: boolean; p_with_fields: boolean }
         Returns: number
       }
       create_project: {

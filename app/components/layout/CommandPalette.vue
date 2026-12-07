@@ -62,29 +62,50 @@ const client = useQueryClient()
 const history = useQuery({
   queryKey: computed(() => queryKeys.searchHistory.of(actor.value, workspaceId.value)),
   enabled: () => ui.palette && !!actor.value && !!workspaceId.value,
-  queryFn: ({ signal }) => unwrap(db.from('workspace_search_history').select('term')
-    .eq('user_id', actor.value!).eq('workspace_id', workspaceId.value!)
-    .order('searched_at', { ascending: false }).order('term_key').limit(5).abortSignal(signal)),
+  queryFn: ({ signal }) =>
+    unwrap(
+      db
+        .from('workspace_search_history')
+        .select('term')
+        .eq('user_id', actor.value!)
+        .eq('workspace_id', workspaceId.value!)
+        .order('searched_at', { ascending: false })
+        .order('term_key')
+        .limit(5)
+        .abortSignal(signal),
+    ),
 })
 const updateHistory = useMutation({
   meta: { silent: true },
   mutationFn: (input: { user: string; workspace: string; term: string | null }) =>
     check(db.rpc('update_workspace_search_history', { p_workspace: input.workspace, p_term: input.term })),
-  onSuccess: (_data, input) => client.invalidateQueries({ queryKey: queryKeys.searchHistory.of(input.user, input.workspace) }),
+  onSuccess: (_data, input) =>
+    client.invalidateQueries({ queryKey: queryKeys.searchHistory.of(input.user, input.workspace) }),
 })
 const historyError = ref('')
-watch([workspaceId, actor, () => ui.palette], () => { historyError.value = '' })
+watch([workspaceId, actor, () => ui.palette], () => {
+  historyError.value = ''
+})
 function clearHistory() {
   historyError.value = ''
   const user = actor.value
   const workspace = workspaceId.value
   if (user && workspace && !updateHistory.isPending.value) {
-    updateHistory.mutate({ user, workspace, term: null }, {
-      onError: (error) => { historyError.value = toMessage(error) },
-    })
+    updateHistory.mutate(
+      { user, workspace, term: null },
+      {
+        onError: (error) => {
+          historyError.value = toMessage(error)
+        },
+      },
+    )
   }
 }
-const recent = useRecentTasks(workspaceId, 8, computed(() => ui.palette && !query.value.trim()))
+const recent = useRecentTasks(
+  workspaceId,
+  8,
+  computed(() => ui.palette && !query.value.trim()),
+)
 
 const search = useQuery({
   queryKey: queryKeys.search.of(workspaceId, term),
@@ -105,17 +126,25 @@ const planning = useQuery({
 
 const planningCommand = (item: NonNullable<typeof planning.data.value>[number]): Command => {
   const root = `/p/${item.project_id}`
-  const target = item.kind === 'note'
-    ? { path: `${root}/notes`, query: { note: item.id } }
-    : item.kind === 'milestone'
-      ? { path: `${root}/milestones`, query: { m: item.id } }
-      : item.kind === 'goal'
-        ? { path: `${root}/goals`, query: { goal: item.id } }
-        : { path: `${root}/backlog`, query: { sprint: item.id } }
+  const target =
+    item.kind === 'note'
+      ? { path: `${root}/notes`, query: { note: item.id } }
+      : item.kind === 'milestone'
+        ? { path: `${root}/milestones`, query: { m: item.id } }
+        : item.kind === 'goal'
+          ? { path: `${root}/goals`, query: { goal: item.id } }
+          : { path: `${root}/backlog`, query: { sprint: item.id } }
 
   return {
     id: `${item.kind}-${item.id}`,
-    group: item.kind === 'note' ? t('Project notes') : item.kind === 'milestone' ? t('Milestones') : item.kind === 'goal' ? t('Project goals') : t('Sprints'),
+    group:
+      item.kind === 'note'
+        ? t('Project notes')
+        : item.kind === 'milestone'
+          ? t('Milestones')
+          : item.kind === 'goal'
+            ? t('Project goals')
+            : t('Sprints'),
     label: item.title,
     detail: item.project_name,
     icon: item.kind === 'note' ? FileText : item.kind === 'goal' ? Target : CalendarCheck,
@@ -214,18 +243,27 @@ const staticCommands = computed<Command[]>(() => {
 
 const results = computed<Command[]>(() => {
   const text = query.value.trim().toLowerCase()
-  if (!text) return [
-    ...(history.error.value ? [] : history.data.value ?? []).map((item, position): Command => ({
-      id: `recent-search-${position}`, group: t('Recent searches'), label: item.term, icon: Search,
-      run: () => { query.value = item.term },
-    })),
-    ...((recent.data.value ?? []).slice(0, 5).map((task): Command => ({
-      id: `recent-task-${task.id}`, group: t('Recently viewed tasks'), label: task.title,
-      detail: taskKey(task.project_key, task.number), color: task.project_color,
-      run: () => navigateTo(`/t/${task.id}`),
-    }))),
-    ...staticCommands.value.filter((command) => command.group !== t('Theme')),
-  ]
+  if (!text)
+    return [
+      ...(history.error.value ? [] : (history.data.value ?? [])).map((item, position): Command => ({
+        id: `recent-search-${position}`,
+        group: t('Recent searches'),
+        label: item.term,
+        icon: Search,
+        run: () => {
+          query.value = item.term
+        },
+      })),
+      ...(recent.data.value ?? []).slice(0, 5).map((task): Command => ({
+        id: `recent-task-${task.id}`,
+        group: t('Recently viewed tasks'),
+        label: task.title,
+        detail: taskKey(task.project_key, task.number),
+        color: task.project_color,
+        run: () => navigateTo(`/t/${task.id}`),
+      })),
+      ...staticCommands.value.filter((command) => command.group !== t('Theme')),
+    ]
   const matched = staticCommands.value.filter(
     (c) => c.group !== t('Projects') && `${c.label} ${c.group}`.toLowerCase().includes(text),
   )
@@ -337,10 +375,22 @@ function onKey(event: KeyboardEvent) {
             class="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-subtle max-sm:text-base"
             @keydown="onKey"
           />
-          <UiButton v-if="!query.trim() && !history.error.value && history.data.value?.length" variant="ghost" size="icon-sm"
-            :aria-label="t('Clear recent searches')" :title="t('Clear recent searches')"
-            :disabled="updateHistory.isPending.value" @click="clearHistory"><Trash2 /></UiButton>
-          <span v-if="search.isFetching.value || planning.isFetching.value" class="text-[0.6875rem] text-subtle" role="status">{{ t('Searching…') }}</span>
+          <UiButton
+            v-if="!query.trim() && !history.error.value && history.data.value?.length"
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="t('Clear recent searches')"
+            :title="t('Clear recent searches')"
+            :disabled="updateHistory.isPending.value"
+            @click="clearHistory"
+            ><Trash2
+          /></UiButton>
+          <span
+            v-if="search.isFetching.value || planning.isFetching.value"
+            class="text-[0.6875rem] text-subtle"
+            role="status"
+            >{{ t('Searching…') }}</span
+          >
         </div>
         <p v-if="historyError" class="px-3 py-1 text-xs text-destructive" role="alert">{{ historyError }}</p>
         <div id="palette-list" ref="list" role="listbox" class="min-h-0 overflow-y-auto p-1.5">
@@ -374,7 +424,10 @@ function onKey(event: KeyboardEvent) {
           <p v-if="search.error.value" class="px-2 py-4 text-center text-xs text-destructive" role="alert">
             {{ toMessage(search.error.value) }}
           </p>
-          <p v-else-if="!ordered.length && !search.isFetching.value && !planning.isFetching.value" class="px-2 py-8 text-center text-muted">
+          <p
+            v-else-if="!ordered.length && !search.isFetching.value && !planning.isFetching.value"
+            class="px-2 py-8 text-center text-muted"
+          >
             {{ t('No matches for “{query}”.', { query }) }}
           </p>
         </div>

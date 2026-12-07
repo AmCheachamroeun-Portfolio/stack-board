@@ -117,8 +117,12 @@ async function answer(id: string, accept: boolean, name: string) {
             <MailPlus class="size-4 text-primary" aria-hidden="true" />
             <p class="min-w-0 flex-1">
               <TransText :source="msg('{who} invited you to {workspace} as {role}')">
-                <template #who><strong>{{ invite.invited_by ?? t('Someone') }}</strong></template>
-                <template #workspace><strong>{{ invite.workspace }}</strong></template>
+                <template #who
+                  ><strong>{{ invite.invited_by ?? t('Someone') }}</strong></template
+                >
+                <template #workspace
+                  ><strong>{{ invite.workspace }}</strong></template
+                >
                 <template #role>{{ t(ROLE_LABELS[invite.role]) }}</template>
               </TransText>
             </p>
@@ -139,7 +143,11 @@ async function answer(id: string, accept: boolean, name: string) {
           </div>
         </section>
 
-        <div class="flex w-fit max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Filter notifications')">
+        <div
+          class="flex w-fit max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap"
+          role="group"
+          :aria-label="t('Filter notifications')"
+        >
           <button
             v-for="[value, label] in filters"
             :key="value"

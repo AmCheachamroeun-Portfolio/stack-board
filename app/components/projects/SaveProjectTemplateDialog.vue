@@ -58,7 +58,9 @@ async function submit() {
         <span>
           {{ t('Include source descriptions') }}
           <span class="block text-xs text-muted">{{
-            t('Copies descriptions from the project, milestones, task templates and any included tasks. Check that they contain nothing private.')
+            t(
+              'Copies descriptions from the project, milestones, task templates and any included tasks. Check that they contain nothing private.',
+            )
           }}</span>
         </span>
       </label>

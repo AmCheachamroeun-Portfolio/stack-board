@@ -14,8 +14,14 @@ const state = useQuery({
   enabled: () => !!actor.value,
   retry: false,
   queryFn: async ({ signal }) => {
-    const rows = await unwrap(db.from('task_bookmarks').select('task_id')
-      .eq('user_id', actor.value!).eq('task_id', props.taskId).abortSignal(signal))
+    const rows = await unwrap(
+      db
+        .from('task_bookmarks')
+        .select('task_id')
+        .eq('user_id', actor.value!)
+        .eq('task_id', props.taskId)
+        .abortSignal(signal),
+    )
     return rows.length > 0
   },
 })
@@ -35,10 +41,16 @@ function toggle() {
 </script>
 
 <template>
-  <UiButton v-if="!isMissingFeature(state.error.value)" variant="ghost" size="icon" :aria-label="t('Bookmark task')" :aria-pressed="state.data.value === true"
+  <UiButton
+    v-if="!isMissingFeature(state.error.value)"
+    variant="ghost"
+    size="icon"
+    :aria-label="t('Bookmark task')"
+    :aria-pressed="state.data.value === true"
     :disabled="state.isPending.value || change.isPending.value"
     :title="state.data.value ? t('Remove bookmark') : t('Bookmark task')"
-    @click="state.isError.value ? state.refetch() : toggle()">
+    @click="state.isError.value ? state.refetch() : toggle()"
+  >
     <Bookmark :class="state.data.value && 'fill-current text-primary'" />
   </UiButton>
 </template>

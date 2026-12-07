@@ -76,7 +76,9 @@ async function submit() {
     :open="true"
     :title="ui.moveSource?.label ?? t('Move to project')"
     :description="
-      t('Descriptions, comments, attachments, checklists, history and tracked time stay with each task. Tasks get a new key.')
+      t(
+        'Descriptions, comments, attachments, checklists, history and tracked time stay with each task. Tasks get a new key.',
+      )
     "
     @update:open="close"
   >

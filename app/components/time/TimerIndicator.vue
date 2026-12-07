@@ -40,9 +40,12 @@ const key = computed(() =>
       <span v-else class="min-w-0 flex-1 truncate text-muted">{{ t('A task you can no longer open') }}</span>
     </template>
     <span class="font-medium tabular-nums" role="timer">
-      <NuxtLink v-if="variant !== 'row' && key" :to="`/t/${timer.task_id}`" :aria-label="t('Open {name}', { name: key })">{{
-        formatClock(seconds)
-      }}</NuxtLink>
+      <NuxtLink
+        v-if="variant !== 'row' && key"
+        :to="`/t/${timer.task_id}`"
+        :aria-label="t('Open {name}', { name: key })"
+        >{{ formatClock(seconds) }}</NuxtLink
+      >
       <template v-else>{{ formatClock(seconds) }}</template>
     </span>
     <UiButton

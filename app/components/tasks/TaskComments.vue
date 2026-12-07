@@ -109,8 +109,12 @@ async function remove(comment: Comment) {
                 @submit="saveEdit"
               />
               <div class="mt-1 flex gap-1">
-                <UiButton size="sm" variant="primary" @click="saveEdit">{{ t('Save') }}</UiButton
-                ><UiButton size="sm" variant="ghost" @click="editing = null">{{ t('Cancel') }}</UiButton>
+                <UiButton size="sm" variant="primary" @click="saveEdit">{{ t('Save') }}</UiButton><UiButton
+                  size="sm"
+                  variant="ghost"
+                  @click="editing = null"
+                  >{{ t('Cancel') }}</UiButton
+                >
               </div>
             </template>
             <LazyRichEditor
@@ -121,7 +125,9 @@ async function remove(comment: Comment) {
               :label="t('Comment')"
             />
             <div v-if="board.can_edit && editing?.id !== comment.id" class="flex gap-2 text-[0.6875rem] text-subtle">
-              <button type="button" class="hover:text-foreground" @click="replyTo = thread.root">{{ t('Reply') }}</button>
+              <button type="button" class="hover:text-foreground" @click="replyTo = thread.root">
+                {{ t('Reply') }}
+              </button>
               <button
                 v-if="comment.author_id === tasks.userId.value"
                 type="button"

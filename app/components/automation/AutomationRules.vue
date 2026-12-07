@@ -37,7 +37,11 @@ async function remove(rule: AutomationRule) {
   <section v-if="!missing" aria-labelledby="automation-heading">
     <div class="flex flex-wrap items-center gap-2">
       <h2 id="automation-heading" class="mr-auto font-semibold">{{ t('Automation') }}</h2>
-      <UiButton v-if="!locked" size="sm" :disabled="!query.data.value || list.length >= MAX_RULES" @click="editing = null"
+      <UiButton
+        v-if="!locked"
+        size="sm"
+        :disabled="!query.data.value || list.length >= MAX_RULES"
+        @click="editing = null"
         ><Plus />{{ t('New rule') }}</UiButton
       >
     </div>
@@ -77,10 +81,18 @@ async function remove(rule: AutomationRule) {
             ><History
           /></UiButton>
           <template v-if="!locked">
-            <UiButton variant="ghost" size="icon-sm" :aria-label="t('Edit {name}', { name: rule.name })" @click="editing = rule"
+            <UiButton
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="t('Edit {name}', { name: rule.name })"
+              @click="editing = rule"
               ><Pencil
             /></UiButton>
-            <UiButton variant="ghost" size="icon-sm" :aria-label="t('Delete {name}', { name: rule.name })" @click="remove(rule)"
+            <UiButton
+              variant="ghost"
+              size="icon-sm"
+              :aria-label="t('Delete {name}', { name: rule.name })"
+              @click="remove(rule)"
               ><Trash2
             /></UiButton>
           </template>

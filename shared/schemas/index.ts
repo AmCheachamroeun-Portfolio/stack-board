@@ -7,7 +7,11 @@ import { toLines } from '../utils/templates'
 // Compiling validators at run time needs eval, which the page's content security policy refuses.
 z.config({ jitless: true })
 
-export const emailSchema = z.string().trim().toLowerCase().pipe(z.email(msg('Enter a valid email address')))
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email(msg('Enter a valid email address')))
 export const passwordSchema = z
   .string()
   .min(10, msg('Use at least 10 characters'))
@@ -25,7 +29,11 @@ export const registerSchema = z.object({
 const color = z.enum(COLORS)
 const icon = z.enum(ENTITY_ICONS)
 
-export const workspaceSchema = z.object({ name: z.string().trim().min(1, msg('Name your workspace')).max(60, msg('Use 60 characters or fewer')), icon, color })
+export const workspaceSchema = z.object({
+  name: z.string().trim().min(1, msg('Name your workspace')).max(60, msg('Use 60 characters or fewer')),
+  icon,
+  color,
+})
 
 export const projectSchema = z
   .object({
@@ -48,7 +56,11 @@ export const projectSchema = z
     message: msg('Deadline is before the start date'),
   })
 
-export const taskTitleSchema = z.string().trim().min(1, msg('Add a title')).max(200, msg('Keep titles under 200 characters'))
+export const taskTitleSchema = z
+  .string()
+  .trim()
+  .min(1, msg('Add a title'))
+  .max(200, msg('Keep titles under 200 characters'))
 
 const lines = (max: number, length: number, tooLong: string, tooMany: string) =>
   z

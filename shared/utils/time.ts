@@ -33,10 +33,7 @@ export function formatClock(seconds: number) {
  * half an hour or more than a day.
  */
 export function parseDuration(input: string): number | null {
-  const text = asciiDigits(input.trim().toLowerCase())
-    .replaceAll('ម៉ោង', 'h')
-    .replaceAll('នាទី', 'm')
-    .replace(',', '.')
+  const text = asciiDigits(input.trim().toLowerCase()).replaceAll('ម៉ោង', 'h').replaceAll('នាទី', 'm').replace(',', '.')
   const clock = /^(\d{1,3}):([0-5]\d)$/.exec(text)
   if (clock) return Number(clock[1]) * 3600 + Number(clock[2]) * 60
   const units = /^(?:(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hours?))?\s*(?:(\d+)\s*(?:m|min|mins|minutes?)?)?$/.exec(text)
@@ -69,7 +66,9 @@ export function totalByDay(entries: { work_date: string; duration_seconds: numbe
 }
 
 /** Finished time per project, largest first. */
-export function totalByProject(entries: { project_id: string; project_name: string; duration_seconds: number | null }[]) {
+export function totalByProject(
+  entries: { project_id: string; project_name: string; duration_seconds: number | null }[],
+) {
   const totals = new Map<string, { id: string; name: string; seconds: number }>()
   for (const entry of entries) {
     const row = totals.get(entry.project_id) ?? { id: entry.project_id, name: entry.project_name, seconds: 0 }

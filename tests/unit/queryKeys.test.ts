@@ -12,7 +12,7 @@ describe('query keys', () => {
   it('starts every specific key with the prefix that refreshes its family', () => {
     expect(queryKeys.board.of('p1').slice(0, 1)).toEqual([...queryKeys.board.all])
     expect(queryKeys.task.of('t1')).toEqual(['task', 't1'])
-    expect(queryKeys.home.mine('w1').slice(0, 1)).toEqual([...queryKeys.home.all])
+    expect(queryKeys.home.of('w1').slice(0, 1)).toEqual([...queryKeys.home.all])
   })
 
   it('gives every family its own prefix', () => {

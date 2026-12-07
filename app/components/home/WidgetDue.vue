@@ -7,9 +7,7 @@ const SHOWN = 10
 const props = defineProps<{ tasks: TaskSummary[]; kind: 'deadlines' | 'overdue' }>()
 const list = computed(() =>
   props.tasks
-    .filter((x) =>
-      props.kind === 'overdue' ? dueState(x) === 'overdue' : ['today', 'upcoming'].includes(dueState(x)),
-    )
+    .filter((x) => (props.kind === 'overdue' ? dueState(x) === 'overdue' : ['today', 'upcoming'].includes(dueState(x))))
     .sort((a, b) => (a.due_date ?? '').localeCompare(b.due_date ?? '')),
 )
 </script>

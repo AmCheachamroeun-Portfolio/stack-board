@@ -261,19 +261,25 @@ export function useTaskMutations(projectId: Ref<string>) {
       })
       if (!error) return data
       const previousActions = ['column', 'priority', 'assignees_add', 'milestone', 'sprint', 'archive']
-      if (error.code !== 'PGRST202' || !Object.keys(changes).every((key) => previousActions.includes(key))
-          || (changes.assignees_add?.length ?? 0) > 1) throw error
-      return unwrap(db.rpc('bulk_update_tasks', {
-        p_ids: v.ids,
-        p_column: changes.column,
-        p_priority: changes.priority,
-        p_archive: changes.archive,
-        p_assignee: changes.assignees_add?.[0],
-        p_set_sprint: changes.sprint !== undefined,
-        p_sprint: changes.sprint ?? undefined,
-        p_set_milestone: changes.milestone === undefined ? undefined : true,
-        p_milestone: changes.milestone ?? undefined,
-      }))
+      if (
+        error.code !== 'PGRST202' ||
+        !Object.keys(changes).every((key) => previousActions.includes(key)) ||
+        (changes.assignees_add?.length ?? 0) > 1
+      )
+        throw error
+      return unwrap(
+        db.rpc('bulk_update_tasks', {
+          p_ids: v.ids,
+          p_column: changes.column,
+          p_priority: changes.priority,
+          p_archive: changes.archive,
+          p_assignee: changes.assignees_add?.[0],
+          p_set_sprint: changes.sprint !== undefined,
+          p_sprint: changes.sprint ?? undefined,
+          p_set_milestone: changes.milestone === undefined ? undefined : true,
+          p_milestone: changes.milestone ?? undefined,
+        }),
+      )
     },
     onSuccess: (_d, v) => {
       if (v.changes.delete) v.ids.forEach((id) => client.removeQueries({ queryKey: queryKeys.task.of(id) }))
@@ -290,25 +296,46 @@ export function useTaskMutations(projectId: Ref<string>) {
   const checklist = useMutation({
     mutationKey: key(),
     scope,
-    mutationFn: async (v: { taskId: string } & (
-      | { add: string }
-      | { id: string; remove: true }
-      | { id: string; done: boolean }
-      | { id: string; direction: -1 | 1 }
-      | { allDone: boolean }
-    )) => {
-      if ('add' in v)
-        return check(db.rpc('add_checklist_item', { p_task: v.taskId, p_content: v.add }))
+    mutationFn: async (
+      v: { taskId: string } & (
+        | { add: string }
+        | { id: string; remove: true }
+        | { id: string; done: boolean }
+        | { id: string; direction: -1 | 1 }
+        | { allDone: boolean }
+      ),
+    ) => {
+      if ('add' in v) return check(db.rpc('add_checklist_item', { p_task: v.taskId, p_content: v.add }))
       if ('allDone' in v)
-        return check(db.from('checklist_items').update({ is_done: v.allDone })
-          .eq('task_id', v.taskId).eq('project_id', projectId.value).neq('is_done', v.allDone))
+        return check(
+          db
+            .from('checklist_items')
+            .update({ is_done: v.allDone })
+            .eq('task_id', v.taskId)
+            .eq('project_id', projectId.value)
+            .neq('is_done', v.allDone),
+        )
       if ('direction' in v)
         return check(db.rpc('move_checklist_item', { p_task: v.taskId, p_item: v.id, p_direction: v.direction }))
       if ('remove' in v)
-        return void await affected(db.from('checklist_items').delete().eq('task_id', v.taskId)
-          .eq('project_id', projectId.value).eq('id', v.id).select('id'))
-      return void await affected(db.from('checklist_items').update({ is_done: v.done }).eq('task_id', v.taskId)
-        .eq('project_id', projectId.value).eq('id', v.id).select('id'))
+        return void (await affected(
+          db
+            .from('checklist_items')
+            .delete()
+            .eq('task_id', v.taskId)
+            .eq('project_id', projectId.value)
+            .eq('id', v.id)
+            .select('id'),
+        ))
+      return void (await affected(
+        db
+          .from('checklist_items')
+          .update({ is_done: v.done })
+          .eq('task_id', v.taskId)
+          .eq('project_id', projectId.value)
+          .eq('id', v.id)
+          .select('id'),
+      ))
     },
     onSuccess: (_d, v) => announce(projectId.value, [v.taskId]),
     onSettled: (_d, _e, v) => settle({ ids: [v.taskId] }),
@@ -318,11 +345,13 @@ export function useTaskMutations(projectId: Ref<string>) {
     mutationKey: key(),
     scope,
     mutationFn: (value: { taskId: string } & ({ sourceId: string } | { templateId: string })) =>
-      unwrap(db.rpc('append_task_checklist', {
-        p_task: value.taskId,
-        p_source: 'sourceId' in value ? value.sourceId : undefined,
-        p_template: 'templateId' in value ? value.templateId : undefined,
-      })),
+      unwrap(
+        db.rpc('append_task_checklist', {
+          p_task: value.taskId,
+          p_source: 'sourceId' in value ? value.sourceId : undefined,
+          p_template: 'templateId' in value ? value.templateId : undefined,
+        }),
+      ),
     onSuccess: (_count, value) => announce(projectId.value, [value.taskId]),
     onSettled: (_data, _error, value) => settle({ ids: [value.taskId] }),
   })

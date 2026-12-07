@@ -42,7 +42,11 @@ async function add() {
   <section v-if="repositories" aria-labelledby="repositories-heading">
     <h2 id="repositories-heading" class="font-semibold">{{ t('GitHub repositories') }}</h2>
     <p class="mt-0.5 text-xs text-muted">
-      {{ t('Listed in the project header for quick access. StackBoard only stores the address and never signs in to GitHub on your behalf.') }}
+      {{
+        t(
+          'Listed in the project header for quick access. StackBoard only stores the address and never signs in to GitHub on your behalf.',
+        )
+      }}
     </p>
     <ul class="mt-2">
       <li v-for="repo in repositories" :key="repo.id" class="flex items-center gap-2 border-t py-1.5">
@@ -64,7 +68,9 @@ async function add() {
         /></UiButton>
       </li>
     </ul>
-    <p v-if="!repositories.length && !board.can_manage" class="text-xs text-subtle">{{ t('No repositories listed.') }}</p>
+    <p v-if="!repositories.length && !board.can_manage" class="text-xs text-subtle">
+      {{ t('No repositories listed.') }}
+    </p>
     <form v-if="board.can_manage" class="mt-2 flex items-start gap-2" @submit.prevent="add">
       <div class="min-w-0 flex-1">
         <UiInput

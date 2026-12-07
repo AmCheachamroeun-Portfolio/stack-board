@@ -2,6 +2,8 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
+-- This transaction emulates Storage API operations against metadata only.
+set local storage.allow_delete_query = 'true';
 select plan(27);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
@@ -20,7 +22,7 @@ create function pg_temp.path(file text) returns text language sql stable as $$
   select pg_temp.get('ws') || '/' || pg_temp.get('p') || '/' || pg_temp.get('task') || '/' || file;
 $$;
 create function pg_temp.upload(file text) returns text language sql as $$
-  select format($q$insert into storage.objects (bucket_id, name) values ('attachments', '%s')$q$, pg_temp.path(file));
+  select format($q$insert into storage.objects (bucket_id, name, owner_id) values ('attachments', %L, %L)$q$, pg_temp.path(file), auth.uid()::text);
 $$;
 create function pg_temp.record(file text, label text default 'a.txt') returns text language sql as $$
   select format($q$insert into public.attachments (task_id, project_id, storage_path, file_name, mime_type, size_bytes)
@@ -98,6 +100,7 @@ select throws_ok(pg_temp.record('three.txt', E'invoice‮gpj.exe'), 'P0001', 'Th
   'direction override characters are refused');
 select throws_ok(pg_temp.record('three.txt', '../etc/passwd'), 'P0001', 'That file name contains characters that are not allowed',
   'path separators are refused');
+insert into storage.objects (bucket_id, name, owner_id) values ('attachments', pg_temp.path('three.txt'), auth.uid()::text);
 select lives_ok(pg_temp.record('three.txt', 'Réunion (final) – ខ្មែរ.txt'), 'ordinary names in any language are kept');
 select pg_temp.act(1);
 select lives_ok(pg_temp.upload('mine.txt'), 'someone else uploads');

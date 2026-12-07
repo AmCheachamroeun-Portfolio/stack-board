@@ -74,9 +74,9 @@ const items = computed<MenuItem[]>(() => {
       <UiInput v-if="name !== null" v-model="name" autofocus maxlength="40" :aria-label="t('View name')" />
     </form>
     <template #footer
-      ><UiButton type="submit" form="save-view" variant="primary" :loading="save.isPending.value"
-        >{{ t('Save view') }}</UiButton
-      ></template
+      ><UiButton type="submit" form="save-view" variant="primary" :loading="save.isPending.value">{{
+        t('Save view')
+      }}</UiButton></template
     >
   </UiDialog>
 </template>

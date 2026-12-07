@@ -1,5 +1,7 @@
 # Verification report
 
+The [7 December portfolio verification](../projects/stack-board/VERIFICATION_REPORT.md) records the current working-tree checks and hosted follow-up. The entries below document earlier rounds.
+
 Last run: 4 December 2026 (Milestone A round, starting from commit `56e3e93`), in a Linux cloud workspace. Nothing
 from this round is committed, deployed or applied to a hosted database.
 

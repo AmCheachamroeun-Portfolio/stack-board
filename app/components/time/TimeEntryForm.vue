@@ -29,7 +29,11 @@ function submit() {
   const seconds = unchanged ? props.initial!.duration_seconds : parseDuration(form.duration)
   error.value = unchanged ? '' : durationError(seconds)
   if (error.value) return
-  emit('save', { work_date: form.date || today.value, duration_seconds: seconds!, description: form.description.trim() })
+  emit('save', {
+    work_date: form.date || today.value,
+    duration_seconds: seconds!,
+    description: form.description.trim(),
+  })
 }
 </script>
 
@@ -55,7 +59,9 @@ function submit() {
           />
         </template>
       </UiField>
-      <UiField v-slot="{ id }" :label="t('Date')"><UiInput :id="id" v-model="form.date" type="date" :max="today" /></UiField>
+      <UiField v-slot="{ id }" :label="t('Date')"
+        ><UiInput :id="id" v-model="form.date" type="date" :max="today"
+      /></UiField>
     </div>
     <UiField v-slot="{ id }" :label="t('Note (optional)')"
       ><UiInput :id="id" v-model="form.description" maxlength="500" autocomplete="off"

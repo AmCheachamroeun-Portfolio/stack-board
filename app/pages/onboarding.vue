@@ -98,9 +98,13 @@ function submit() {
       ><UiInput :id="id" v-model="form.project" maxlength="80" :placeholder="t('e.g. Website refresh')"
     /></UiField>
     <label v-if="form.project.trim()" class="flex items-center gap-2"
-      ><UiSwitch v-model="form.sprints" :label="t('Use sprints in this project')" /><span>{{ t('Use sprints') }}</span></label
+      ><UiSwitch v-model="form.sprints" :label="t('Use sprints in this project')" /><span>{{
+        t('Use sprints')
+      }}</span></label
     >
     <UiButton type="submit" variant="primary" size="lg" :loading="finish.isPending.value">{{ t('Continue') }}</UiButton>
-    <UiButton variant="ghost" :disabled="finish.isPending.value" @click="finish.mutate(true)">{{ t('Skip for now') }}</UiButton>
+    <UiButton variant="ghost" :disabled="finish.isPending.value" @click="finish.mutate(true)">{{
+      t('Skip for now')
+    }}</UiButton>
   </form>
 </template>

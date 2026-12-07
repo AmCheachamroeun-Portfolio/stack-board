@@ -27,7 +27,11 @@ export function useArchivedFieldValues(projectId: Ref<string>, taskId: Ref<strin
     queryKey: computed(() => [...queryKeys.fields.of(projectId.value), taskId.value] as const),
     queryFn: async () => {
       const rows = await unwrap(
-        db.from('task_field_values').select('field_id, value').eq('project_id', projectId.value).eq('task_id', taskId.value!),
+        db
+          .from('task_field_values')
+          .select('field_id, value')
+          .eq('project_id', projectId.value)
+          .eq('task_id', taskId.value!),
       )
       return Object.fromEntries(rows.map((row) => [row.field_id, row.value as FieldValue]))
     },
@@ -79,9 +83,10 @@ export function useFieldActions(projectId: Ref<string>) {
   function write(taskId: string, fieldId: string, value: FieldValue | undefined) {
     client.setQueryData<ProjectFields>(key(), (data) => {
       if (!data) return data
-      const entry = { ...data.values[taskId] }
-      if (value === undefined) delete entry[fieldId]
-      else entry[fieldId] = value
+      const entry =
+        value === undefined
+          ? Object.fromEntries(Object.entries(data.values[taskId] ?? {}).filter(([id]) => id !== fieldId))
+          : { ...data.values[taskId], [fieldId]: value }
       return { ...data, values: { ...data.values, [taskId]: entry } }
     })
   }

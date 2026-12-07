@@ -312,7 +312,11 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
 <template>
   <div class="flex h-full min-h-0 flex-col gap-2 p-3 sm:p-4">
     <div class="flex flex-wrap items-center gap-2 text-xs">
-      <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Zoom')">
+      <div
+        class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap"
+        role="group"
+        :aria-label="t('Zoom')"
+      >
         <button
           v-for="[value, label] in ZOOMS"
           :key="value"
@@ -324,9 +328,9 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
           {{ t(label) }}
         </button>
       </div>
-      <UiButton variant="ghost" size="sm" :disabled="!scheduled.length && !milestones.length" @click="showToday"
-        >{{ t('Today') }}</UiButton
-      >
+      <UiButton variant="ghost" size="sm" :disabled="!scheduled.length && !milestones.length" @click="showToday">{{
+        t('Today')
+      }}</UiButton>
       <p class="ml-auto flex items-center gap-3 text-subtle">
         <span v-if="overdue" class="flex items-center gap-1 font-semibold text-destructive"
           ><CircleAlert class="size-3.5" aria-hidden="true" />{{ t('{count} overdue', { count: overdue }) }}</span
@@ -335,8 +339,13 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
       </p>
     </div>
     <p class="sr-only">
-      {{ t('Each task with a date is a bar. Press Enter to open it.') }}<template v-if="board.can_edit">
-        {{ t('Hold Alt and Shift with the left or right arrow to move it by a day, or with up or down to change its due date.') }}</template
+      {{ t('Each task with a date is a bar. Press Enter to open it.')
+      }}<template v-if="board.can_edit">
+        {{
+          t(
+            'Hold Alt and Shift with the left or right arrow to move it by a day, or with up or down to change its due date.',
+          )
+        }}</template
       >
     </p>
 
@@ -348,7 +357,9 @@ const filtered = computed(() => !!view.value.filters.text || countFilters(view.v
         filtered ? t('Clear the filters to see everything.') : t('Create the first task to get this project moving.')
       "
     >
-      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">{{ t('New task') }}</UiButton>
+      <UiButton v-if="!filtered && board.can_edit" variant="primary" @click="ui.composer = {}">{{
+        t('New task')
+      }}</UiButton>
     </EmptyState>
     <EmptyState
       v-else-if="!scheduled.length && !milestones.length"

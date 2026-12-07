@@ -91,11 +91,15 @@ async function submit() {
         v-slot="{ id }"
         :label="t('Template')"
         :hint="
-          template ? describeTemplate(template) && t('Also adds: {list}', { list: describeTemplate(template) }) : undefined
+          template
+            ? describeTemplate(template) && t('Also adds: {list}', { list: describeTemplate(template) })
+            : undefined
         "
         ><UiSelect :id="id" v-model="form.templateId"
           ><option value="">{{ t('No template') }}</option>
-          <option v-for="item in templates.active.value" :key="item.id" :value="item.id">{{ item.name }}</option></UiSelect
+          <option v-for="item in templates.active.value" :key="item.id" :value="item.id">
+            {{ item.name }}
+          </option></UiSelect
         ></UiField
       >
       <UiField v-slot="{ id, invalid }" :label="t('Title')" :error="error"
@@ -114,10 +118,14 @@ async function submit() {
         >
         <UiField v-slot="{ id }" :label="t('Type')"
           ><UiSelect :id="id" v-model="form.type"
-            ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">{{ t(item.label) }}</option></UiSelect
+            ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">
+              {{ t(item.label) }}
+            </option></UiSelect
           ></UiField
         >
-        <UiField v-slot="{ id }" :label="t('Due date')"><UiInput :id="id" v-model="form.dueDate" type="date" /></UiField>
+        <UiField v-slot="{ id }" :label="t('Due date')"
+          ><UiInput :id="id" v-model="form.dueDate" type="date"
+        /></UiField>
         <UiField
           v-if="milestones.length"
           v-slot="{ id }"
@@ -150,9 +158,9 @@ async function submit() {
     </form>
     <template #footer>
       <UiButton variant="ghost" @click="open = false">{{ t('Cancel') }}</UiButton>
-      <UiButton type="submit" form="composer" variant="primary" :loading="tasks.create.isPending.value"
-        >{{ t('Create task') }}</UiButton
-      >
+      <UiButton type="submit" form="composer" variant="primary" :loading="tasks.create.isPending.value">{{
+        t('Create task')
+      }}</UiButton>
     </template>
   </UiDialog>
 </template>

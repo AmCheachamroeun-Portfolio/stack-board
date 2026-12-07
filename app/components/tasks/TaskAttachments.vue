@@ -135,9 +135,9 @@ async function remove(file: Attachment) {
             })
           }}</template>
         </p>
-        <UiButton v-if="files.current.value.stage === 'uploading'" variant="ghost" size="sm" @click="cancel"
-          >{{ t('Cancel upload') }}</UiButton
-        >
+        <UiButton v-if="files.current.value.stage === 'uploading'" variant="ghost" size="sm" @click="cancel">{{
+          t('Cancel upload')
+        }}</UiButton>
       </div>
     </div>
     <template v-if="board.can_edit">
@@ -152,7 +152,8 @@ async function remove(file: Attachment) {
         @change="choose(($event.target as HTMLInputElement).files)"
       />
       <UiButton variant="ghost" size="sm" :disabled="files.upload.isPending.value" @click="picker?.click()"
-        ><Paperclip />{{ t('Attach file') }} <span class="text-subtle">{{ t('or drop here · 10 MB max') }}</span></UiButton
+        ><Paperclip />{{ t('Attach file') }}
+        <span class="text-subtle">{{ t('or drop here · 10 MB max') }}</span></UiButton
       >
     </template>
     <UiDialog :open="!!preview" :title="preview?.file.file_name ?? ''" wide @update:open="preview = null">

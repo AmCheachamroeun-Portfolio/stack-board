@@ -10,6 +10,8 @@ useHead({ title: () => t('Page not found') })
   <div class="flex flex-col items-center gap-3 text-center">
     <h1 class="text-base font-semibold">{{ t('This page does not exist') }}</h1>
     <p class="text-muted">{{ t('The link may be old, or the item was moved or deleted.') }}</p>
-    <UiButton variant="primary" as-child><NuxtLink to="/">{{ t('Back to Home') }}</NuxtLink></UiButton>
+    <UiButton variant="primary" as-child
+      ><NuxtLink to="/">{{ t('Back to Home') }}</NuxtLink></UiButton
+    >
   </div>
 </template>

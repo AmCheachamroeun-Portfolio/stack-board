@@ -161,7 +161,11 @@ const keyOf = (project: string, number: number) =>
 <template>
   <div class="h-full min-h-0 flex-1 overflow-y-auto p-3 sm:p-4">
     <div class="mx-auto flex max-w-5xl flex-col gap-3 pb-8">
-      <div class="flex max-w-full gap-1 self-start overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Workload view')">
+      <div
+        class="flex max-w-full gap-1 self-start overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap"
+        role="group"
+        :aria-label="t('Workload view')"
+      >
         <button
           v-for="[value, label] in TABS"
           :key="value"
@@ -310,13 +314,21 @@ const keyOf = (project: string, number: number) =>
           </div>
         </dl>
         <details class="rounded-xl bg-surface px-3 py-2 text-xs text-muted shadow-card">
-          <summary class="cursor-pointer font-medium text-foreground">{{ t('How these hours are worked out') }}</summary>
+          <summary class="cursor-pointer font-medium text-foreground">
+            {{ t('How these hours are worked out') }}
+          </summary>
           <ul class="mt-2 list-disc space-y-0.5 pl-4">
-            <li>{{ t('Capacity and remaining work are counted from today. Past days in the period are not planned.') }}</li>
-            <li>{{ t('Remaining effort is a task\'s estimate less the time already logged on it.') }}</li>
+            <li>
+              {{ t('Capacity and remaining work are counted from today. Past days in the period are not planned.') }}
+            </li>
+            <li>{{ t("Remaining effort is a task's estimate less the time already logged on it.") }}</li>
             <li>{{ t('A task with several assignees is split equally between them.') }}</li>
             <li>
-              {{ t('Each share is spread over the person\'s available days up to the due date. Overdue work is counted as due now.') }}
+              {{
+                t(
+                  "Each share is spread over the person's available days up to the due date. Overdue work is counted as due now.",
+                )
+              }}
             </li>
             <li>{{ t('Work without a due date or an estimate cannot be placed, and is counted separately.') }}</li>
             <li v-if="project">
@@ -325,7 +337,9 @@ const keyOf = (project: string, number: number) =>
           </ul>
         </details>
         <p v-if="view.effort.tasks" class="text-xs text-muted tabular-nums" :aria-label="t('Logged against estimates')">
-          <TransText :source="msg('On open tasks with an estimate: {logged} logged of {estimated} estimated across {tasks}')">
+          <TransText
+            :source="msg('On open tasks with an estimate: {logged} logged of {estimated} estimated across {tasks}')"
+          >
             <template #logged>
               <span class="font-medium text-foreground">{{ hoursText(view.effort.logged) }}</span>
             </template>
@@ -333,14 +347,21 @@ const keyOf = (project: string, number: number) =>
               <span class="font-medium text-foreground">{{ hoursText(view.effort.estimated) }}</span>
             </template>
             <template #tasks>{{ tp(view.effort.tasks, '{count} task', '{count} tasks') }}</template> </TransText
-          ><template v-if="view.effort.past">, {{ t('{count} already past it', { count: view.effort.past }) }}</template>.
+          ><template v-if="view.effort.past">, {{ t('{count} already past it', { count: view.effort.past }) }}</template
+          >.
         </p>
-        <p v-if="!data.can_configure" class="text-xs text-subtle">{{ t('Only work in projects you can see is counted.') }}</p>
+        <p v-if="!data.can_configure" class="text-xs text-subtle">
+          {{ t('Only work in projects you can see is counted.') }}
+        </p>
         <p v-if="filtering" class="text-xs text-warning" role="status">
           {{ t('Filters hide some work, so each person is compared on the tasks shown only.') }}
         </p>
         <p v-if="!view.columns.length" class="rounded-xl bg-surface p-3 text-xs text-muted shadow-card">
-          {{ t('This period is over. Planning looks forward from today; completed tasks and logged time are still shown under Details.') }}
+          {{
+            t(
+              'This period is over. Planning looks forward from today; completed tasks and logged time are still shown under Details.',
+            )
+          }}
         </p>
         <EmptyState
           v-if="nothingToPlan"
@@ -385,14 +406,20 @@ const keyOf = (project: string, number: number) =>
             >
           </header>
           <ul v-if="showUnestimated" class="mt-2 flex flex-col divide-y">
-            <li v-for="item in view.unestimated.slice(0, SHOWN)" :key="item.id" class="flex flex-wrap gap-x-2 py-1.5 text-xs">
-              <NuxtLink :to="link(item.project_id, item.id)" class="min-w-0 flex-1 basis-48 wrap-anywhere hover:underline"
+            <li
+              v-for="item in view.unestimated.slice(0, SHOWN)"
+              :key="item.id"
+              class="flex flex-wrap gap-x-2 py-1.5 text-xs"
+            >
+              <NuxtLink
+                :to="link(item.project_id, item.id)"
+                class="min-w-0 flex-1 basis-48 wrap-anywhere hover:underline"
                 ><span class="text-subtle tabular-nums">{{ keyOf(item.project_id, item.number) }}</span>
                 {{ item.title }}</NuxtLink
               >
-              <span v-if="item.tracked_seconds" class="text-subtle tabular-nums"
-                >{{ t('{hours} logged', { hours: hoursText(item.tracked_seconds / 3600) }) }}</span
-              >
+              <span v-if="item.tracked_seconds" class="text-subtle tabular-nums">{{
+                t('{hours} logged', { hours: hoursText(item.tracked_seconds / 3600) })
+              }}</span>
               <span class="text-subtle">{{ names(item.assignee_ids) }}</span>
             </li>
           </ul>
@@ -432,7 +459,9 @@ const keyOf = (project: string, number: number) =>
               :key="item.id"
               class="flex flex-wrap gap-x-2 py-1.5 text-xs"
             >
-              <NuxtLink :to="link(item.project_id, item.id)" class="min-w-0 flex-1 basis-48 wrap-anywhere hover:underline"
+              <NuxtLink
+                :to="link(item.project_id, item.id)"
+                class="min-w-0 flex-1 basis-48 wrap-anywhere hover:underline"
                 ><span class="text-subtle tabular-nums">{{ keyOf(item.project_id, item.number) }}</span>
                 {{ item.title }}</NuxtLink
               >

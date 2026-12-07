@@ -111,7 +111,11 @@ const empty = computed(
       />
       <template v-else>
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Zoom')">
+          <div
+            class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap"
+            role="group"
+            :aria-label="t('Zoom')"
+          >
             <button
               v-for="[value, label] in ZOOMS"
               :key="value"

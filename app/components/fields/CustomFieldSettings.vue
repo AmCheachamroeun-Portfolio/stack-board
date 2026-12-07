@@ -42,7 +42,11 @@ async function remove(field: CustomField) {
   <section v-if="!missing" aria-labelledby="custom-fields-heading">
     <div class="flex flex-wrap items-center gap-2">
       <h2 id="custom-fields-heading" class="mr-auto font-semibold">{{ t('Custom fields') }}</h2>
-      <UiButton v-if="!locked" size="sm" :disabled="!query.data.value || list.length >= MAX_FIELDS" @click="editing = null"
+      <UiButton
+        v-if="!locked"
+        size="sm"
+        :disabled="!query.data.value || list.length >= MAX_FIELDS"
+        @click="editing = null"
         ><Plus />{{ t('New field') }}</UiButton
       >
     </div>
@@ -80,10 +84,18 @@ async function remove(field: CustomField) {
             @click="move(index, 1)"
             ><ArrowDown
           /></UiButton>
-          <UiButton variant="ghost" size="icon-sm" :aria-label="t('Edit {name}', { name: field.name })" @click="editing = field"
+          <UiButton
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="t('Edit {name}', { name: field.name })"
+            @click="editing = field"
             ><Pencil
           /></UiButton>
-          <UiButton variant="ghost" size="icon-sm" :aria-label="t('Delete {name}', { name: field.name })" @click="remove(field)"
+          <UiButton
+            variant="ghost"
+            size="icon-sm"
+            :aria-label="t('Delete {name}', { name: field.name })"
+            @click="remove(field)"
             ><Trash2
           /></UiButton>
         </template>

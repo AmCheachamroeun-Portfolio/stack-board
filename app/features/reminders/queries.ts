@@ -24,7 +24,7 @@ export function useTaskReminders(taskId: Ref<string>) {
   })
 }
 
-export function useMyReminders(workspaceId: Ref<string | undefined>) {
+export function useMyReminders(workspaceId: Ref<string | null | undefined>) {
   const db = useDb()
   return useQuery({
     queryKey: computed(() => queryKeys.reminders.mine(workspaceId.value)),

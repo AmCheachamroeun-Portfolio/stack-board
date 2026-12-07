@@ -355,7 +355,7 @@ export function buildWorkload(data: Workload, options: WorkloadOptions) {
     overdue: loose.filter((t) => t.due_date && t.due_date < today).length,
   }
   // Each task once, whoever and however many it is assigned to.
-  const relevant = filters.member ? openByMember.get(filters.member) ?? [] : open
+  const relevant = filters.member ? (openByMember.get(filters.member) ?? []) : open
   const estimated = relevant.filter((t) => t.estimate_hours !== null)
   const effort = {
     /** Whole estimates and all time logged on open tasks that have one. Not limited to the period. */
@@ -383,7 +383,9 @@ export function hoursText(hours: number) {
 export function daysOver(load: MemberLoad, mode: 'day' | 'week') {
   const count = load.buckets.filter((b) => b.status === 'over').length
   const text =
-    mode === 'day' ? tp(count, '{count} day over', '{count} days over') : tp(count, '{count} week over', '{count} weeks over')
+    mode === 'day'
+      ? tp(count, '{count} day over', '{count} days over')
+      : tp(count, '{count} week over', '{count} weeks over')
   return { count, text }
 }
 

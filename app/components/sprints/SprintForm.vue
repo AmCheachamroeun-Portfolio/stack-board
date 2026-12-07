@@ -65,9 +65,9 @@ function submit() {
     </form>
     <template #footer
       ><UiButton variant="ghost" @click="open = false">{{ t('Cancel') }}</UiButton
-      ><UiButton type="submit" form="sprint-form" variant="primary" :loading="save.isPending.value"
-        >{{ t('Save') }}</UiButton
-      ></template
+      ><UiButton type="submit" form="sprint-form" variant="primary" :loading="save.isPending.value">{{
+        t('Save')
+      }}</UiButton></template
     >
   </UiDialog>
 </template>

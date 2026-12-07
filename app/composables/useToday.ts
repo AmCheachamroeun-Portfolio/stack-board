@@ -1,8 +1,11 @@
-import { useNow } from '@vueuse/core'
+import { createSharedComposable, useIntervalFn } from '@vueuse/core'
 import { toDateKey } from '#shared/utils/dates'
 
 /** Today's date on this device. Changes at midnight, so a page left open does not stay on yesterday. */
-export function useToday() {
-  const now = useNow({ interval: 60_000 })
-  return computed(() => toDateKey(now.value))
-}
+export const useToday = createSharedComposable(() => {
+  const today = ref(toDateKey(new Date()))
+  useIntervalFn(() => {
+    today.value = toDateKey(new Date())
+  }, 60_000)
+  return readonly(today)
+})

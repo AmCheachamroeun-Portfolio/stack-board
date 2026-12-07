@@ -90,7 +90,12 @@ async function submit() {
 </script>
 
 <template>
-  <UiDialog :open="true" wide :title="source ? t('Edit template') : t('New task template')" @update:open="emit('close')">
+  <UiDialog
+    :open="true"
+    wide
+    :title="source ? t('Edit template') : t('New task template')"
+    @update:open="emit('close')"
+  >
     <form id="task-template" class="flex flex-col gap-3" @submit.prevent="submit">
       <div class="grid gap-3 sm:grid-cols-2">
         <UiField v-slot="{ id, invalid }" :label="t('Template name')" :error="errors.name"
@@ -114,7 +119,9 @@ async function submit() {
         >
         <UiField v-slot="{ id }" :label="t('Type')"
           ><UiSelect :id="id" v-model="form.type"
-            ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">{{ t(item.label) }}</option></UiSelect
+            ><option v-for="item in TASK_TYPES" :key="item.value" :value="item.value">
+              {{ t(item.label) }}
+            </option></UiSelect
           ></UiField
         >
         <UiField v-slot="{ id, invalid }" :label="t('Estimate (h)')" :error="errors.estimate"
@@ -151,10 +158,18 @@ async function submit() {
         <p v-if="errors.labels" class="mt-1 text-xs text-destructive" role="alert">{{ errors.labels }}</p>
       </fieldset>
       <div class="grid gap-3 sm:grid-cols-2">
-        <UiField v-slot="{ id, invalid }" :label="t('Checklist')" :hint="t('One item per line')" :error="errors.checklist"
+        <UiField
+          v-slot="{ id, invalid }"
+          :label="t('Checklist')"
+          :hint="t('One item per line')"
+          :error="errors.checklist"
           ><UiTextarea :id="id" v-model="form.checklist" :aria-invalid="invalid"
         /></UiField>
-        <UiField v-slot="{ id, invalid }" :label="t('Subtasks')" :hint="t('One title per line')" :error="errors.subtasks"
+        <UiField
+          v-slot="{ id, invalid }"
+          :label="t('Subtasks')"
+          :hint="t('One title per line')"
+          :error="errors.subtasks"
           ><UiTextarea :id="id" v-model="form.subtasks" :aria-invalid="invalid"
         /></UiField>
       </div>

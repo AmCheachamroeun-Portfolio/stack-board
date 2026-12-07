@@ -182,7 +182,9 @@ function logged(task: MemberLoad['items'][number]['task']) {
 
     <div v-if="open" :id="detailsId" class="mt-3 border-t pt-3">
       <template v-if="reasons.length">
-        <h4 class="text-xs font-semibold">{{ load.status === 'over' ? t('Why they are over') : t('Worth knowing') }}</h4>
+        <h4 class="text-xs font-semibold">
+          {{ load.status === 'over' ? t('Why they are over') : t('Worth knowing') }}
+        </h4>
         <ul class="mt-1 list-disc pl-4 text-xs text-muted">
           <li v-for="r in reasons" :key="r">{{ r }}</li>
         </ul>
@@ -218,13 +220,18 @@ function logged(task: MemberLoad['items'][number]['task']) {
             }}</span
           >
           <span v-else class="text-subtle">{{ t('No due date') }}</span>
-          <span v-if="item.assignees > 1" class="text-subtle">{{ t('shared by {count}', { count: item.assignees }) }}</span>
+          <span v-if="item.assignees > 1" class="text-subtle">{{
+            t('shared by {count}', { count: item.assignees })
+          }}</span>
           <span v-if="logged(item.task)" class="text-subtle tabular-nums">{{ logged(item.task) }}</span>
           <span v-if="item.overEstimate" class="text-warning">{{ t('past estimate') }}</span>
           <span class="w-24 text-right font-medium tabular-nums">{{
             item.remaining === null
               ? t('No estimate')
-              : t('{planned} of {remaining}', { planned: hoursText(item.planned), remaining: hoursText(item.remaining) })
+              : t('{planned} of {remaining}', {
+                  planned: hoursText(item.planned),
+                  remaining: hoursText(item.remaining),
+                })
           }}</span>
         </li>
       </ul>

@@ -17,8 +17,7 @@ const ago = (value: string) => formatDistanceToNowStrict(parseISO(value), { addS
       <li v-for="entry in activity.slice(0, 10)" :key="entry.id" class="flex gap-2 px-1 py-1.5">
         <UserAvatar :name="entry.actor_name ?? t('System')" :path="entry.avatar_path" :size="20" />
         <p class="min-w-0 text-xs break-words text-muted">
-          <strong class="text-foreground">{{ entry.actor_name ?? t('Someone') }}</strong
-          >{{ ' ' }}
+          <strong class="text-foreground">{{ entry.actor_name ?? t('Someone') }}</strong>{{ ' ' }}
           <NuxtLink
             v-if="entry.task_id && entry.project_id"
             :to="{ path: `/p/${entry.project_id}/board`, query: { task: entry.task_id } }"

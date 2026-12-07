@@ -60,7 +60,8 @@ export async function sendDigests(event: H3Event, admin: Admin) {
     ])
     if (!profile) continue
     const translate = await translatorFor(prefs?.locale === 'km' ? 'km' : 'en')
-    const subject = items.length === 1 ? 'StackBoard: {count} unread notification' : 'StackBoard: {count} unread notifications'
+    const subject =
+      items.length === 1 ? 'StackBoard: {count} unread notification' : 'StackBoard: {count} unread notifications'
     const ok = await sendEmail(event, {
       to: profile.email,
       subject: translate(subject, { count: items.length }),

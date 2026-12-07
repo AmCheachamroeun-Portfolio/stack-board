@@ -36,9 +36,7 @@ const link = (item: ApprovalListItem) => `/p/${item.project_id}/board?task=${ite
       </ul>
     </template>
     <details v-if="requested.length" class="border-t first:border-t-0">
-      <summary class="cursor-pointer px-3 py-2 font-medium">
-        {{ t('Your requests') }} ({{ requested.length }})
-      </summary>
+      <summary class="cursor-pointer px-3 py-2 font-medium">{{ t('Your requests') }} ({{ requested.length }})</summary>
       <ul class="divide-y border-t">
         <li v-for="item in requested" :key="item.id">
           <NuxtLink :to="link(item)" class="flex flex-wrap gap-x-2 px-3 py-2 hover:bg-hover">

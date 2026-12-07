@@ -7,7 +7,10 @@ const leaving = new Map<string, Promise<unknown>>()
  * Removes a channel and remembers that it is on its way out. Until the server has answered, the client
  * hands the same dying channel to anyone who asks for its topic, and that screen would stay silent.
  */
-export function closeChannel(db: { removeChannel: (channel: RealtimeChannel) => Promise<unknown> }, channel: RealtimeChannel) {
+export function closeChannel(
+  db: { removeChannel: (channel: RealtimeChannel) => Promise<unknown> },
+  channel: RealtimeChannel,
+) {
   const done: Promise<unknown> = db
     .removeChannel(channel)
     .catch(() => {})

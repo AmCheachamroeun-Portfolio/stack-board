@@ -16,7 +16,10 @@ const { dateStyle, timeFormat } = usePrefs()
     <summary class="cursor-pointer px-3 py-2 font-medium">{{ t('Upcoming reminders') }} ({{ list.length }})</summary>
     <ul class="divide-y border-t">
       <li v-for="r in list" :key="r.id">
-        <NuxtLink :to="`/p/${r.project_id}/board?task=${r.task_id}`" class="flex flex-wrap gap-x-2 px-3 py-2 hover:bg-hover">
+        <NuxtLink
+          :to="`/p/${r.project_id}/board?task=${r.task_id}`"
+          class="flex flex-wrap gap-x-2 px-3 py-2 hover:bg-hover"
+        >
           <span class="text-subtle tabular-nums">{{ taskKey(r.project_key, r.number) }}</span>
           <span class="min-w-0 flex-1 basis-40 truncate">{{ r.title }}</span>
           <span class="text-muted">{{

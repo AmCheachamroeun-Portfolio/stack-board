@@ -99,7 +99,11 @@ watch(
   },
 )
 
-async function restoreDescription(value: { description: Json | null; description_text: string; expectedVersion: number }) {
+async function restoreDescription(value: {
+  description: Json | null
+  description_text: string
+  expectedVersion: number
+}) {
   if (!task.value || dirty.value || !board.value.can_edit || tasks.saveContent.isPending.value) return
   try {
     await tasks.saveContent.mutateAsync({
@@ -170,9 +174,9 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
         >
       </template>
       <span class="ml-auto" />
-      <UiButton
-        v-if="task && !gone" variant="ghost" size="sm" :aria-pressed="focused" @click="focused = !focused"
-      >{{ focused ? t('Exit focus mode') : t('Focus mode') }}</UiButton>
+      <UiButton v-if="task && !gone" variant="ghost" size="sm" :aria-pressed="focused" @click="focused = !focused">{{
+        focused ? t('Exit focus mode') : t('Focus mode')
+      }}</UiButton>
       <template v-if="card && !focused && !gone">
         <TaskBookmark v-if="!card.archived_at && !board.project.archived_at" :task-id="card.id" />
         <UiButton variant="ghost" size="icon" :aria-label="t('Copy task link')" @click="actions.copyLink(card)"
@@ -203,8 +207,12 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
       />
       <UiButton
         v-if="focused && card && board.can_edit && !task.archived_at"
-        class="self-start" size="sm" :loading="tasks.move.isPending.value" @click="actions.toggleComplete(card)"
-      >{{ card.completed_at ? t('Reopen') : t('Mark as completed') }}</UiButton>
+        class="self-start"
+        size="sm"
+        :loading="tasks.move.isPending.value"
+        @click="actions.toggleComplete(card)"
+        >{{ card.completed_at ? t('Reopen') : t('Mark as completed') }}</UiButton
+      >
       <TaskProperties v-show="!focused" :task="task" />
       <TaskFields v-if="!focused" :task="task" />
       <TaskTime :task="task" />
@@ -213,7 +221,9 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
       <section aria-labelledby="description-heading">
         <div class="mb-1 flex items-center justify-between gap-2">
           <h3 id="description-heading" class="text-xs font-semibold">{{ t('Description') }}</h3>
-          <UiButton v-if="!focused" size="sm" variant="ghost" @click="historyOpen = true">{{ t('Description history') }}</UiButton>
+          <UiButton v-if="!focused" size="sm" variant="ghost" @click="historyOpen = true">{{
+            t('Description history')
+          }}</UiButton>
         </div>
         <LazyTaskDescriptionHistory
           v-if="historyOpen && !focused"
@@ -236,9 +246,9 @@ const card = computed(() => board.value.tasks.find((t) => t.id === props.taskId)
         />
         <p v-else class="text-xs text-subtle">{{ t('No description.') }}</p>
         <div v-if="dirty" class="mt-1.5 flex items-center gap-1.5">
-          <UiButton size="sm" variant="primary" :loading="tasks.saveContent.isPending.value" @click="saveDescription"
-            >{{ t('Save') }}</UiButton
-          >
+          <UiButton size="sm" variant="primary" :loading="tasks.saveContent.isPending.value" @click="saveDescription">{{
+            t('Save')
+          }}</UiButton>
           <UiButton size="sm" variant="ghost" @click="discard">{{ t('Discard') }}</UiButton>
           <span class="text-[0.6875rem] text-subtle">{{ t('⌘ Enter to save') }}</span>
         </div>

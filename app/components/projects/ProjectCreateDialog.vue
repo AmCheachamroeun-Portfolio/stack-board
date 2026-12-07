@@ -27,7 +27,11 @@ const errors = ref<Record<string, string>>({})
 const template = ref('')
 const templates = [
   { value: '', label: t('Blank'), hint: t('Backlog, To Do, In Progress, In Review and Done.') },
-  { value: 'software', label: t('Software development'), hint: t('A review stage, a work-in-progress limit and sprints.') },
+  {
+    value: 'software',
+    label: t('Software development'),
+    hint: t('A review stage, a work-in-progress limit and sprints.'),
+  },
   { value: 'bugs', label: t('Bug tracking'), hint: t('Reported, Triaged, Fixing, Verifying and Closed.') },
   { value: 'personal', label: t('Personal productivity'), hint: t('Someday, This week, Doing and Done.') },
   { value: 'team', label: t('General team'), hint: t('To Do, In Progress, Waiting and Done.') },
@@ -112,9 +116,9 @@ async function submit() {
     </form>
     <template #footer>
       <UiButton variant="ghost" @click="ui.newProject = false">{{ t('Cancel') }}</UiButton>
-      <UiButton type="submit" form="new-project" variant="primary" :loading="actions.create.isPending.value"
-        >{{ t('Create project') }}</UiButton
-      >
+      <UiButton type="submit" form="new-project" variant="primary" :loading="actions.create.isPending.value">{{
+        t('Create project')
+      }}</UiButton>
     </template>
   </UiDialog>
 </template>

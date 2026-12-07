@@ -15,9 +15,7 @@ const actor = ref('')
 const from = ref('')
 const through = ref('')
 const actorId = computed(() => actor.value.trim())
-const badActor = computed(() =>
-  !!actorId.value && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(actorId.value),
-)
+const badActor = computed(() => !!actorId.value && !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(actorId.value))
 const badRange = computed(() => !!from.value && !!through.value && from.value > through.value)
 const eventLabels: Record<string, string> = {
   'workspace.updated': 'Workspace settings changed',
@@ -61,13 +59,19 @@ const eventLabels: Record<string, string> = {
 }
 const size = 25
 const query = useInfiniteQuery({
-  queryKey: computed(() => queryKeys.workspaceAudit.of(props.workspaceId, event.value, actorId.value, from.value, through.value)),
+  queryKey: computed(() =>
+    queryKeys.workspaceAudit.of(props.workspaceId, event.value, actorId.value, from.value, through.value),
+  ),
   enabled: computed(() => !badActor.value && !badRange.value),
   initialPageParam: null as number | null,
   queryFn: ({ pageParam, signal, queryKey: [, workspace, eventName, person, first, last] }) => {
-    let request = db.from('workspace_audit_events')
+    let request = db
+      .from('workspace_audit_events')
       .select('id, entity_id, project_id, actor_id, event, created_at, actor:profiles(full_name)')
-      .eq('workspace_id', workspace).order('id', { ascending: false }).limit(size).abortSignal(signal)
+      .eq('workspace_id', workspace)
+      .order('id', { ascending: false })
+      .limit(size)
+      .abortSignal(signal)
     if (pageParam !== null) request = request.lt('id', pageParam)
     if (eventName) request = request.eq('event', eventName)
     if (person) request = request.eq('actor_id', person)
@@ -75,7 +79,7 @@ const query = useInfiniteQuery({
     if (last) request = request.lt('created_at', addDays(parseISO(last), 1).toISOString())
     return unwrap(request)
   },
-  getNextPageParam: (page) => page.length === size ? page.at(-1)?.id : undefined,
+  getNextPageParam: (page) => (page.length === size ? page.at(-1)?.id : undefined),
 })
 const items = computed(() => query.data.value?.pages.flat() ?? [])
 </script>
@@ -90,8 +94,11 @@ const items = computed(() => query.data.value?.pages.flat() ?? [])
           <option v-for="(label, key) in eventLabels" :key="key" :value="key">{{ t(label) }}</option>
         </UiSelect>
       </UiField>
-      <UiField v-slot="{ id, invalid }" :label="t('Actor ID')"
-        :error="badActor ? t('Enter a valid account ID.') : undefined">
+      <UiField
+        v-slot="{ id, invalid }"
+        :label="t('Actor ID')"
+        :error="badActor ? t('Enter a valid account ID.') : undefined"
+      >
         <UiInput :id="id" v-model="actor" list="audit-actors" maxlength="36" :aria-invalid="invalid" />
         <datalist id="audit-actors">
           <option v-for="member in members.data.value ?? []" :key="member.user_id" :value="member.user_id">
@@ -102,8 +109,11 @@ const items = computed(() => query.data.value?.pages.flat() ?? [])
       <UiField v-slot="{ id }" :label="t('Start date')">
         <UiInput :id="id" v-model="from" type="date" />
       </UiField>
-      <UiField v-slot="{ id, invalid }" :label="t('End date')"
-        :error="badRange ? t('The end date must be on or after the start date.') : undefined">
+      <UiField
+        v-slot="{ id, invalid }"
+        :label="t('End date')"
+        :error="badRange ? t('The end date must be on or after the start date.') : undefined"
+      >
         <UiInput :id="id" v-model="through" type="date" :aria-invalid="invalid" />
       </UiField>
     </form>
@@ -115,18 +125,33 @@ const items = computed(() => query.data.value?.pages.flat() ?? [])
         <li v-for="item in items" :key="item.id" class="space-y-1 px-3 py-2">
           <div class="flex flex-wrap justify-between gap-x-2">
             <span class="font-medium">{{ t(eventLabels[item.event] ?? 'Workspace activity') }}</span>
-            <time class="text-xs text-subtle" :datetime="item.created_at">{{ formatDateTime(item.created_at, dateStyle, timeFormat) }}</time>
+            <time class="text-xs text-subtle" :datetime="item.created_at">{{
+              formatDateTime(item.created_at, dateStyle, timeFormat)
+            }}</time>
           </div>
-          <p class="break-all text-xs text-muted">{{ item.actor?.full_name || item.actor_id || t('Actor unavailable') }}</p>
+          <p class="break-all text-xs text-muted">
+            {{ item.actor?.full_name || item.actor_id || t('Actor unavailable') }}
+          </p>
           <p class="break-all text-xs text-subtle">
             {{ t('Entity ID') }} · {{ item.entity_id }}
-            <NuxtLink v-if="item.project_id && item.event !== 'project.deleted'" class="ml-2 text-primary hover:underline"
-              :to="`/p/${item.project_id}/overview`">{{ t('Open project') }}</NuxtLink>
+            <NuxtLink
+              v-if="item.project_id && item.event !== 'project.deleted'"
+              class="ml-2 text-primary hover:underline"
+              :to="`/p/${item.project_id}/overview`"
+              >{{ t('Open project') }}</NuxtLink
+            >
           </p>
         </li>
       </ul>
-      <p v-if="query.isFetchNextPageError.value" class="text-xs text-destructive" role="alert">{{ toMessage(query.error.value) }}</p>
-      <UiButton v-if="query.hasNextPage.value" size="sm" :loading="query.isFetchingNextPage.value" @click="query.fetchNextPage()">
+      <p v-if="query.isFetchNextPageError.value" class="text-xs text-destructive" role="alert">
+        {{ toMessage(query.error.value) }}
+      </p>
+      <UiButton
+        v-if="query.hasNextPage.value"
+        size="sm"
+        :loading="query.isFetchingNextPage.value"
+        @click="query.fetchNextPage()"
+      >
         {{ t('Load older') }}
       </UiButton>
     </template>

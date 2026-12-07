@@ -29,7 +29,9 @@ const shown = computed(() => {
     <li v-for="entry in shown" :key="entry.field.id" class="flex max-w-full items-center gap-1">
       <span v-if="entry.color" class="size-1.5 shrink-0 rounded-full" :style="{ background: colorVar(entry.color) }" />
       <template v-if="entry.field.kind === 'checkbox'"
-        ><Check class="size-3 shrink-0" aria-hidden="true" /><span class="truncate">{{ entry.field.name }}</span></template
+        ><Check class="size-3 shrink-0" aria-hidden="true" /><span class="truncate">{{
+          entry.field.name
+        }}</span></template
       >
       <template v-else
         ><span class="shrink-0 text-subtle">{{ entry.field.name }}</span

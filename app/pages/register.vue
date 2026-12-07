@@ -48,7 +48,9 @@ async function submit() {
     <MailCheck class="mx-auto mb-2 size-6 text-primary" aria-hidden="true" />
     <h1 class="text-base font-semibold">{{ t('Check your inbox') }}</h1>
     <p class="mt-1 text-muted">
-      {{ t('We sent a confirmation link to') }} <strong class="text-foreground">{{ sentTo }}</strong>{{ t('. Open it to finish creating your account.') }}
+      {{ t('We sent a confirmation link to') }} <strong class="text-foreground">{{ sentTo }}</strong>{{
+        t('. Open it to finish creating your account.')
+      }}
     </p>
     <UiButton class="mt-4" variant="ghost" @click="sentTo = ''">{{ t('Use a different email') }}</UiButton>
   </div>
@@ -95,9 +97,9 @@ async function submit() {
     </form>
     <p class="mt-4 text-center text-xs text-muted">
       {{ t('Already have an account?') }}
-      <NuxtLink :to="{ path: '/login', query: route.query }" class="font-medium text-primary hover:underline"
-        >{{ t('Sign in') }}</NuxtLink
-      >
+      <NuxtLink :to="{ path: '/login', query: route.query }" class="font-medium text-primary hover:underline">{{
+        t('Sign in')
+      }}</NuxtLink>
     </p>
   </div>
 </template>

@@ -1,6 +1,21 @@
 <script setup lang="ts">
 import { downloadCsv } from '~/utils/download'
-import { Archive, ChevronRight, Download, Ellipsis, FileText, FolderOpen, Plus, Settings, SquarePen, Star, Target, Upload, UserPlus, WifiOff } from '@lucide/vue'
+import {
+  Archive,
+  ChevronRight,
+  Download,
+  Ellipsis,
+  FileText,
+  FolderOpen,
+  Plus,
+  Settings,
+  SquarePen,
+  Star,
+  Target,
+  Upload,
+  UserPlus,
+  WifiOff,
+} from '@lucide/vue'
 import type { Board } from '#shared/types/models'
 import { exportTasks } from '#shared/utils/csv'
 import { toast } from 'vue-sonner'
@@ -72,9 +87,10 @@ const importUsed = useOnceTrue(() => importing.value)
 async function exportCsv() {
   const project = board.value
   if (!project) return
-  const { data, error } = fieldQuery.data.value && !fieldQuery.error.value
-    ? { data: fieldQuery.data.value, error: null }
-    : await fieldQuery.refetch()
+  const { data, error } =
+    fieldQuery.data.value && !fieldQuery.error.value
+      ? { data: fieldQuery.data.value, error: null }
+      : await fieldQuery.refetch()
   if (error && !isMissingFeature(error)) return void toast.error(toMessage(error))
   if (board.value?.project.id !== project.project.id || gone.value) return
   downloadCsv(`${project.project.key}-tasks.csv`, exportTasks(project, data))
@@ -92,14 +108,17 @@ const repositoryMenu = computed<MenuItem[]>(() =>
 )
 
 const onlineIds = computed(() => online.value.filter((id) => id !== userId.value))
-const muteMenu = useProjectMuteMenu(projectId, computed(() => !!board.value && !gone.value))
+const muteMenu = useProjectMuteMenu(
+  projectId,
+  computed(() => !!board.value && !gone.value),
+)
 const menu = computed<MenuItem[]>(() => [
   { label: t('Project goals'), icon: Target, onSelect: () => navigateTo(`/p/${projectId.value}/goals`) },
   { label: t('Project files'), icon: FolderOpen, onSelect: () => navigateTo(`/p/${projectId.value}/files`) },
   { label: t('Project notes'), icon: FileText, onSelect: () => navigateTo(`/p/${projectId.value}/notes`) },
-  ...(board.value?.can_edit ? [
-    { label: t('Task request form'), icon: SquarePen, onSelect: () => navigateTo(`/p/${projectId.value}/requests`) },
-  ] : []),
+  ...(board.value?.can_edit
+    ? [{ label: t('Task request form'), icon: SquarePen, onSelect: () => navigateTo(`/p/${projectId.value}/requests`) }]
+    : []),
   { label: t('Project settings'), icon: Settings, onSelect: () => void navigateTo(`/p/${projectId.value}/settings`) },
   ...repositoryMenu.value,
   ...muteMenu.value,
@@ -164,12 +183,18 @@ const menu = computed<MenuItem[]>(() => [
             class="flex items-center gap-1 text-xs text-warning"
             role="status"
             :title="t('Live updates are paused. Reconnecting.')"
-            ><WifiOff class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{ t('Reconnecting') }}</span></span
+            ><WifiOff class="size-3.5" aria-hidden="true" /><span class="max-sm:sr-only">{{
+              t('Reconnecting')
+            }}</span></span
           >
           <template v-if="board && !gone">
             <div v-if="onlineIds.length" class="flex items-center gap-1.5 max-lg:hidden">
-              <span class="text-[0.6875rem] text-subtle">{{ t('Here now') }}</span
-              ><AvatarStack :ids="onlineIds" :members="board.members" :max="4" :size="22" />
+              <span class="text-[0.6875rem] text-subtle">{{ t('Here now') }}</span><AvatarStack
+                :ids="onlineIds"
+                :members="board.members"
+                :max="4"
+                :size="22"
+              />
             </div>
             <AvatarStack
               v-else
@@ -214,7 +239,9 @@ const menu = computed<MenuItem[]>(() => [
       </PageHeader>
 
       <ErrorState v-if="query.error.value && (!board || gone)" :error="query.error.value" @retry="query.refetch()">
-        <UiButton as-child variant="primary"><NuxtLink to="/projects">{{ t('Go to your projects') }}</NuxtLink></UiButton>
+        <UiButton as-child variant="primary"
+          ><NuxtLink to="/projects">{{ t('Go to your projects') }}</NuxtLink></UiButton
+        >
       </ErrorState>
       <div v-else-if="!board" class="flex gap-3 p-4" role="status" :aria-label="t('Loading project')">
         <div v-for="n in 4" :key="n" class="flex w-68 shrink-0 flex-col gap-2">

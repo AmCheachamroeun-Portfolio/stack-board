@@ -9,7 +9,9 @@ const choose = (id: string | null) => void navigateTo({ query: id ? { project: i
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <PageHeader><h1 class="font-semibold">{{ t('Workload') }}</h1></PageHeader>
+    <PageHeader
+      ><h1 class="font-semibold">{{ t('Workload') }}</h1></PageHeader
+    >
     <WorkloadView :project="project" @update:project="choose" />
   </div>
 </template>

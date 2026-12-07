@@ -128,7 +128,8 @@ export function exportTasks(board: Board, custom: ProjectFields = NO_FIELDS) {
         const value = custom.values[t.id]?.[field.id]
         if (value === undefined) return ''
         if (field.kind === 'single_select') return selectedOptions(field, value)[0]?.name ?? ''
-        if (field.kind === 'multi_select') return JSON.stringify(selectedOptions(field, value).map((option) => option.name))
+        if (field.kind === 'multi_select')
+          return JSON.stringify(selectedOptions(field, value).map((option) => option.name))
         return typeof value === 'number' ? value : String(value)
       }),
     ]),
@@ -199,12 +200,14 @@ export function readImport(
   })
   const ignored = header.filter((name, i) => !fields[i] && !customColumns[i] && name.trim()).map((name) => name.trim())
   const fail = (message: string): ImportPreview => ({ rows: [], errors: [message], ignored })
-  const customIds = customColumns.flatMap((field) => field ? [field.id] : [])
+  const customIds = customColumns.flatMap((field) => (field ? [field.id] : []))
   if (new Set(customIds).size !== customIds.length) return fail(t('A custom field appears more than once.'))
   if (!fields.includes('title')) return fail(t('The first line must name the columns, including “Title”.'))
   if (!body.length) return fail(t('The file has no tasks.'))
   if (body.length > MAX_IMPORT_ROWS)
-    return fail(t('Import up to {max} tasks at a time. This file has {count}.', { max: MAX_IMPORT_ROWS, count: body.length }))
+    return fail(
+      t('Import up to {max} tasks at a time. This file has {count}.', { max: MAX_IMPORT_ROWS, count: body.length }),
+    )
 
   const byName = <T extends { name: string; id: string }>(list: T[]) =>
     new Map(list.map((x) => [x.name.toLowerCase(), x.id]))
@@ -227,9 +230,11 @@ export function readImport(
     if (!row.title) wrong(t('the title is empty.'))
     else if (row.title.length > 200) wrong(t('the title is longer than 200 characters.'))
     const status = get('status')
-    if (status && !(row.column_id = columns.get(status.toLowerCase()))) wrong(t('there is no column named “{name}”.', { name: status }))
+    if (status && !(row.column_id = columns.get(status.toLowerCase())))
+      wrong(t('there is no column named “{name}”.', { name: status }))
     const priority = get('priority')
-    if (priority && !(row.priority = match(PRIORITIES, priority))) wrong(t('“{value}” is not a priority.', { value: priority }))
+    if (priority && !(row.priority = match(PRIORITIES, priority)))
+      wrong(t('“{value}” is not a priority.', { value: priority }))
     const type = get('type')
     if (type && !(row.type = match(TASK_TYPES, type))) wrong(t('“{value}” is not a task type.', { value: type }))
     for (const [field, key] of [
@@ -241,7 +246,8 @@ export function readImport(
       if (isDate(value)) row[key] = value
       else wrong(t('“{value}” is not a date written as YYYY-MM-DD.', { value }))
     }
-    if (row.start_date && row.due_date && row.due_date < row.start_date) wrong(t('the due date is before the start date.'))
+    if (row.start_date && row.due_date && row.due_date < row.start_date)
+      wrong(t('the due date is before the start date.'))
     const points = get('points')
     if (points) {
       if (/^\d+$/.test(points) && Number(points) <= 100) row.story_points = Number(points)
@@ -256,7 +262,9 @@ export function readImport(
       .split(';')
       .map((x) => x.trim())
       .filter(Boolean)
-    const ids = wanted.map((name) => labels.get(name.toLowerCase()) ?? wrong(t('there is no label named “{name}”.', { name })))
+    const ids = wanted.map(
+      (name) => labels.get(name.toLowerCase()) ?? wrong(t('there is no label named “{name}”.', { name })),
+    )
     if (ids.length) row.label_ids = ids.filter((id): id is string => typeof id === 'string')
     const goal = get('milestone')
     if (goal) {

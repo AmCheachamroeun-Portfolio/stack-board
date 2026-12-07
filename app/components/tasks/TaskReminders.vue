@@ -52,11 +52,13 @@ function edit(reminder: (typeof reminders.value)[number]) {
   form.value = {
     id: reminder.id,
     kind: reminder.kind as ReminderKind,
-    at: reminder.remind_at ? format(parseISO(reminder.remind_at), LOCAL) : `${format(new Date(), 'yyyy-MM-dd')}T${time}`,
+    at: reminder.remind_at
+      ? format(parseISO(reminder.remind_at), LOCAL)
+      : `${format(new Date(), 'yyyy-MM-dd')}T${time}`,
     days: reminder.days_before ?? days,
     time: reminder.at_time?.slice(0, 5) ?? time,
     timezone: reminder.kind === 'before_due' ? reminder.timezone : undefined,
-    originalAt: reminder.kind === 'at' ? reminder.remind_at ?? undefined : undefined,
+    originalAt: reminder.kind === 'at' ? (reminder.remind_at ?? undefined) : undefined,
     note: reminder.note,
   }
 }
@@ -65,9 +67,8 @@ async function submit() {
   const value = form.value
   if (!value || actions.save.isPending.value) return
   const original = value.originalAt ? parseISO(value.originalAt) : null
-  const at = value.kind === 'at'
-    ? original && format(original, LOCAL) === value.at ? original : new Date(value.at)
-    : null
+  const at =
+    value.kind === 'at' ? (original && format(original, LOCAL) === value.at ? original : new Date(value.at)) : null
   error.value =
     value.kind === 'at'
       ? !value.at || Number.isNaN(at!.getTime()) || format(at!, LOCAL) !== value.at
@@ -145,7 +146,14 @@ const moment = (value: string) => formatDateTime(value, dateStyle.value, timeFor
       </UiSelect>
       <UiInput v-if="form.kind === 'at'" v-model="form.at" type="datetime-local" :aria-label="t('Date and time')" />
       <div v-else class="flex flex-wrap items-center gap-2">
-        <UiInput v-model.number="form.days" type="number" min="0" max="30" class="w-20" :aria-label="t('Days before')" />
+        <UiInput
+          v-model.number="form.days"
+          type="number"
+          min="0"
+          max="30"
+          class="w-20"
+          :aria-label="t('Days before')"
+        />
         <span class="text-xs text-muted">{{ t('days before, at') }}</span>
         <UiInput v-model="form.time" type="time" class="w-28" :aria-label="t('Time')" />
         <span v-if="form.timezone" class="text-xs text-muted">{{ form.timezone }}</span>

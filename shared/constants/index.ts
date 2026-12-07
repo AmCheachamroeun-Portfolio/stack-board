@@ -36,7 +36,12 @@ export const PROJECT_HEALTH = [
 ] as const
 export type ProjectHealth = (typeof PROJECT_HEALTH)[number]['value']
 
-export const ROLE_LABELS: Record<Role, string> = { owner: msg('Owner'), admin: msg('Admin'), member: msg('Member'), viewer: msg('Viewer') }
+export const ROLE_LABELS: Record<Role, string> = {
+  owner: msg('Owner'),
+  admin: msg('Admin'),
+  member: msg('Member'),
+  viewer: msg('Viewer'),
+}
 
 export const CATEGORY_LABELS: Record<ColumnCategory, string> = {
   backlog: msg('Backlog'),

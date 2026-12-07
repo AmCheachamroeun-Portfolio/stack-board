@@ -10,11 +10,15 @@ export function describeMove(report: MoveReport) {
   if (report.labels_created > 0)
     gains.push(tp(report.labels_created, '{count} label will be created.', '{count} labels will be created.'))
   if (report.fields_created > 0)
-    gains.push(tp(report.fields_created, '{count} custom field will be created.', '{count} custom fields will be created.'))
+    gains.push(
+      tp(report.fields_created, '{count} custom field will be created.', '{count} custom fields will be created.'),
+    )
   if (report.assignees.length)
     losses.push(t('Unassigned, as they cannot open that project: {names}.', { names: report.assignees.join(', ') }))
   if (report.fields.length)
-    losses.push(t('Some values will be removed from these custom fields: {names}.', { names: report.fields.join(', ') }))
+    losses.push(
+      t('Some values will be removed from these custom fields: {names}.', { names: report.fields.join(', ') }),
+    )
   if (report.labels_dropped > 0)
     losses.push(tp(report.labels_dropped, '{count} label is removed.', '{count} labels are removed.'))
   if (report.milestones > 0)
@@ -24,8 +28,6 @@ export function describeMove(report: MoveReport) {
   if (report.parents > 0)
     losses.push(tp(report.parents, '{count} task is no longer a subtask.', '{count} tasks are no longer subtasks.'))
   if (report.dependencies > 0)
-    losses.push(
-      tp(report.dependencies, '{count} dependency link is removed.', '{count} dependency links are removed.'),
-    )
+    losses.push(tp(report.dependencies, '{count} dependency link is removed.', '{count} dependency links are removed.'))
   return { gains, losses }
 }

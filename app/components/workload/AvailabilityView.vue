@@ -118,12 +118,21 @@ const span = (e: AvailabilityException) =>
           ><ChevronLeft
         /></UiButton>
         <UiButton variant="ghost" size="sm" @click="emit('update:month', today)">{{ t('This month') }}</UiButton>
-        <UiButton variant="ghost" size="icon-sm" :aria-label="t('Next month')" @click="step(1)"><ChevronRight /></UiButton>
+        <UiButton variant="ghost" size="icon-sm" :aria-label="t('Next month')" @click="step(1)"
+          ><ChevronRight
+        /></UiButton>
       </header>
-      <div class="mt-2 overflow-x-auto" role="region" :aria-label="t('Availability in {period}', { period: title })" tabindex="0">
+      <div
+        class="mt-2 overflow-x-auto"
+        role="region"
+        :aria-label="t('Availability in {period}', { period: title })"
+        tabindex="0"
+      >
         <table class="w-full border-separate border-spacing-0.5 text-[0.6875rem] tabular-nums">
           <caption class="sr-only">
-            {{ t('Hours each person is available on each day of {period}', { period: title }) }}
+            {{
+              t('Hours each person is available on each day of {period}', { period: title })
+            }}
           </caption>
           <thead>
             <tr>
@@ -223,7 +232,9 @@ const span = (e: AvailabilityException) =>
           ><UiInput :id="id" v-model="away.hours" inputmode="decimal" :aria-invalid="invalid"
         /></UiField>
         <span v-else class="hidden sm:block" />
-        <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">{{ t('Add') }}</UiButton>
+        <UiButton type="submit" class="sm:mt-5" :loading="actions.addException.isPending.value">{{
+          t('Add')
+        }}</UiButton>
       </form>
       <p class="text-xs text-subtle">
         {{ t('Others in the workspace see the dates and the kind. No reason is asked for or stored.') }}
@@ -232,7 +243,9 @@ const span = (e: AvailabilityException) =>
 
     <section class="flex flex-col gap-2 rounded-xl bg-surface p-3 shadow-card sm:p-4" aria-labelledby="holiday-heading">
       <h2 id="holiday-heading" class="font-semibold">{{ t('Workspace holidays') }}</h2>
-      <p v-if="!holidays.length" class="text-xs text-subtle">{{ t('None from {period} onward.', { period: title }) }}</p>
+      <p v-if="!holidays.length" class="text-xs text-subtle">
+        {{ t('None from {period} onward.', { period: title }) }}
+      </p>
       <ul v-else class="flex flex-col gap-1">
         <li v-for="h in holidays.slice(0, HOLIDAYS_SHOWN)" :key="h.id" class="flex items-center gap-2 text-xs">
           <span class="min-w-0 flex-1 wrap-anywhere"
@@ -263,7 +276,9 @@ const span = (e: AvailabilityException) =>
         <UiField v-slot="{ id, invalid }" :label="t('Name')" :error="holidayErrors.name"
           ><UiInput :id="id" v-model="holiday.name" maxlength="80" :aria-invalid="invalid"
         /></UiField>
-        <UiButton type="submit" class="sm:mt-5" :loading="actions.addHoliday.isPending.value">{{ t('Add holiday') }}</UiButton>
+        <UiButton type="submit" class="sm:mt-5" :loading="actions.addHoliday.isPending.value">{{
+          t('Add holiday')
+        }}</UiButton>
       </form>
     </section>
   </template>

@@ -1,21 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { ProjectHealth } from '#shared/constants'
-import type { Activity, Board, DevelopmentLink } from '#shared/types/models'
+import type { Activity, DevelopmentLink } from '#shared/types/models'
 import { queryKeys } from '~/features/queryKeys'
 
 export const ACTIVITY_SHOWN = 15
 
-/** The newest entries for one project. The board's own timestamps decide when to look again. */
-export function useProjectActivity(projectId: Ref<string>, board: Ref<Board>) {
+/** The newest entries for one project. */
+export function useProjectActivity(projectId: Ref<string>) {
   const db = useDb()
-  const stamp = computed(() =>
-    board.value.tasks.reduce(
-      (latest, t) => (t.updated_at > latest ? t.updated_at : latest),
-      `${board.value.project.updated_at}/${board.value.tasks.length}`,
-    ),
-  )
   return useQuery({
-    queryKey: queryKeys.activity.of(projectId, stamp),
+    queryKey: queryKeys.activity.of(projectId),
     queryFn: async () =>
       (await unwrap(
         db
@@ -25,7 +19,6 @@ export function useProjectActivity(projectId: Ref<string>, board: Ref<Board>) {
           .order('created_at', { ascending: false })
           .limit(ACTIVITY_SHOWN),
       )) as Pick<Activity, 'id' | 'action' | 'meta' | 'actor_id' | 'task_id' | 'created_at'>[],
-    placeholderData: (previous) => previous,
   })
 }
 
@@ -87,7 +80,10 @@ export function useSetHealth(projectId: Ref<string>) {
       announce(projectId.value)
       // The status shows on project lists too.
       void client.invalidateQueries({ queryKey: queryKeys.projects.all })
-      return client.invalidateQueries({ queryKey: queryKeys.board.of(projectId.value) })
+      return Promise.all([
+        client.invalidateQueries({ queryKey: queryKeys.board.of(projectId.value) }),
+        client.invalidateQueries({ queryKey: queryKeys.activity.of(projectId.value) }),
+      ])
     },
   })
 }

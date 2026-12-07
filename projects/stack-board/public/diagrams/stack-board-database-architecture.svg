@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="920" viewBox="0 0 1440 920" role="img" aria-labelledby="title description">
+<title id="title">Database relationships</title><desc id="description">Selected PostgreSQL entities and the foreign keys that connect them.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="#7d948a"/></marker></defs>
+<rect width="1440" height="920" rx="30" fill="#f6f7f2"/>
+<g font-family="Inter, system-ui, sans-serif">
+<rect x="44" y="42" width="12" height="12" rx="4" fill="#3c7860"/>
+<text x="67" y="54" font-size="16" font-weight="700" fill="#405952">STACKBOARD / ENGINEERING</text>
+<text x="44" y="107" font-size="46" font-weight="720" fill="#152622">Database relationships</text>
+<text x="46" y="140" font-size="18" font-weight="400" fill="#405952">Selected PostgreSQL entities and the foreign keys that connect them.</text>
+<rect x="44" y="172" width="1352" height="132" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="204" font-size="17" font-weight="700" fill="#405952">IDENTITY AND WORKSPACE</text>
+<rect x="44" y="325" width="1352" height="272" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="357" font-size="17" font-weight="700" fill="#405952">PROJECT AND PLANNING</text>
+<rect x="44" y="618" width="1352" height="220" rx="26" fill="#eaf1eb" stroke="#d8e5da"/>
+<text x="66" y="650" font-size="17" font-weight="700" fill="#405952">TASK-RELATED RECORDS</text>
+<polyline points="302,252 367,252" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1072,252 1008,252" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1220,286 1220,313 310,313 310,382" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="338,425 370,425" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="338,425 350,425 350,369 823,369 823,382" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="338,425 350,425 350,365 1200,365 1200,382" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="218,469 218,534 538,534" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="504,468 504,505 580,505 580,508" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="824,468 824,505 789,505 789,508" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="1203,468 1203,605 892,605 892,667" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="719,597 719,608 342,608 342,667" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="719,597 719,667" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<polyline points="719,597 719,608 1211,608 1211,667" fill="none" stroke="#7d948a" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="68" y="209" width="234" height="76" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="89" y="243" font-size="23" font-weight="650" fill="#152622">User profiles</text>
+<text x="89" y="272" font-size="16" font-weight="400" fill="#405952">auth.users → profiles</text>
+<rect x="367" y="209" width="641" height="76" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="388" y="243" font-size="23" font-weight="650" fill="#152622">workspace_members</text>
+<text x="388" y="272" font-size="16" font-weight="400" fill="#405952">user_id → profiles.id  ·  workspace_id → workspaces.id</text>
+<rect x="1072" y="209" width="296" height="76" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="1093" y="243" font-size="23" font-weight="650" fill="#ffffff">workspaces</text>
+<text x="1093" y="272" font-size="16" font-weight="400" fill="#d0e6dd">Tenant boundary</text>
+<rect x="68" y="382" width="270" height="87" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="89" y="416" font-size="23" font-weight="650" fill="#ffffff">projects</text>
+<text x="89" y="445" font-size="16" font-weight="400" fill="#d0e6dd">workspace_id → workspaces</text>
+<rect x="370" y="382" width="266" height="87" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="391" y="416" font-size="23" font-weight="650" fill="#152622">board_columns</text>
+<text x="391" y="445" font-size="16" font-weight="400" fill="#405952">project_id → projects</text>
+<rect x="674" y="382" width="299" height="87" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="695" y="416" font-size="23" font-weight="650" fill="#152622">sprints / milestones</text>
+<text x="695" y="445" font-size="16" font-weight="400" fill="#405952">Each has project_id</text>
+<rect x="1011" y="382" width="357" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="1032" y="416" font-size="23" font-weight="650" fill="#152622">Project-level dependents</text>
+<text x="1032" y="445" font-size="16" font-weight="400" fill="#405952">project_members, custom_fields,</text>
+<text x="1032" y="464" font-size="16" font-weight="400" fill="#405952">automation_rules → projects</text>
+<rect x="538" y="508" width="361" height="89" rx="17" fill="#1b3930" stroke="#c9d9d0"/>
+<text x="559" y="542" font-size="23" font-weight="650" fill="#ffffff">tasks</text>
+<text x="559" y="571" font-size="16" font-weight="400" fill="#d0e6dd">project_id, column_id, sprint_id,</text>
+<text x="559" y="590" font-size="16" font-weight="400" fill="#d0e6dd">milestone_id and parent_id</text>
+<rect x="68" y="667" width="425" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="89" y="701" font-size="23" font-weight="650" fill="#152622">Discussion and files</text>
+<text x="89" y="730" font-size="16" font-weight="400" fill="#405952">comments, attachments and time_entries</text>
+<text x="89" y="749" font-size="16" font-weight="400" fill="#405952">reference a task and its project</text>
+<rect x="507" y="667" width="425" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="528" y="701" font-size="23" font-weight="650" fill="#152622">Relationships and values</text>
+<text x="528" y="730" font-size="16" font-weight="400" fill="#405952">task_relationships references two tasks.</text>
+<text x="528" y="749" font-size="16" font-weight="400" fill="#405952">task_field_values references task and field.</text>
+<rect x="946" y="667" width="422" height="104" rx="17" fill="#ffffff" stroke="#c9d9d0"/>
+<text x="967" y="701" font-size="23" font-weight="650" fill="#152622">Notifications</text>
+<text x="967" y="730" font-size="16" font-weight="400" fill="#405952">User and optional workspace, project</text>
+<text x="967" y="749" font-size="16" font-weight="400" fill="#405952">and task references</text>
+<text x="71" y="811" font-size="16" font-weight="500" fill="#405952">task_dependencies separately stores blocking_task_id and blocked_task_id.</text>
+<path d="M44 859H1396" stroke="#dae4dc"/>
+<text x="46" y="889" font-size="16" font-weight="500" fill="#405952">Arrows show parent-to-dependent groups. Optional and composite keys are summarized.</text>
+</g></svg>

@@ -65,7 +65,10 @@ const since = computed(() =>
             estimate: formatDuration(estimate.estimate),
           })
         }}<template v-if="estimate.over"
-          >, <span class="text-destructive">{{ t('{time} over', { time: formatDuration(estimate.over) }) }}</span></template
+          >,
+          <span class="text-destructive">{{
+            t('{time} over', { time: formatDuration(estimate.over) })
+          }}</span></template
         ><template v-else>, {{ t('{time} left', { time: formatDuration(estimate.remaining) }) }}</template
         >.
       </p>
@@ -95,7 +98,9 @@ const since = computed(() =>
                 <td class="py-1 text-right tabular-nums">{{ formatDuration(item.seconds) }}</td>
                 <td
                   class="py-1 text-right tabular-nums"
-                  :class="againstEstimate(item.estimate_hours, item.total_seconds)?.over ? 'text-destructive' : 'text-muted'"
+                  :class="
+                    againstEstimate(item.estimate_hours, item.total_seconds)?.over ? 'text-destructive' : 'text-muted'
+                  "
                 >
                   {{ item.estimate_hours ? t('{count}h', { count: item.estimate_hours }) : '–' }}
                 </td>
@@ -111,7 +116,10 @@ const since = computed(() =>
           >
             {{ showAll ? t('Show fewer') : t('Show {count} more', { count: data.tasks.length - 10 }) }}
           </button>
-          <p v-if="showAll && data.task_count && data.task_count > data.tasks.length" class="mt-1 text-[0.6875rem] text-subtle">
+          <p
+            v-if="showAll && data.task_count && data.task_count > data.tasks.length"
+            class="mt-1 text-[0.6875rem] text-subtle"
+          >
             {{
               t('Showing the {shown} of {total} tasks with the most time.', {
                 shown: data.tasks.length,

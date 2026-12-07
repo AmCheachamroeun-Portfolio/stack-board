@@ -9,7 +9,7 @@ interface Failure {
 }
 
 /** Turns any thrown value into wording that is safe and useful to show. Raw database text is never surfaced. */
-export function toMessage(error: unknown, fallback = msg('Something went wrong. Please try again.')) {
+export function toMessage(error: unknown, fallback: string = msg('Something went wrong. Please try again.')) {
   const e = (error ?? {}) as Failure & { data?: { statusMessage?: string } }
   // Messages from our own server and database are English; the dictionary translates the ones it knows.
   if (e.data?.statusMessage) return t(e.data.statusMessage)

@@ -111,7 +111,11 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
       <span class="truncate text-xs text-subtle">{{ workspace?.name }}</span>
       <template #toolbar>
         <div class="flex px-3 pb-2 sm:px-4">
-          <div class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap" role="group" :aria-label="t('Section')">
+          <div
+            class="flex max-w-full overflow-x-auto rounded-lg bg-active p-0.5 whitespace-nowrap"
+            role="group"
+            :aria-label="t('Section')"
+          >
             <button
               v-for="section in sections"
               :key="section.value"
@@ -135,7 +139,9 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
         <MembersSection v-if="tab === 'members'" :key="workspace.id" :workspace="workspace" />
         <WorkspaceAuditLog v-else-if="tab === 'audit' && admin" :key="workspace.id" :workspace-id="workspace.id" />
         <div v-else class="flex flex-col gap-3">
-          <p v-if="!admin" class="text-xs text-muted">{{ t('Only owners and admins can change workspace settings.') }}</p>
+          <p v-if="!admin" class="text-xs text-muted">
+            {{ t('Only owners and admins can change workspace settings.') }}
+          </p>
           <form :class="card" class="flex flex-col gap-3" @submit.prevent="save">
             <fieldset :disabled="!admin" class="flex flex-col gap-3">
               <div class="flex items-center gap-3">
@@ -153,9 +159,9 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
                       @change="chooseLogo"
                     />
                   </label>
-                  <UiButton v-if="workspace.logo_path" variant="ghost" size="sm" @click="removeLogo"
-                    >{{ t('Remove logo') }}</UiButton
-                  >
+                  <UiButton v-if="workspace.logo_path" variant="ghost" size="sm" @click="removeLogo">{{
+                    t('Remove logo')
+                  }}</UiButton>
                 </template>
               </div>
               <UiField v-slot="{ id, invalid }" :label="t('Name')" :error="errors.name"
@@ -177,8 +183,11 @@ const card = 'rounded-xl bg-surface p-4 shadow-card'
               >
             </fieldset>
             <div v-if="admin" class="flex justify-end gap-2">
-              <UiButton variant="ghost" :disabled="!dirty" @click="form = blank()">{{ t('Reset') }}</UiButton
-              ><UiButton type="submit" variant="primary" :disabled="!dirty" :loading="actions.update.isPending.value"
+              <UiButton variant="ghost" :disabled="!dirty" @click="form = blank()">{{ t('Reset') }}</UiButton><UiButton
+                type="submit"
+                variant="primary"
+                :disabled="!dirty"
+                :loading="actions.update.isPending.value"
                 >{{ t('Save changes') }}</UiButton
               >
             </div>

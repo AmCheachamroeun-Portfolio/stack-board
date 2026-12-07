@@ -8,7 +8,10 @@ import { useProjectContext } from '~/features/projects/context'
 const props = defineProps<{ task: TaskDetail }>()
 const { projectId, board, fields } = useProjectContext()
 const actions = useFieldActions(projectId)
-const archived = useArchivedFieldValues(projectId, computed(() => props.task.archived_at ? props.task.id : null))
+const archived = useArchivedFieldValues(
+  projectId,
+  computed(() => (props.task.archived_at ? props.task.id : null)),
+)
 const values = computed(() => (props.task.archived_at ? archived.data.value : fields.value.values[props.task.id]) ?? {})
 const locked = computed(() => !board.value.can_edit || !!props.task.archived_at)
 </script>
@@ -19,7 +22,11 @@ const locked = computed(() => !board.value.can_edit || !!props.task.archived_at)
     <ErrorState v-if="archived.error.value" :error="archived.error.value" @retry="archived.refetch()" />
     <UiSkeleton v-else-if="archived.isLoading.value" class="h-8" />
     <dl v-else class="flex flex-col gap-0.5 text-[0.8125rem]">
-      <div v-for="field in fields.fields" :key="field.id" class="grid min-h-8 grid-cols-[6.5rem_1fr] items-center gap-2">
+      <div
+        v-for="field in fields.fields"
+        :key="field.id"
+        class="grid min-h-8 grid-cols-[6.5rem_1fr] items-center gap-2"
+      >
         <dt class="break-words text-muted">{{ field.name }}</dt>
         <dd class="min-w-0">
           <!-- Keyed by task, so that a half typed value never follows the person to another one. -->

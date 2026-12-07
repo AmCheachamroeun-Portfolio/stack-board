@@ -103,8 +103,7 @@ export function clusterMarkers<T>(items: T[], x: (item: T) => number, gap: numbe
 export const assignableMilestones = (list: Milestone[] | undefined) =>
   byTargetDate((list ?? []).filter((m) => !m.archived_at))
 
-export const milestoneOption = (m: Milestone) =>
-  m.completed_at ? t('{name} (completed)', { name: m.name }) : m.name
+export const milestoneOption = (m: Milestone) => (m.completed_at ? t('{name} (completed)', { name: m.name }) : m.name)
 
 /** The milestone new work should start under while a view is narrowed to one. */
 export const defaultMilestone = (list: Milestone[] | undefined, filter: string | null) =>

@@ -50,5 +50,9 @@ export function groupByDue<T extends { due_date: string | null; completed_at: st
   tasks: T[],
   now = new Date(),
 ) {
-  return DUE_GROUPS.map((group) => ({ ...group, label: t(group.label), tasks: tasks.filter((task) => dueState(task, now) === group.state) }))
+  return DUE_GROUPS.map((group) => ({
+    ...group,
+    label: t(group.label),
+    tasks: tasks.filter((task) => dueState(task, now) === group.state),
+  }))
 }
