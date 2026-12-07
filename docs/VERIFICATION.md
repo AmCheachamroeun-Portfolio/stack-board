@@ -1,6 +1,16 @@
 # Verification report
 
-The [7 December portfolio verification](../projects/stack-board/VERIFICATION_REPORT.md) records the current working-tree checks and hosted follow-up. The entries below document earlier rounds.
+## Repository cleanup · 7 December 2026
+
+ESLint, Prettier, Vue/TypeScript checks, 248 unit tests, and the production build passed with the installed tool binaries.
+The pnpm launcher could not fetch and verify its pinned registry release. Type checking and build used a loopback URL
+and a placeholder key. The cleanup also checked documentation links, the asset manifest, 35 Cloudinary delivery
+URLs, archive checksums, and the Git diff. App code, tests, and all 57 migrations were preserved.
+
+The [portfolio verification report](../projects/stack-board/VERIFICATION_REPORT.md) records the earlier full local
+test run, including Nitro, pgTAP, and Chromium. Those suites were not rerun for the cleanup.
+
+## Earlier verification history
 
 Last run: 4 December 2026 (Milestone A round, starting from commit `56e3e93`), in a Linux cloud workspace. Nothing
 from this round is committed, deployed or applied to a hosted database.

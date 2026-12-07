@@ -40,3 +40,5 @@ ID in `{atlas}` and the query-optimization task’s ID in `{task}`. The featured
 sidebar. The mobile board is scrolled to In Progress. For the remaining special states, select Priority swimlanes, choose
 Sprint burnup in Analytics, scroll to Tracked time or Automation when called for, open Release handoff in Notes, and switch
 mobile 06 to Khmer. Keep other screenshots in English and light theme.
+
+If you need an existing screenshot original for the cover renderer, restore its member from the [media archive](../../README.md#media-archive). The cover renderer reads `projects/stack-board/public/screenshots/desktop/stack-board-05-kanban-board.png`.

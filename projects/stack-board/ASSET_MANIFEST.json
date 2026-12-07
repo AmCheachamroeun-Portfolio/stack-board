@@ -24,7 +24,7 @@
     {
       "id": "stack-board-01-dashboard",
       "filename": "stack-board-01-dashboard.png",
-      "path": "public/screenshots/desktop/stack-board-01-dashboard.png",
+      "path": null,
       "category": "desktop",
       "title": "Dashboard",
       "description": "Studio North dashboard with assigned tasks, project summaries and upcoming work.",
@@ -36,23 +36,25 @@
       "displayOrder": 2,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-01-dashboard",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-01-dashboard.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-01-dashboard.png",
       "deliveryVariant": {
         "filename": "stack-board-01-dashboard.webp",
-        "path": "public/screenshots/desktop/stack-board-01-dashboard.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 116056
+        "fileSizeBytes": 116056,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-01-dashboard.webp"
       }
     },
     {
       "id": "stack-board-02-workspace-projects",
       "filename": "stack-board-02-workspace-projects.png",
-      "path": "public/screenshots/desktop/stack-board-02-workspace-projects.png",
+      "path": null,
       "category": "desktop",
       "title": "Workspace projects",
       "description": "Studio North project cards showing four project health and progress states.",
@@ -64,23 +66,25 @@
       "displayOrder": 3,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-02-workspace-projects",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-02-workspace-projects.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-02-workspace-projects.png",
       "deliveryVariant": {
         "filename": "stack-board-02-workspace-projects.webp",
-        "path": "public/screenshots/desktop/stack-board-02-workspace-projects.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 72486
+        "fileSizeBytes": 72486,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-02-workspace-projects.webp"
       }
     },
     {
       "id": "stack-board-03-project-overview",
       "filename": "stack-board-03-project-overview.png",
-      "path": "public/screenshots/desktop/stack-board-03-project-overview.png",
+      "path": null,
       "category": "desktop",
       "title": "Atlas project overview",
       "description": "Atlas project overview with health, deadlines, milestone progress and recent activity.",
@@ -92,23 +96,25 @@
       "displayOrder": 4,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-03-project-overview",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-03-project-overview.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-03-project-overview.png",
       "deliveryVariant": {
         "filename": "stack-board-03-project-overview.webp",
-        "path": "public/screenshots/desktop/stack-board-03-project-overview.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 141880
+        "fileSizeBytes": 141880,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-03-project-overview.webp"
       }
     },
     {
       "id": "stack-board-04-workspace-portfolio",
       "filename": "stack-board-04-workspace-portfolio.png",
-      "path": "public/screenshots/desktop/stack-board-04-workspace-portfolio.png",
+      "path": null,
       "category": "desktop",
       "title": "Workspace portfolio",
       "description": "Workspace portfolio with progress and health across Atlas, Nova, Horizon and Orbit.",
@@ -120,23 +126,25 @@
       "displayOrder": 5,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-04-workspace-portfolio",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-04-workspace-portfolio.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-04-workspace-portfolio.png",
       "deliveryVariant": {
         "filename": "stack-board-04-workspace-portfolio.webp",
-        "path": "public/screenshots/desktop/stack-board-04-workspace-portfolio.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 65786
+        "fileSizeBytes": 65786,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-04-workspace-portfolio.webp"
       }
     },
     {
       "id": "stack-board-05-kanban-board",
       "filename": "stack-board-05-kanban-board.png",
-      "path": "public/screenshots/desktop/stack-board-05-kanban-board.png",
+      "path": null,
       "category": "desktop",
       "title": "Kanban board",
       "description": "Atlas tasks across five Kanban columns with colored labels, assignees and priorities.",
@@ -148,23 +156,25 @@
       "displayOrder": 6,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-05-kanban-board",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-05-kanban-board.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-05-kanban-board.png",
       "deliveryVariant": {
         "filename": "stack-board-05-kanban-board.webp",
-        "path": "public/screenshots/desktop/stack-board-05-kanban-board.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 114764
+        "fileSizeBytes": 114764,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-05-kanban-board.webp"
       }
     },
     {
       "id": "stack-board-06-kanban-swimlanes",
       "filename": "stack-board-06-kanban-swimlanes.png",
-      "path": "public/screenshots/desktop/stack-board-06-kanban-swimlanes.png",
+      "path": null,
       "category": "desktop",
       "title": "Kanban swimlanes",
       "description": "Atlas Kanban board grouped by priority.",
@@ -176,23 +186,25 @@
       "displayOrder": 7,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-06-kanban-swimlanes",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-06-kanban-swimlanes.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-06-kanban-swimlanes.png",
       "deliveryVariant": {
         "filename": "stack-board-06-kanban-swimlanes.webp",
-        "path": "public/screenshots/desktop/stack-board-06-kanban-swimlanes.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 90886
+        "fileSizeBytes": 90886,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-06-kanban-swimlanes.webp"
       }
     },
     {
       "id": "stack-board-07-task-details",
       "filename": "stack-board-07-task-details.png",
-      "path": "public/screenshots/desktop/stack-board-07-task-details.png",
+      "path": null,
       "category": "desktop",
       "title": "Task details",
       "description": "Optimize dashboard API queries task with release context, fields and checklist.",
@@ -204,23 +216,25 @@
       "displayOrder": 8,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-07-task-details",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-07-task-details.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-07-task-details.png",
       "deliveryVariant": {
         "filename": "stack-board-07-task-details.webp",
-        "path": "public/screenshots/desktop/stack-board-07-task-details.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 133918
+        "fileSizeBytes": 133918,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-07-task-details.webp"
       }
     },
     {
       "id": "stack-board-08-task-table",
       "filename": "stack-board-08-task-table.png",
-      "path": "public/screenshots/desktop/stack-board-08-task-table.png",
+      "path": null,
       "category": "desktop",
       "title": "Task table",
       "description": "Atlas task table showing structured task records and planning fields.",
@@ -232,23 +246,25 @@
       "displayOrder": 9,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-08-task-table",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-08-task-table.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-08-task-table.png",
       "deliveryVariant": {
         "filename": "stack-board-08-task-table.webp",
-        "path": "public/screenshots/desktop/stack-board-08-task-table.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 149822
+        "fileSizeBytes": 149822,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-08-task-table.webp"
       }
     },
     {
       "id": "stack-board-09-task-list",
       "filename": "stack-board-09-task-list.png",
-      "path": "public/screenshots/desktop/stack-board-09-task-list.png",
+      "path": null,
       "category": "desktop",
       "title": "Task list",
       "description": "Atlas tasks in the list view with statuses and task metadata.",
@@ -260,23 +276,25 @@
       "displayOrder": 10,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-09-task-list",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-09-task-list.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-09-task-list.png",
       "deliveryVariant": {
         "filename": "stack-board-09-task-list.webp",
-        "path": "public/screenshots/desktop/stack-board-09-task-list.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 140896
+        "fileSizeBytes": 140896,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-09-task-list.webp"
       }
     },
     {
       "id": "stack-board-10-calendar",
       "filename": "stack-board-10-calendar.png",
-      "path": "public/screenshots/desktop/stack-board-10-calendar.png",
+      "path": null,
       "category": "desktop",
       "title": "Calendar",
       "description": "Atlas calendar with scheduled task due dates.",
@@ -288,23 +306,25 @@
       "displayOrder": 11,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-10-calendar",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-10-calendar.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-10-calendar.png",
       "deliveryVariant": {
         "filename": "stack-board-10-calendar.webp",
-        "path": "public/screenshots/desktop/stack-board-10-calendar.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 88888
+        "fileSizeBytes": 88888,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-10-calendar.webp"
       }
     },
     {
       "id": "stack-board-11-project-timeline",
       "filename": "stack-board-11-project-timeline.png",
-      "path": "public/screenshots/desktop/stack-board-11-project-timeline.png",
+      "path": null,
       "category": "desktop",
       "title": "Project timeline",
       "description": "Atlas timeline with scheduled task bars and task dependencies.",
@@ -316,23 +336,25 @@
       "displayOrder": 12,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-11-project-timeline",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-11-project-timeline.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-11-project-timeline.png",
       "deliveryVariant": {
         "filename": "stack-board-11-project-timeline.webp",
-        "path": "public/screenshots/desktop/stack-board-11-project-timeline.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 117774
+        "fileSizeBytes": 117774,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-11-project-timeline.webp"
       }
     },
     {
       "id": "stack-board-12-workspace-roadmap",
       "filename": "stack-board-12-workspace-roadmap.png",
-      "path": "public/screenshots/desktop/stack-board-12-workspace-roadmap.png",
+      "path": null,
       "category": "desktop",
       "title": "Workspace roadmap",
       "description": "Studio North roadmap grouping scheduled work across projects.",
@@ -344,23 +366,25 @@
       "displayOrder": 13,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-12-workspace-roadmap",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-12-workspace-roadmap.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-12-workspace-roadmap.png",
       "deliveryVariant": {
         "filename": "stack-board-12-workspace-roadmap.webp",
-        "path": "public/screenshots/desktop/stack-board-12-workspace-roadmap.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 128768
+        "fileSizeBytes": 128768,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-12-workspace-roadmap.webp"
       }
     },
     {
       "id": "stack-board-13-sprint-backlog",
       "filename": "stack-board-13-sprint-backlog.png",
-      "path": "public/screenshots/desktop/stack-board-13-sprint-backlog.png",
+      "path": null,
       "category": "desktop",
       "title": "Sprint backlog",
       "description": "Atlas backlog and sprint planning with the active Private beta sprint.",
@@ -372,23 +396,25 @@
       "displayOrder": 14,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-13-sprint-backlog",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-13-sprint-backlog.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-13-sprint-backlog.png",
       "deliveryVariant": {
         "filename": "stack-board-13-sprint-backlog.webp",
-        "path": "public/screenshots/desktop/stack-board-13-sprint-backlog.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 115106
+        "fileSizeBytes": 115106,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-13-sprint-backlog.webp"
       }
     },
     {
       "id": "stack-board-14-sprint-report",
       "filename": "stack-board-14-sprint-report.png",
-      "path": "public/screenshots/desktop/stack-board-14-sprint-report.png",
+      "path": null,
       "category": "desktop",
       "title": "Sprint report",
       "description": "Atlas sprint reporting with velocity and private beta burnup.",
@@ -400,23 +426,25 @@
       "displayOrder": 15,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-14-sprint-report",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-14-sprint-report.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-14-sprint-report.png",
       "deliveryVariant": {
         "filename": "stack-board-14-sprint-report.webp",
-        "path": "public/screenshots/desktop/stack-board-14-sprint-report.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 82032
+        "fileSizeBytes": 82032,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-14-sprint-report.webp"
       }
     },
     {
       "id": "stack-board-15-project-milestones",
       "filename": "stack-board-15-project-milestones.png",
-      "path": "public/screenshots/desktop/stack-board-15-project-milestones.png",
+      "path": null,
       "category": "desktop",
       "title": "Project milestones",
       "description": "Atlas Private beta and Public launch milestones with target dates and task progress.",
@@ -428,23 +456,25 @@
       "displayOrder": 16,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-15-project-milestones",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-15-project-milestones.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-15-project-milestones.png",
       "deliveryVariant": {
         "filename": "stack-board-15-project-milestones.webp",
-        "path": "public/screenshots/desktop/stack-board-15-project-milestones.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 67752
+        "fileSizeBytes": 67752,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-15-project-milestones.webp"
       }
     },
     {
       "id": "stack-board-16-project-analytics",
       "filename": "stack-board-16-project-analytics.png",
-      "path": "public/screenshots/desktop/stack-board-16-project-analytics.png",
+      "path": null,
       "category": "desktop",
       "title": "Project analytics",
       "description": "Atlas analytics with completion metrics, priority breakdown and task throughput.",
@@ -456,23 +486,25 @@
       "displayOrder": 17,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-16-project-analytics",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-16-project-analytics.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-16-project-analytics.png",
       "deliveryVariant": {
         "filename": "stack-board-16-project-analytics.webp",
-        "path": "public/screenshots/desktop/stack-board-16-project-analytics.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 87264
+        "fileSizeBytes": 87264,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-16-project-analytics.webp"
       }
     },
     {
       "id": "stack-board-17-team-workload",
       "filename": "stack-board-17-team-workload.png",
-      "path": "public/screenshots/desktop/stack-board-17-team-workload.png",
+      "path": null,
       "category": "desktop",
       "title": "Team workload",
       "description": "Studio North workload comparing assigned effort with available capacity.",
@@ -484,23 +516,25 @@
       "displayOrder": 18,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-17-team-workload",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-17-team-workload.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-17-team-workload.png",
       "deliveryVariant": {
         "filename": "stack-board-17-team-workload.webp",
-        "path": "public/screenshots/desktop/stack-board-17-team-workload.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 108958
+        "fileSizeBytes": 108958,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-17-team-workload.webp"
       }
     },
     {
       "id": "stack-board-18-time-tracking",
       "filename": "stack-board-18-time-tracking.png",
-      "path": "public/screenshots/desktop/stack-board-18-time-tracking.png",
+      "path": null,
       "category": "desktop",
       "title": "Personal time tracking",
       "description": "Maya’s personal time view with logged work and weekly totals.",
@@ -512,23 +546,25 @@
       "displayOrder": 19,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-18-time-tracking",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-18-time-tracking.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-18-time-tracking.png",
       "deliveryVariant": {
         "filename": "stack-board-18-time-tracking.webp",
-        "path": "public/screenshots/desktop/stack-board-18-time-tracking.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 49908
+        "fileSizeBytes": 49908,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-18-time-tracking.webp"
       }
     },
     {
       "id": "stack-board-19-time-reports",
       "filename": "stack-board-19-time-reports.png",
-      "path": "public/screenshots/desktop/stack-board-19-time-reports.png",
+      "path": null,
       "category": "desktop",
       "title": "Project time reports",
       "description": "Atlas time report with estimates, totals and breakdowns by person and task.",
@@ -540,23 +576,25 @@
       "displayOrder": 20,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-19-time-reports",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-19-time-reports.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-19-time-reports.png",
       "deliveryVariant": {
         "filename": "stack-board-19-time-reports.webp",
-        "path": "public/screenshots/desktop/stack-board-19-time-reports.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 84842
+        "fileSizeBytes": 84842,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-19-time-reports.webp"
       }
     },
     {
       "id": "stack-board-20-workflow-automation",
       "filename": "stack-board-20-workflow-automation.png",
-      "path": "public/screenshots/desktop/stack-board-20-workflow-automation.png",
+      "path": null,
       "category": "desktop",
       "title": "Workflow automation",
       "description": "Atlas project settings showing an enabled review notification automation.",
@@ -568,23 +606,25 @@
       "displayOrder": 21,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-20-workflow-automation",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-20-workflow-automation.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-20-workflow-automation.png",
       "deliveryVariant": {
         "filename": "stack-board-20-workflow-automation.webp",
-        "path": "public/screenshots/desktop/stack-board-20-workflow-automation.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 95674
+        "fileSizeBytes": 95674,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-20-workflow-automation.webp"
       }
     },
     {
       "id": "stack-board-21-project-templates",
       "filename": "stack-board-21-project-templates.png",
-      "path": "public/screenshots/desktop/stack-board-21-project-templates.png",
+      "path": null,
       "category": "desktop",
       "title": "Project templates",
       "description": "Studio North workspace settings showing a reusable product launch project template.",
@@ -596,23 +636,25 @@
       "displayOrder": 22,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-21-project-templates",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-21-project-templates.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-21-project-templates.png",
       "deliveryVariant": {
         "filename": "stack-board-21-project-templates.webp",
-        "path": "public/screenshots/desktop/stack-board-21-project-templates.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 83878
+        "fileSizeBytes": 83878,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-21-project-templates.webp"
       }
     },
     {
       "id": "stack-board-22-project-notes",
       "filename": "stack-board-22-project-notes.png",
-      "path": "public/screenshots/desktop/stack-board-22-project-notes.png",
+      "path": null,
       "category": "desktop",
       "title": "Project notes",
       "description": "Atlas project note with beta milestones, release checklist and decision log.",
@@ -624,23 +666,25 @@
       "displayOrder": 23,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-22-project-notes",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-22-project-notes.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-22-project-notes.png",
       "deliveryVariant": {
         "filename": "stack-board-22-project-notes.webp",
-        "path": "public/screenshots/desktop/stack-board-22-project-notes.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 81410
+        "fileSizeBytes": 81410,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-22-project-notes.webp"
       }
     },
     {
       "id": "stack-board-23-personal-productivity",
       "filename": "stack-board-23-personal-productivity.png",
-      "path": "public/screenshots/desktop/stack-board-23-personal-productivity.png",
+      "path": null,
       "category": "desktop",
       "title": "Weekly summary",
       "description": "Personal weekly summary of completed work, due dates and logged time.",
@@ -652,23 +696,25 @@
       "displayOrder": 24,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-23-personal-productivity",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-23-personal-productivity.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-23-personal-productivity.png",
       "deliveryVariant": {
         "filename": "stack-board-23-personal-productivity.webp",
-        "path": "public/screenshots/desktop/stack-board-23-personal-productivity.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 112404
+        "fileSizeBytes": 112404,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-23-personal-productivity.webp"
       }
     },
     {
       "id": "stack-board-24-dark-mode",
       "filename": "stack-board-24-dark-mode.png",
-      "path": "public/screenshots/desktop/stack-board-24-dark-mode.png",
+      "path": null,
       "category": "desktop",
       "title": "Kanban in dark mode",
       "description": "The populated Atlas Kanban board in StackBoard’s dark theme.",
@@ -680,23 +726,25 @@
       "displayOrder": 25,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/desktop",
       "cloudinaryPublicId": "stack-board-24-dark-mode",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-24-dark-mode.webp",
+      "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-24-dark-mode.png",
       "deliveryVariant": {
         "filename": "stack-board-24-dark-mode.webp",
-        "path": "public/screenshots/desktop/stack-board-24-dark-mode.webp",
+        "path": null,
         "format": "WEBP",
         "width": 1920,
         "height": 1200,
-        "fileSizeBytes": 104666
+        "fileSizeBytes": 104666,
+        "archivePath": "projects/stack-board/public/screenshots/desktop/stack-board-24-dark-mode.webp"
       }
     },
     {
       "id": "stack-board-mobile-01-dashboard",
       "filename": "stack-board-mobile-01-dashboard.png",
-      "path": "public/screenshots/mobile/stack-board-mobile-01-dashboard.png",
+      "path": null,
       "category": "mobile",
       "title": "Mobile dashboard",
       "description": "Studio North dashboard at phone width with assigned tasks.",
@@ -708,23 +756,25 @@
       "displayOrder": 26,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/mobile",
       "cloudinaryPublicId": "stack-board-mobile-01-dashboard",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-mobile-01-dashboard.webp",
+      "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-01-dashboard.png",
       "deliveryVariant": {
         "filename": "stack-board-mobile-01-dashboard.webp",
-        "path": "public/screenshots/mobile/stack-board-mobile-01-dashboard.webp",
+        "path": null,
         "format": "WEBP",
         "width": 780,
         "height": 1688,
-        "fileSizeBytes": 104538
+        "fileSizeBytes": 104538,
+        "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-01-dashboard.webp"
       }
     },
     {
       "id": "stack-board-mobile-02-kanban",
       "filename": "stack-board-mobile-02-kanban.png",
-      "path": "public/screenshots/mobile/stack-board-mobile-02-kanban.png",
+      "path": null,
       "category": "mobile",
       "title": "Mobile Kanban",
       "description": "Atlas Kanban and horizontally scrollable status columns at phone width.",
@@ -736,23 +786,25 @@
       "displayOrder": 27,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/mobile",
       "cloudinaryPublicId": "stack-board-mobile-02-kanban",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-mobile-02-kanban.webp",
+      "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-02-kanban.png",
       "deliveryVariant": {
         "filename": "stack-board-mobile-02-kanban.webp",
-        "path": "public/screenshots/mobile/stack-board-mobile-02-kanban.webp",
+        "path": null,
         "format": "WEBP",
         "width": 780,
         "height": 1688,
-        "fileSizeBytes": 56384
+        "fileSizeBytes": 56384,
+        "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-02-kanban.webp"
       }
     },
     {
       "id": "stack-board-mobile-03-task-details",
       "filename": "stack-board-mobile-03-task-details.png",
-      "path": "public/screenshots/mobile/stack-board-mobile-03-task-details.png",
+      "path": null,
       "category": "mobile",
       "title": "Mobile task details",
       "description": "The Atlas task detail panel at phone width with ownership, dates and release fields.",
@@ -764,23 +816,25 @@
       "displayOrder": 28,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/mobile",
       "cloudinaryPublicId": "stack-board-mobile-03-task-details",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-mobile-03-task-details.webp",
+      "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-03-task-details.png",
       "deliveryVariant": {
         "filename": "stack-board-mobile-03-task-details.webp",
-        "path": "public/screenshots/mobile/stack-board-mobile-03-task-details.webp",
+        "path": null,
         "format": "WEBP",
         "width": 780,
         "height": 1688,
-        "fileSizeBytes": 75008
+        "fileSizeBytes": 75008,
+        "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-03-task-details.webp"
       }
     },
     {
       "id": "stack-board-mobile-04-my-tasks",
       "filename": "stack-board-mobile-04-my-tasks.png",
-      "path": "public/screenshots/mobile/stack-board-mobile-04-my-tasks.png",
+      "path": null,
       "category": "mobile",
       "title": "Mobile My Tasks",
       "description": "Maya’s grouped assignments and due dates at phone width.",
@@ -792,23 +846,25 @@
       "displayOrder": 29,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/mobile",
       "cloudinaryPublicId": "stack-board-mobile-04-my-tasks",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-mobile-04-my-tasks.webp",
+      "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-04-my-tasks.png",
       "deliveryVariant": {
         "filename": "stack-board-mobile-04-my-tasks.webp",
-        "path": "public/screenshots/mobile/stack-board-mobile-04-my-tasks.webp",
+        "path": null,
         "format": "WEBP",
         "width": 780,
         "height": 1688,
-        "fileSizeBytes": 65424
+        "fileSizeBytes": 65424,
+        "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-04-my-tasks.webp"
       }
     },
     {
       "id": "stack-board-mobile-05-time-tracking",
       "filename": "stack-board-mobile-05-time-tracking.png",
-      "path": "public/screenshots/mobile/stack-board-mobile-05-time-tracking.png",
+      "path": null,
       "category": "mobile",
       "title": "Mobile time tracking",
       "description": "Weekly time and entries at phone width.",
@@ -820,23 +876,25 @@
       "displayOrder": 30,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/mobile",
       "cloudinaryPublicId": "stack-board-mobile-05-time-tracking",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-mobile-05-time-tracking.webp",
+      "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-05-time-tracking.png",
       "deliveryVariant": {
         "filename": "stack-board-mobile-05-time-tracking.webp",
-        "path": "public/screenshots/mobile/stack-board-mobile-05-time-tracking.webp",
+        "path": null,
         "format": "WEBP",
         "width": 780,
         "height": 1688,
-        "fileSizeBytes": 34434
+        "fileSizeBytes": 34434,
+        "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-05-time-tracking.webp"
       }
     },
     {
       "id": "stack-board-mobile-06-khmer-interface",
       "filename": "stack-board-mobile-06-khmer-interface.png",
-      "path": "public/screenshots/mobile/stack-board-mobile-06-khmer-interface.png",
+      "path": null,
       "category": "mobile",
       "title": "Khmer mobile dashboard",
       "description": "The actual Khmer dashboard at phone width with fictional workspace data.",
@@ -848,17 +906,19 @@
       "displayOrder": 31,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/mobile",
       "cloudinaryPublicId": "stack-board-mobile-06-khmer-interface",
-      "cloudinaryUrl": null,
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-mobile-06-khmer-interface.webp",
+      "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-06-khmer-interface.png",
       "deliveryVariant": {
         "filename": "stack-board-mobile-06-khmer-interface.webp",
-        "path": "public/screenshots/mobile/stack-board-mobile-06-khmer-interface.webp",
+        "path": null,
         "format": "WEBP",
         "width": 780,
         "height": 1688,
-        "fileSizeBytes": 96626
+        "fileSizeBytes": 96626,
+        "archivePath": "projects/stack-board/public/screenshots/mobile/stack-board-mobile-06-khmer-interface.webp"
       }
     },
     {
@@ -876,10 +936,10 @@
       "displayOrder": 32,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/diagrams",
       "cloudinaryPublicId": "stack-board-architecture",
-      "cloudinaryUrl": null
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-architecture.svg"
     },
     {
       "id": "stack-board-database-architecture",
@@ -896,10 +956,10 @@
       "displayOrder": 33,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/diagrams",
       "cloudinaryPublicId": "stack-board-database-architecture",
-      "cloudinaryUrl": null
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-database-architecture.svg"
     },
     {
       "id": "stack-board-realtime-flow",
@@ -916,10 +976,10 @@
       "displayOrder": 34,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/diagrams",
       "cloudinaryPublicId": "stack-board-realtime-flow",
-      "cloudinaryUrl": null
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-realtime-flow.svg"
     },
     {
       "id": "stack-board-auth-security",
@@ -936,15 +996,15 @@
       "displayOrder": 35,
       "featured": false,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/diagrams",
       "cloudinaryPublicId": "stack-board-auth-security",
-      "cloudinaryUrl": null
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/image/upload/stack-board-auth-security.svg"
     },
     {
       "id": "stack-board-product-demo",
       "filename": "stack-board-product-demo.mp4",
-      "path": "public/videos/stack-board-product-demo.mp4",
+      "path": null,
       "category": "videos",
       "title": "StackBoard product demo",
       "description": "A recorded walkthrough of Studio North, from project planning and task updates through reporting and mobile.",
@@ -956,10 +1016,11 @@
       "displayOrder": 36,
       "featured": true,
       "status": "completed",
-      "uploadStatus": "pending",
+      "uploadStatus": "verified",
       "cloudinaryFolder": "portfolio/stack-board/videos",
       "cloudinaryPublicId": "stack-board-product-demo",
-      "cloudinaryUrl": null
+      "cloudinaryUrl": "https://res.cloudinary.com/df3cyznc/video/upload/stack-board-product-demo.mp4",
+      "archivePath": "projects/stack-board/public/videos/stack-board-product-demo.mp4"
     },
     {
       "id": "stack-board-demo-poster",
@@ -981,5 +1042,12 @@
       "cloudinaryPublicId": null,
       "cloudinaryUrl": null
     }
-  ]
+  ],
+  "mediaArchive": {
+    "filename": "stack-board-58f4a88-media.tar.gz",
+    "sha256": "1a7827292002eaafaab53f55a725644f862598dab04d4ac4b1529fc9f867cee7",
+    "fileSizeBytes": 34212088,
+    "fileCount": 80
+  },
+  "cloudinaryVerifiedOn": "2026-12-07"
 }

@@ -49,16 +49,21 @@ def optimize(path, mobile):
 
 
 def build():
+    manifest = ROOT / "ASSET_MANIFEST.json"
+    previous = json.loads(manifest.read_text()) if manifest.exists() else {}
+    existing = {asset["id"]: asset for asset in previous.get("assets", [])}
     assets = []
 
     def add(path, category, title, description, featured=False, local_only=False):
         target = ROOT / path
         present = target.is_file()
+        old = existing.get(target.stem, {})
+        archived = bool(old.get("archivePath"))
         folder = None if local_only else f"portfolio/stack-board/{category}"
         item = {
             "id": target.stem,
             "filename": target.name,
-            "path": path,
+            "path": None if archived else path,
             "category": category,
             "title": title,
             "description": description,
@@ -67,11 +72,14 @@ def build():
             "displayOrder": len(assets) + 1,
             "featured": featured,
             "status": "completed" if present else "requires-manual-capture",
-            "uploadStatus": "local-only" if local_only else "pending" if present else "blocked",
+            "uploadStatus": "local-only" if local_only else old.get("uploadStatus", "pending" if present else "blocked"),
             "cloudinaryFolder": folder,
             "cloudinaryPublicId": target.stem if folder else None,
-            "cloudinaryUrl": None,
+            "cloudinaryUrl": old.get("cloudinaryUrl"),
         }
+        if archived:
+            for key in ("archivePath", "format", "width", "height", "fileSizeBytes", "status"):
+                item[key] = old[key]
         assets.append(item)
         return item
 
@@ -81,9 +89,11 @@ def build():
         category = "mobile" if screen.startswith("mobile-") else "desktop"
         path = f"public/screenshots/{category}/stack-board-{screen}.png"
         item = add(path, category, title, description, category == "desktop" and int(screen[:2]) in FEATURED)
-        if item["status"] == "completed":
+        if item["path"] and item["status"] == "completed":
             output = optimize(ROOT / path, category == "mobile")
             item["deliveryVariant"] = {"filename": output.name, "path": str(output.relative_to(ROOT)), **inspect(output)}
+        elif item.get("archivePath"):
+            item["deliveryVariant"] = existing[item["id"]]["deliveryVariant"]
     for key, title, description in DIAGRAMS:
         add(f"public/diagrams/stack-board-{key}.svg", "diagrams", title, description)
     add("public/videos/stack-board-product-demo.mp4", "videos", "StackBoard product demo",
@@ -91,7 +101,7 @@ def build():
     add("public/videos/stack-board-demo-poster.webp", "videos", "StackBoard demo video poster",
         "The Atlas Kanban board in Studio North with tasks across five populated columns.", local_only=True)
 
-    (ROOT / "ASSET_MANIFEST.json").write_text(json.dumps({"project": "stack-board", "assets": assets}, indent=2, ensure_ascii=False) + "\n")
+    manifest.write_text(json.dumps({**previous, "project": "stack-board", "assets": assets}, indent=2, ensure_ascii=False) + "\n")
     table = []
     for a in assets:
         if a["status"] != "completed":
@@ -102,16 +112,16 @@ def build():
         info = f'{a["format"]} · {dims} · {a["fileSizeBytes"]:,} B'
         if delivery:
             info += f' / WebP · {delivery["width"]} × {delivery["height"]} · {delivery["fileSizeBytes"]:,} B'
-        path = f'[{a["filename"]}]({a["path"]})'
+        path = f'[{a["filename"]}]({a["path"]})' if a["path"] else f'`{a["filename"]}` (archive)'
         if delivery:
-            path += f' / [WebP]({delivery["path"]})'
-        url = "—" if a["cloudinaryFolder"] is None else a["cloudinaryUrl"] or "Confirm after upload"
+            path += f' / [WebP]({delivery["path"]})' if delivery["path"] else ' / WebP (archive)'
+        url = f'[Delivery URL]({a["cloudinaryUrl"]})' if a["cloudinaryUrl"] else "—"
         table.append(f'| {path} | {a["category"]} | {upload} | {info} | {a["description"]} | {a["uploadStatus"]} | {url} |')
     header = """# Cloudinary assets
 
-Use `portfolio/stack-board/desktop`, `mobile`, `diagrams` and `videos` as the respective asset folders. The suggested public IDs are filename stems and assume Cloudinary dynamic folders. In fixed-folder mode, copy the actual folder-prefixed public ID from the asset details. The URL and upload status are unset until an upload is verified.
+The portfolio uses Cloudinary dynamic folders and filename stems as public IDs. The 24 desktop screenshots, six mobile screenshots, four SVG diagrams, and product video returned HTTP 200 with their expected media types on 7 December 2026. Screenshot delivery URLs serve the WebP derivatives. The cover and demo poster are bundled locally in both repositories.
 
-Keep the cover and demo poster local. Upload the WebP listed for each screenshot as the image delivery source and retain the original PNG in this package. Use image resource type for screenshots and SVGs and video resource type for the MP4. Verify responsive widths, dimensions, zoom, video playback and the original after delivery. Use the existing portfolio media helpers and keep the actual public ID and confirmed URL in the manifest.
+PNG originals, WebP delivery copies, the MP4, and editable WebM recordings are preserved in the [local media archive](README.md#media-archive). The archive is separate from Cloudinary.
 
 | Local asset | Category | Folder and public ID | Format, dimensions and size | Description | Upload status | Cloudinary URL |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -23,3 +23,16 @@ graphify-out/
 # Local tool state (not shared)
 .claude/settings.local.json
 .claude/*.lock
+
+# Local package, editor, and Codex state
+.pnpm-store/
+*.swp
+*.swo
+/.codex/*.lock
+/.codex/config.local.toml
+
+# Local portfolio capture and export output
+/projects/stack-board/.media-exports/
+/projects/stack-board/public/screenshots/
+/projects/stack-board/public/videos/*.mp4
+/projects/stack-board/sources/video/recordings/

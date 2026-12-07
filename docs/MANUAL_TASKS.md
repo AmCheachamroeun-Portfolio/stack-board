@@ -1,52 +1,21 @@
 # Manual tasks
 
-Things that need your accounts or your decision, in order of priority. Already done and not repeated here: the cloud
-Supabase project, local environment variables, linking the Supabase CLI, the migrations up to `20261204132000`, Google
-sign-in, the Vercel deployment, the Resend API key and running the app locally.
+Hosted and release checks that need your accounts or a decision. The [verification report](../projects/stack-board/VERIFICATION_REPORT.md) records the completed local checks. The portfolio transfer and Cloudinary setup are recorded in the [portfolio handover](../projects/stack-board/PORTFOLIO_HANDOVER.md).
 
-Run commands from the project folder.
+## 1. Prepare a staging target
 
-## 1. Review the working tree
+- [ ] Review the working-tree diff and confirm the selected staging environment before changing data.
+- [ ] After applying migrations in staging, regenerate and compare database types.
 
-- [ ] Review `git status` and `git diff`, including untracked feature files and migrations.
-- [ ] Choose a local or staging Supabase project and verify the app points there before changing data.
-- [ ] After migrating the staging schema, regenerate and compare the database types.
+## 2. Review the hosted migration ledger
 
-## 2. Review and apply pending database migrations
+- [ ] Compare the deployed migration versions with the [migration ledger](DEPLOYMENT.md#updating-the-hosted-database). Back up the target and preview any pending migrations before applying them.
+- [ ] Confirm the notification enum migration precedes dependent files, attachment storage is private, and the reminder and automation jobs run at their expected intervals.
+- [ ] Exercise rollback and reapply in staging before promoting changes to the live project.
 
-The [migration ledger](DEPLOYMENT.md#updating-the-hosted-database) lists all files in execution order. Confirm
-whether the four files from `20261204140000` through `20261204143000` are pending. The ten productivity files are
-pending from `20261204150000` through `20261204159000`. The feature-expansion round adds nine incremental
-migrations, `20261204160000` through `20261204168000`. Check their presence in order on the chosen database.
-No additional environment variables or external integrations are required for the nine new files.
+## 3. Review CI templates and release checks
 
-- [ ] Back up the target and preview the migration list before applying it.
-- [ ] Confirm the notification enum commits before the reminder, approval and automation files.
-- [ ] Confirm the attachment bucket is private and the server has its existing Supabase secret key.
-- [ ] Confirm `stackboard-reminders` runs every five minutes and `stackboard-due-automations` every fifteen minutes.
-      Check the maintenance fallback and its cron secret if the database does not use `pg_cron`.
-- [ ] Apply and exercise the migration and rollback sequence against staging before applying to the live project.
-
-## 3. Turn on GitHub checks, then deploy
-
-GitHub only reads these files from `.github/`. The tool used to edit your project is not allowed to write there, so
-the move is yours. `Claude outputs/ci.yml` already contains the latest version (it now includes a non-blocking
-dependency audit).
-
-- [ ] Move them:
-
-  ```bash
-  mkdir -p .github/workflows
-  git mv "Claude outputs/ci.yml" .github/workflows/ci.yml
-  git mv "Claude outputs/dependabot.yml" .github/dependabot.yml
-  ```
-
-- [ ] Commit on a branch, push, open a pull request
-- [ ] Wait for the three CI jobs. This is the first time the database and browser tests run against **real** Supabase,
-      so treat failures as findings, not noise
-- [ ] Merge, which deploys through Vercel if the repository is connected
-- [ ] Protect `main` (Settings → Branches or Rules): require a pull request and the three checks; block force pushes
-- [ ] Enable Dependabot alerts and secret scanning with push protection
+The [CI workflow](examples/github/ci.yml) and [Dependabot configuration](examples/github/dependabot.yml) are inactive drafts. Review them before placing the workflow in `.github/workflows/` and Dependabot configuration in `.github/`. Confirm the quality, database, and browser jobs succeed, then configure branch protections, Dependabot alerts, and secret scanning as appropriate.
 
 ## 4. Check dashboard settings
 
@@ -75,7 +44,7 @@ I could not see these. Confirm each; change only what is wrong.
 ### Access, collaboration and attachments
 
 - [ ] Use a manager, member, viewer and outsider. Confirm restricted projects, approvals, files and templates follow
-      their intended audiences. Check sign-in, invitation, account recovery and password reset.
+      their intended audiences. Check invitation, email confirmation, password reset, session expiry, and configured Google OAuth.
 - [ ] With two clients, reconnect after a disconnect and navigate quickly between projects. Check board updates,
       presence, approval status and workload refresh.
 - [ ] Upload a valid attachment, a renamed file with mismatched contents and an interrupted upload. Check that a
@@ -126,7 +95,7 @@ I could not see these. Confirm each; change only what is wrong.
 - [ ] Switch English and Khmer in auth and account settings. Check persistence, interpolated text, dates, dense
       tables, dialogs and mobile overflow. Have a native speaker review the copy.
 - [ ] Drag below **Add task**, across empty columns and around the visible limit in a long column. Check keyboard
-      focus, touch scrolling, drag cancellation and screen-reader labels in Safari, Firefox and Chromium.
+      focus, touch scrolling, drag cancellation and screen-reader labels in Safari, Firefox and Chromium. Check hosted screens at desktop and phone widths, including dark mode and Khmer fonts.
 
 ## 6. Optional
 
@@ -134,7 +103,6 @@ I could not see these. Confirm each; change only what is wrong.
       address that is not yours and confirm it arrives. Until then, copy invitation links by hand
 - [ ] **GitHub sign-in:** OAuth app with callback `https://<ref>.supabase.co/auth/v1/callback`, enabled in Supabase
 - [ ] **Docker:** `pnpm db:start`, `pnpm test:db`, `pnpm test:e2e` (local settings only, see step 1), `pnpm db:types`
-- [ ] **Backups:** decide how often; the free plan makes none
-- [ ] Delete the then empty `Claude outputs` folder
+- [ ] **Backups:** confirm backup and restore coverage for the hosted database
 - [ ] Open `docs/` as an Obsidian vault and start at `knowledge-base/StackBoard`
-- [ ] Choose a licence; take portfolio screenshots only after step 5 passes
+- [ ] Choose a license for public reuse.

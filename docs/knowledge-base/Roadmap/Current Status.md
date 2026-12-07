@@ -6,7 +6,11 @@ The portfolio baseline is `06b6c38` plus local verification corrections. The cur
 collaboration views, asset inventory and hosted limits are in the [portfolio verification report](../../../projects/stack-board/VERIFICATION_REPORT.md).
 The package includes a fictional Studio North workspace, actual application captures, a recorded demo, and editable
 system, database, realtime and authorization diagrams. See the [handover](../../../projects/stack-board/PORTFOLIO_HANDOVER.md)
-and [remaining hosted checks](../../../projects/stack-board/MANUAL_TASKS.md).
+and [remaining hosted checks](../../MANUAL_TASKS.md).
+
+## Repository cleanup · 7 December 2026
+
+The [portfolio package](../../../projects/stack-board/README.md) lists verified hosted assets and a separate local archive of the original media. The [release checklist](../../MANUAL_TASKS.md) is the single source for outstanding hosted checks. The [verification report](../../../projects/stack-board/VERIFICATION_REPORT.md) preserves the dated local results.
 
 ## Earlier implementation review
 

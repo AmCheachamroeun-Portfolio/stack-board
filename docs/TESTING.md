@@ -49,7 +49,7 @@ whether a migration has been applied to a particular database.
 
 ## Continuous integration
 
-Once moved to `.github/workflows/ci.yml` (see [MANUAL_TASKS.md](MANUAL_TASKS.md)), the workflow runs on pull requests
+The [CI draft](examples/github/ci.yml) remains inactive. Once installed as `.github/workflows/ci.yml` (see [MANUAL_TASKS.md](MANUAL_TASKS.md)), the workflow runs on pull requests
 and on pushes to `main`:
 
 1. **Lint, types, tests, build:** locked install, ESLint, Prettier, type check, unit and server tests, build.
