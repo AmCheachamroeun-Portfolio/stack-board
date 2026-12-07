@@ -63,6 +63,7 @@ The earlier round reported **250 unit tests**, **11 Nitro integration tests**, *
 | 24 desktop screenshots          | Completed             | Actual app at 1440 × 900 CSS pixels, 2880 × 1800 PNG originals and 1920 × 1200 delivery WebP.                                                             |
 | 6 mobile screenshots            | Completed             | Actual app at 390 × 844 CSS pixels, 780 × 1688 PNG originals and WebP delivery. Includes Khmer.                                                           |
 | 1 product demo                  | Completed             | Actual app interactions, 81.60 seconds, 1920 × 1080, 30 FPS, H.264 MP4. Editable cut and raw WebM clips are in `sources/video/`.                          |
+| 1 demo video poster             | Completed             | 1920 × 1080 lossless WebP from the original Kanban recording. The decoded WebP matches the decoded source frame pixel for pixel.                          |
 | 1 project cover                 | Completed             | 1920 × 1080 WebP based on the actual Kanban screenshot. Editable renderer in `sources/cover/`.                                                            |
 | 4 technical diagrams            | Completed             | SVG with editable render source. Verified against the Nuxt config, Nitro routes, project channel and database migrations.                                 |
 | 30 screenshot delivery variants | Completed             | WebP optimized for delivery while preserving PNG originals.                                                                                               |
@@ -70,7 +71,7 @@ The earlier round reported **250 unit tests**, **11 Nitro integration tests**, *
 | Upload and portfolio transfer   | Pending owner         | Cloudinary IDs are proposed and URLs are unset.                                                                                                           |
 | Graphify and Obsidian           | Updated documentation | Obsidian notes and the local Graphify report point to this pass. Graph data and HTML retain the earlier snapshot because the Graphify CLI is unavailable. |
 
-The [manifest](ASSET_MANIFEST.json) lists all 36 requested visuals individually, with file size, dimensions, status and alt text. PNG and WebP files were decoded, the SVGs were rendered and the MP4 was decoded and sampled. Screens were reviewed for visible errors, clipped UI and private data. Horizontal navigation within the Kanban board and similar scrollable components is the application’s existing behavior. The screenshots and video contain fictional workspace data. The cover uses a captured product screen.
+The [manifest](ASSET_MANIFEST.json) lists the 36 originally requested visuals and the demo poster individually, with file size, dimensions, status and alt text. PNG and WebP files were decoded, the SVGs were rendered and the MP4 was decoded and sampled. Screens were reviewed for visible errors, clipped UI and private data. Horizontal navigation within the Kanban board and similar scrollable components is the application’s existing behavior. The screenshots and video contain fictional workspace data. The cover uses a captured product screen.
 
 ## Remaining actions
 

@@ -6,6 +6,7 @@ Studio North is the fictional workspace used for the screenshot gallery and reco
 - [Portfolio copy](PORTFOLIO_CONTENT.md)
 - [Portfolio integration handover](PORTFOLIO_HANDOVER.md)
 - [Cloudinary inventory](CLOUDINARY_ASSETS.md)
+- [Demo video poster](public/videos/stack-board-demo-poster.webp)
 - [Asset manifest](ASSET_MANIFEST.json)
 - [Remaining manual work](MANUAL_TASKS.md)
 - [Studio North seed and data guide](sources/demo/README.md)

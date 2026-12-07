@@ -960,6 +960,26 @@
       "cloudinaryFolder": "portfolio/stack-board/videos",
       "cloudinaryPublicId": "stack-board-product-demo",
       "cloudinaryUrl": null
+    },
+    {
+      "id": "stack-board-demo-poster",
+      "filename": "stack-board-demo-poster.webp",
+      "path": "public/videos/stack-board-demo-poster.webp",
+      "category": "videos",
+      "title": "StackBoard demo video poster",
+      "description": "The Atlas Kanban board in Studio North with tasks across five populated columns.",
+      "alt": "The Atlas Kanban board in Studio North with tasks across five populated columns.",
+      "format": "WEBP",
+      "width": 1920,
+      "height": 1080,
+      "fileSizeBytes": 283664,
+      "displayOrder": 37,
+      "featured": false,
+      "status": "completed",
+      "uploadStatus": "local-only",
+      "cloudinaryFolder": null,
+      "cloudinaryPublicId": null,
+      "cloudinaryUrl": null
     }
   ]
 }

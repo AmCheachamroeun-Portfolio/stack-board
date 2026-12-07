@@ -20,3 +20,5 @@ python3 projects/stack-board/sources/video/stack-board-edit.py /tmp/stack-board-
 ```
 
 The source cut changes a task status and a checklist item. Before repeating those clips, restore the task to In Progress and uncheck the verification item in the disposable workspace. Take the reference stills first so the original demo state is available for gallery comparisons. PyPI Pillow and FFmpeg are used for offline editing. The source renderer uses the macOS Helvetica Neue font path.
+
+The [published poster](../../public/videos/stack-board-demo-poster.webp) uses the frame at 1.1 seconds in `recordings/stack-board-03-kanban.webm`. It preserves the recording’s 1920 × 1080 framing and is encoded as lossless WebP.
